@@ -358,11 +358,8 @@ function renderCards(arg) {
     'personal bests, badges and the next milestones. They show no ranks, so a newcomer gets a full card too. ' +
     "Pick players to make their cards; the <a href='#reference/glossary/badges'>glossary</a> explains the badges.</p></div>" +
     "<div><div class='card-picker'><label for='card-pick'>Add a player</label><div class='card-pick-row'>" +
-    "<input id='card-pick' type='text' list='card-names' placeholder='Type a name' autocomplete='off' spellcheck='false'>" +
+    "<input id='card-pick' type='text' placeholder='Type a name' autocomplete='off' spellcheck='false'>" +
     "<button type='button' class='card-btn' id='card-add'>Add</button><button type='button' class='card-btn ghost' id='card-random'>Random player</button></div>" +
-    "<datalist id='card-names'>" + players.map(function (p) {
-      return "<option value='" + esc(p.name) + "'>" + (p.runner && p.goalie ? 'Runner and goalie' : p.runner ? 'Runner' : 'Goalie') + '</option>';
-    }).join('') + '</datalist>' +
     "<p class='card-msg' id='card-msg' aria-live='polite'></p><div class='card-picked' id='card-picked'></div></div></div>" +
     "<div id='card-list'></div>" + updatedHtml();
 
@@ -403,17 +400,14 @@ function renderCards(arg) {
     return true;
   }
   function pickTyped() {
-    var v = input.value.trim().toLowerCase(); if (!v) return;
-    var exact = players.filter(function (p) { return p.name.toLowerCase() === v; });
-    var part = players.filter(function (p) { return p.name.toLowerCase().indexOf(v) >= 0; });
+    var v = fold(input.value).trim(); if (!v) return;
+    var exact = players.filter(function (p) { return fold(p.name) === v; });
+    var part = players.filter(function (p) { return fold(p.name).indexOf(v) >= 0; });
     if (exact.length) pick(exact[0].name);
     else if (part.length === 1) pick(part[0].name);
     else msg.textContent = part.length ? part.length + ' players match "' + input.value.trim() + '". Pick one from the list.' : 'No player with a card matches "' + input.value.trim() + '".';
   }
-  input.addEventListener('input', function (e) {   // a name chosen from the list is added at once; typing waits for Enter or Add
-    if (e.inputType && e.inputType !== 'insertReplacementText') return;
-    if (byName[input.value]) pick(input.value);
-  });
+  attachSuggest(input, players.map(function (p) { return { value: p.name, note: (p.runner && p.goalie ? 'Runner and goalie' : p.runner ? 'Runner' : 'Goalie') }; }), pick);   // a name picked from the list is added at once
   input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); pickTyped(); } });
   document.getElementById('card-add').addEventListener('click', pickTyped);
   document.getElementById('card-random').addEventListener('click', function () {

@@ -1,6 +1,6 @@
 # Data issues to resolve
 
-Checked against version 0.0.1 (2026-12-19). When an issue is resolved, note the version that fixed it and remove it
+Checked against version 0.1.0 (2026-12-19). When an issue is resolved, note the version that fixed it and remove it
 from this list, and log the fix in CHANGES.md under that version.
 
 Open problems in the database that were found when the league officials' list of champions (`champions.xlsx`) was

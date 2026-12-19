@@ -598,3 +598,20 @@ everything above plus the changes below.
   (seasons 26, 27, 29) and 1 assist moved to 360, and 356 was deleted. No season had both, so no roster conflict.
   Stephanie Hopkins now has 6 seasons, 3 goals, 4 assists. Integrity and foreign key checks ok, 0 strength issues.
   bbdash.html rebuilt.
+
+# Version 0.1.0 (2026-12-19)
+
+Search ignores accents, and the search boxes suggest names as you type.
+
+- Accents and case don't matter in any search: "negron" finds Dan Negrón and "renee" finds Renée Lariviere. Curly
+  and straight apostrophes match each other. This works in the Cards and Profile pickers and in the search box of
+  every statistics table. `fold()` in `src/app.js` does the matching.
+- The Cards and Profile pickers have a suggestion list in place of the browser's own list (a `<datalist>`, which
+  matched accents exactly and looked different in every browser). It shows up to 8 players, those whose first or last
+  name starts with the typed text first, each marked Runner, Goalie or Runner and goalie. Use the arrow keys and Enter,
+  or click. Typing a full name and pressing Enter still works as before.
+- Each statistics table's search box suggests the player and team names in that table, labelled player or team.
+  Picking one filters the table to it.
+- `attachSuggest()` in `src/app.js` draws the list (styles in `src/app.css`, light and dark).
+- Checked in Chrome (desktop, and phone width in dark mode): Profile and Cards pickers, Stats Runners and Teams, and
+  season 53 Runners search, all with no script errors.

@@ -215,6 +215,102 @@ function htmlTable(rows, cols) {
 }
 function updatedHtml() { return '<p class="updated">Version ' + BB_VERSION + ' &middot; data updated ' + BB_BUILT + '</p>'; }
 
+// Search that ignores accents and case: "negron" finds "Negrón", "renee" finds "Renée". Also strips HTML tags and
+// treats curly apostrophes as straight ones.
+var FOLD_EXTRA = { 'ø': 'o', 'Ø': 'o', 'ł': 'l', 'Ł': 'l', 'đ': 'd', 'Đ': 'd', 'ß': 'ss', 'æ': 'ae', 'Æ': 'ae', 'œ': 'oe', 'Œ': 'oe', 'ı': 'i' };
+function fold(x) {
+  return String(x === null || x === undefined ? '' : x).replace(/<[^>]*>/g, '').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[øØłŁđĐßæÆœŒı]/g, function (c) { return FOLD_EXTRA[c]; })
+    .replace(/[\u2018\u2019\u02BC]/g, "'").replace(/\u00A0/g, ' ').toLowerCase();
+}
+// The suggestion list under a search box. items: [{value, note}] (or a function returning them, worked out when first
+// needed); choose(value) runs when one is picked with a click, Enter or Tab. Matches at the start of a word come first.
+var COMBO = 0;
+function attachSuggest(input, items, choose, max) {
+  max = max || 8;
+  var id = 'sugg' + (COMBO++), list = document.createElement('ul'), shown = [], active = -1, folded = null;
+  list.id = id; list.className = 'suggest'; list.setAttribute('role', 'listbox'); list.hidden = true;
+  var wrap = document.createElement('span'); wrap.className = 'suggest-wrap';
+  input.parentNode.insertBefore(wrap, input); wrap.appendChild(input); wrap.appendChild(list);
+  input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-expanded', 'false'); input.setAttribute('aria-controls', id); input.setAttribute('autocomplete', 'off');
+  function all() {
+    if (!folded) folded = (typeof items === 'function' ? items() : items).map(function (it) { return { it: it, f: fold(it.value) }; });
+    return folded;
+  }
+  function close() { list.hidden = true; active = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
+  function mark(i) {
+    active = i;
+    Array.prototype.forEach.call(list.children, function (li, j) { li.classList.toggle('on', j === i); li.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
+    if (i >= 0) { input.setAttribute('aria-activedescendant', id + '-' + i); list.children[i].scrollIntoView({ block: 'nearest' }); }
+    else input.removeAttribute('aria-activedescendant');
+  }
+  function open() {
+    var v = fold(input.value).trim();
+    if (!v) { close(); return; }
+    var start = [], inside = [];
+    all().forEach(function (x) {
+      var k = x.f.indexOf(v); if (k < 0) return;
+      (k === 0 || /[\s\-'(.]/.test(x.f.charAt(k - 1)) ? start : inside).push(x.it);
+    });
+    shown = start.concat(inside);
+    var more = shown.length - max; shown = shown.slice(0, max);
+    if (!shown.length) { list.innerHTML = "<li class='suggest-none' role='presentation'>No match</li>"; list.hidden = false; input.setAttribute('aria-expanded', 'true'); active = -1; return; }
+    list.innerHTML = shown.map(function (it, i) {
+      return "<li role='option' id='" + id + '-' + i + "' aria-selected='false'><span>" + esc(it.value) + '</span>' + (it.note ? "<small>" + esc(it.note) + '</small>' : '') + '</li>';
+    }).join('') + (more > 0 ? "<li class='suggest-none' role='presentation'>" + more + ' more: keep typing</li>' : '');
+    list.hidden = false; input.setAttribute('aria-expanded', 'true'); mark(-1);
+  }
+  function pickAt(i) { var it = shown[i]; close(); if (it) choose(it.value); }
+  input.addEventListener('input', open);
+  input.addEventListener('focus', function () { if (input.value) open(); });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (list.hidden) open();
+      if (!shown.length) return;
+      e.preventDefault();
+      var n = shown.length; mark(e.key === 'ArrowDown' ? (active + 1) % n : (active <= 0 ? n - 1 : active - 1));
+    } else if (e.key === 'Enter' && !list.hidden && active >= 0) { e.preventDefault(); e.stopImmediatePropagation(); pickAt(active); }
+    else if (e.key === 'Escape' && !list.hidden) { e.preventDefault(); close(); }
+    else if (e.key === 'Tab' && !list.hidden && active >= 0) pickAt(active);
+  });
+  input.addEventListener('blur', function () { setTimeout(close, 150); });
+  list.addEventListener('mousedown', function (e) { e.preventDefault(); });   // keeps the focus in the box
+  list.addEventListener('click', function (e) {
+    var li = e.target.closest('li[role=option]'); if (li) pickAt(Array.prototype.indexOf.call(list.children, li));
+  });
+  return { close: close };
+}
+// The search box of every statistics table ignores accents too, and suggests the names (players, teams) in its table.
+if (window.jQuery && $.fn.dataTable) {
+  $.fn.dataTable.ext.type.search.string = function (d) { return typeof d === 'string' ? fold(d) : d; };
+  $.fn.dataTable.ext.type.search.html = function (d) { return typeof d === 'string' ? fold(d) : d; };
+}
+function tableSuggestions(t, heads) {
+  var seen = {}, out = [];
+  for (var j = 0; j < t.ncol; j++) {
+    var vals = t.data.map(function (r) { return r[j]; }).filter(function (v) { return v !== null && v !== ''; });
+    var text = vals.filter(function (v) { return typeof v === 'string' && /[a-z]/i.test(fold(v)) && !/^\d{4}-\d\d-\d\d/.test(v); });
+    if (!vals.length || text.length < vals.length * 0.8) continue;   // name columns only, not numbers or dates
+    var label = (heads[j] || '').trim().toLowerCase(); if (label === 'name') label = 'player';
+    text.forEach(function (v) {
+      var plain = String(v).replace(/<[^>]*>/g, '').replace(/&#39;/g, "'").replace(/&amp;/g, '&').trim();
+      if (plain && plain.length <= 60 && !seen[plain]) { seen[plain] = 1; out.push({ value: plain, note: label }); }
+    });
+  }
+  return out.sort(function (a, b) { return a.value.localeCompare(b.value, 'en'); });
+}
+function wireTableSearch(table, t) {
+  var api = $(table).DataTable(), box = $(api.table().container()).find('.dataTables_filter input')[0];
+  if (!box) return;
+  $(box).off();   // DataTables' own handler searches the typed text as it is; this one folds it first
+  var run = function () { var v = fold(box.value); if (api.search() !== v) api.search(v).draw(); };
+  box.addEventListener('input', run);
+  box.addEventListener('search', run);
+  box.setAttribute('placeholder', 'Name, team ...');
+  var heads = api.columns().header().toArray().map(function (h) { return h.textContent; });
+  attachSuggest(box, function () { return tableSuggestions(t, heads); }, function (v) { box.value = v; run(); });
+}
 // A DataTables statistics table (dt_opts() of site.R): paged at 25, centred numbers from centerFrom, N/A for missing values.
 var TABLES = [];
 function dataTable(rows, cols, centerFrom, headHtml, opts) {
@@ -266,6 +362,7 @@ function initTables(root) {
         vals.forEach(function (v, i) { $(api.column(i).footer()).html(v === '' ? '' : String(v)); });
       } : null
     });
+    wireTableSearch(this, t);
   });
 }
 

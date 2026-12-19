@@ -297,11 +297,9 @@ function renderProfile(arg) {
   if (name && !byName[name]) name = null;
   var app = document.getElementById('app');
   var picker = "<div class='card-picker'><label for='pf-pick'>" + (name ? 'Open another player' : 'Pick a player') + "</label><div class='card-pick-row'>" +
-    "<input id='pf-pick' type='text' list='pf-names' placeholder='Type a name' autocomplete='off' spellcheck='false'>" +
+    "<input id='pf-pick' type='text' placeholder='Type a name' autocomplete='off' spellcheck='false'>" +
     "<button type='button' class='card-btn' id='pf-go'>Open</button><button type='button' class='card-btn ghost' id='pf-random'>Random player</button></div>" +
-    "<datalist id='pf-names'>" + players.map(function (p) {
-      return "<option value='" + esc(p.name) + "'>" + (p.runner && p.goalie ? 'Runner and goalie' : p.runner ? 'Runner' : 'Goalie') + '</option>';
-    }).join('') + "</datalist><p class='card-msg' id='pf-msg' aria-live='polite'></p></div>";
+    "<p class='card-msg' id='pf-msg' aria-live='polite'></p></div>";
   if (!name) {
     var top = q('SELECT name FROM v_runner_career ORDER BY P DESC LIMIT 1').concat(q('SELECT goalie AS name FROM v_goalie_total ORDER BY GP DESC LIMIT 1'))
       .map(function (r) { return r.name; }).filter(function (n, i, a) { return byName[n] && a.indexOf(n) === i; });
@@ -522,13 +520,13 @@ function pfWirePicker(players, byName) {
   var input = document.getElementById('pf-pick'), msg = document.getElementById('pf-msg');
   var open = function (n) { location.hash = '#profile/' + encodeURIComponent(n); };
   var typed = function () {
-    var v = input.value.trim().toLowerCase(); if (!v) return;
-    var exact = players.filter(function (p) { return p.name.toLowerCase() === v; }), part = players.filter(function (p) { return p.name.toLowerCase().indexOf(v) >= 0; });
+    var v = fold(input.value).trim(); if (!v) return;
+    var exact = players.filter(function (p) { return fold(p.name) === v; }), part = players.filter(function (p) { return fold(p.name).indexOf(v) >= 0; });
     if (exact.length) open(exact[0].name);
     else if (part.length === 1) open(part[0].name);
     else msg.textContent = part.length ? part.length + ' players match "' + input.value.trim() + '". Pick one from the list.' : 'No player matches "' + input.value.trim() + '".';
   };
-  input.addEventListener('input', function (e) { if (e.inputType && e.inputType !== 'insertReplacementText') return; if (byName[input.value]) open(input.value); });
+  attachSuggest(input, players.map(function (p) { return { value: p.name, note: (p.runner && p.goalie ? 'Runner and goalie' : p.runner ? 'Runner' : 'Goalie') }; }), open);
   input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); typed(); } });
   document.getElementById('pf-go').addEventListener('click', typed);
   document.getElementById('pf-random').addEventListener('click', function () { open(players[Math.floor(Math.random() * players.length)].name); });

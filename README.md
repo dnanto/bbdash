@@ -1,4 +1,4 @@
-# BB Dash 0.0.1, December 19, 2026
+# BB Dash 0.1.0, December 19, 2026
 
 - `bbdash.html`: the whole site in one file. Double-click it; no server or internet connection needed.
 - `db/`: the database (`stats.sdb`) and the SQL that defines it: tables and checks, views, statistics and triggers.
