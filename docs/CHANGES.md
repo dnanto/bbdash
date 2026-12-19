@@ -1,0 +1,600 @@
+# Versioning
+
+BB Dash has a version number, MAJOR.MINOR.PATCH, starting at 0.0.1 on 2026-12-19. It is kept in
+`site-source/VERSION`, and the site shows it in the footer of every page and beside "data updated". The version goes up
+by one part with each published change. Raise PATCH for data corrections, new games and renames. Raise MINOR for
+new pages, statistics or features. Raise MAJOR for a schema change that old tools or bookmarks can't handle. After
+changing VERSION, rebuild the site and start a `# Version X.Y.Z (date)` section at the end of this file. Entries
+before 0.0.1 have no version.
+
+# Fix list
+
+## Database
+- `table.sql`: `match.time` check used `strftime('%H:%S', ...)`, now `'%H:%M'`.
+- `table.sql`: new `ck_point_en_goalie` check: `EN == 0 OR goalie IS NULL` (empty-net goals have no opposing goalie).
+- `trigger.sql`: `match_season_check` compared `team.name` to an integer id and never fired. It now checks both teams' season against `match.season`.
+- `trigger.sql` / `post_migrate.sql`: new `roster_season_check` trigger blocks a second team for the same player in a season (created after the repairs).
+- `view.sql`: `v_matchup` no longer uses `SELECT *` inside the `UNION`; now `UNION ALL` with explicit columns.
+- `post_migrate.sql` (new, run from `update.sh` after `migrate.R`): roster repairs (see ROSTER_CHANGES.md) and nulling the goalie on EN goals.
+- `stats.sdb`: upgraded in place to the new schema. 89 EN goals had their goalie cleared; 1 team added (id 1000, because the workbooks hard-code team ids from 191 up); 1 roster row removed; 1 team moved to session 2.
+
+## Pipeline
+- `migrate.R`: FREE AGENT teams keep the session in their name; EN goals get a NULL goalie.
+- `update.R` / `update.Rmd`: EN goals get a NULL goalie (the 2025-2027 workbooks have 21 EN goals with a goalie; the workbooks themselves were not edited).
+- `update.sh`: runs `post_migrate.sql` after `migrate.R`.
+
+## Site code
+- `season.Rmd`, `index.Rmd`, `career.Rmd`: game-winning goal is the winning team's (loser's total + 1)th goal; tied games have none.
+  Old logic gave 543 GWGs for 475 decided games, many to the losing team; new logic gives 475, one per decided game.
+- `season.Rmd`: RECORD table gains an OTL column (a loss where the game-winning goal was after period 2; L still counts every loss).
+- `index.Rmd`: PPP and SHP now include legacy PPG/PPA/SHG/SHA.
+- All three: goal-type labels (PP/SH/EN) are built with explicit logical indexing.
+
+## Tested / not tested
+- Tested: the whole `update.sh` rebuild, including all nine `update.R` runs, with integrity and foreign-key checks; the result matches the shipped `stats.sdb` in row counts, goal and shot totals and rosters. `update.R` was run with a small stand-in for `openxlsx2` (read via `readxl`), which trims trailing spaces in team names; your real run keeps them. Also tested: re-running `post_migrate.sql`, the GWG/OTL/label logic in R against the real data, and that all `.R`/`.Rmd` files parse.
+- Not tested: rendering the site (needs `huxtable` and `visNetwork`, so the `.Rmd` changes were only run piecewise). `site/` is the old build and is stale until you run `build.sh`.
+
+## Noticed, not changed
+- 11 goals have no goal-type flag and 2 are flagged both EV and PP.
+- `point` has no unique key, so re-running `update.R` for a season you already loaded would duplicate its points; the full rebuild avoids this.
+- `career.Rmd` looks like an older scratch copy of the career tab in `index.Rmd` and still sums goal-type flags to get G.
+
+# Site redesign
+
+New files: `site.R` (shared helpers), `site.css`, `head.html`, `nav-root.html`, `nav-season.html`, `footer.html`, `glossary.Rmd`.
+
+- Header bar (Home, Seasons, Glossary), breadcrumb and previous/next season links, real page titles, language and favicon.
+- Home page (`index.Rmd`): current-season standings, latest results, points leaders and season chips, above the season grid and all-time tabs.
+- Season tabs are one bar: Standings, Results, Matches, Runners, Goalies, Penalties, Assist network. Week and game tabs read "Week 1" and "Game 1".
+- Team colours are a dot next to the team name; text on coloured cells is light or dark automatically (`footer.html`).
+- Match cards: title is "Rink | Tue, Dec 1, 9:30 PM", game clock is `0:09`, no internal match id.
+- Season pages share one asset folder (`site/season/lib`), the home and glossary pages use `site/lib`; `site.css` is copied to `site/`. `build.sh` does all of this. Keep the `site/` folder together when moving it.
+- `build.R` sets each page's title. `build.sh` also builds the glossary and now calls `Rscript` (was `RScript`, which only works on case-insensitive file systems).
+
+Not changed: the match card keeps its old table layout; the assist network is unchanged. Its edge labels are the order of each assist (1 to 14 in Winter 2027), not assist counts, and every edge has the same width. That was already the case before the redesign.
+
+# Statistics, champion ordering and tab names
+
+New file: `stats.R` (all statistics, as plain functions over the `v_*` views). `site.R` loads it.
+
+- **Standings** (`RECORD` tab): GP, W, T, L, OTL, GF, GA, DIFF. The champion and runner-up (winner and loser of the championship game, the second-to-last game of seasons with 8+ games) are listed first with a label, then the rest by wins, fewest losses, most ties, goal difference. No champion is shown while a season is in progress (last game less than 21 days ago) or when the championship game was tied. The `RESULTS` tab labels the championship and consolation games. The home page standings follow the same rules.
+- **Team stats** tab: record in one-goal games, record when scoring first, comeback wins, shots for/against, shot share, shooting %, save %, PDO, power-play goals/opportunities/%, penalty kill %.
+- **Runners**: `BASIC`/`POINT` is now `SUMMARY` and `ADVANCED` is now `SITUATIONAL` (season view and home page). New `MOMENTS` (primary points, opening, tying and go-ahead goals, unassisted goals, games with a point, multi-goal games, hat tricks, multi-point games) and `PER GAME` (G, A, P, primary points and PIM per game, share of games with a point) tabs.
+- **Goalies**: GP, shots, saves, goals against, save %, GAA, shots per game, shutouts. Save % is total saves over total shots, not the average of game percentages.
+- Column headings show a short definition when hovered. The glossary lists every new stat and an "Assumptions" section; each new table also carries its own assumptions note.
+
+Assumptions (also on the site): per-game rates assume every player played every game of their assigned team (free agents get none; the share of games with a point is capped at 100%); goals were entered in the order they were scored; unassisted means no assist recorded; shot stats use only games with shots recorded for both teams; power-play stats use only games with a recorded penalty and count each penalty as one opportunity; a goalie played a game if the shot, goal or penalty tables name them; legacy season totals are not part of game-by-game stats.
+
+Checked against independent SQL: champions and runners-up for all 32 decided championships, hat-trick and two-goal-game counts, power-play opportunities. Of the 41 season pages: 32 show a champion, 2 have a tied championship game, 6 are short seasons and 1 is in progress.
+
+# Paging, N/A, glossary formulas and games played
+
+- **PK% header:** the column help text contained an apostrophe that broke the quoted `title` attribute, so the header rendered garbled. `abbr()` in `site.R` now escapes the text and double-quotes the attribute.
+- **Paging:** every stats table (`dt_opts()` in `site.R`) pages at 25 rows with a 10/25/50/100/All selector and keeps search and sorting.
+- **0 and N/A:** a count that was not recorded is 0 (goals, assists, points, penalty minutes, moments). A value that cannot be calculated is N/A: rates with zero games, shot and save figures for games without shot rows, percentages with a zero denominator, unknown game times, and teams with no name or colour. Empty cells in DataTables display "N/A" and sort lowest. The footer says "A count of 0 means none was recorded; N/A means the value cannot be calculated."
+- **Assists:** a goal with no assists listed is treated as unassisted. The site no longer suggests an assist may have been forgotten (notes, glossary and the "Share of goals with no assists" stat).
+- **Games played:** new view `v_played` (in `view.sql` and added to `stats.sdb`): a player's games are the union of every game of their assigned team and every game where they are named in a goal, assist, goalie, shot or penalty record. This counts substitute games, and free agents now get per-game rates. The share of games with a point is no longer capped, and none exceeds 100%. Minimum-games cutoffs are 50% of the longest team schedule (season pages) and 20 games (home page).
+- **Glossary:** each table has a "Calculation" column with the formula in MathML (sums, Iverson brackets, ratios); no JavaScript or CDN is needed. The Assumptions section was rewritten for the new definitions.
+- **Build:** season and home pages no longer load MathJax from a CDN, and pandoc no longer reads `$` as math, which had produced warnings.
+- **Seasons grid:** no champion is shown (unchanged).
+
+Checked: all 41 season pages, home and glossary build with no warnings; no broken links; no old tab names; per-game GP matches `v_played` for every player in every season; no PT% above 100; free agents appear in per-game tables. Not checked: phone layout of the new tabs.
+
+# Audit of the stats tables
+
+- Recomputed the home-page tables (summary, situational with legacy PP/SH totals, game-winning, moments, per game, goalies, penalty minutes) and the per-season summary and game-winning tables from the raw `v_point`, `v_shot` and `v_penalty` rows, independently of R. All values match (one per-game rate differs only by a rounding tie: 0.325).
+- Goals are now read in entry order explicitly (`ORDER BY rowid` in `index.Rmd`, `arrange()` in `stats.R`, and `ORDER BY` in the `v_point` view). This did not change any value here.
+- Legacy `GWG`, `W`, `L`, `OTL`, `SH`, `GA` and `SHO` columns are not used by any table (as in the original site). The game-winning tab counts game-by-game data only.
+
+# Build fixes
+
+- **Packaging:** the previous zip left out `old.stats.sdb`, which `migrate.R` reads, so a fresh `update.sh` failed with "no such table: player". The zip now contains every project file except `.git`. `migrate.R` stops with a clear message if `old.stats.sdb` is missing.
+- **Parallel build:** page renders share `site/season/lib` and can collide ("lib/jquery-3.6.0: No such file or directory"). `build.sh` now re-renders any page that failed, one at a time.
+
+# Seasons played, championships and per-season stats
+
+- **Home page, RUNNERS > SUMMARY:** new columns SZN (seasons played) and CH (championships won).
+- **Home page, RUNNERS > BY SEASON (new):** one row per player and season with team (and champion or runner-up label), GP, P, G, A, A1, A2 and PIM. Goals, assists, points and PIM include that season's legacy totals; the rows add up to the all-time totals for every player.
+- **Definitions:** seasons played = seasons (sessions) with a roster spot or a recorded appearance. A championship = the player's assigned team won the championship game (second-to-last game of seasons with 8 or more games, not in progress, not tied). Substitutes for the finalists are not counted.
+- **Glossary:** new "Seasons and championships" section with formulas.
+- **Checked:** SZN and CH for all 429 players against an independent SQL calculation (32 champion seasons found); BY SEASON totals equal the SUMMARY totals for all 429 players; full build of 41 season pages, home and glossary with no warnings.
+
+# Per-season rates and date format
+
+- **RUNNERS > PER SEASON (new):** points, goals, assists and penalty minutes per season played (totals including legacy divided by seasons played). Players with at least 3 seasons only. Glossary rows added.
+- **Dates:** "Tue, Dec -d, -I:30 PM" came from the `%-d` and `%-I` format codes, which only work with glibc and fail on macOS. Dates and times now use portable code (`fmt_md()` and `fmt_clock()` in `site.R`), including "Data updated" in the footer.
+- **Championships:** substitutes for a finalist are not credited (unchanged; only the assigned roster counts).
+
+# Statistics as SQL views
+
+All statistics are now defined as commented SQL views in the new file `stats.sql`; the R pages only select, order and format them. `update.sh` runs `stats.sql` after `table.sql`, `trigger.sql` and `view.sql`, and `stats.sdb` already contains the views.
+
+- **Goals and games:** `v_goal` (running score), `v_gwg` (game-winning goals), `v_result` (one row per team per game with GF, GA, W/T/L, OTL, scored first, trailed), `v_stage`, `v_champion`, `v_standing`, `v_team_stat`.
+- **Runners:** `v_runner_event`, `v_runner_game`, `v_runner_moment_season` and `v_runner_moment`, `v_runner_gw_season` and `v_runner_gw`, `v_runner_key`, `v_runner_season_stat` (game totals with goal-type splits), `v_runner_total` (all-time with legacy totals), `v_runner_rate_season` and `v_runner_rate` (games played and per-game rates), `v_runner_season` (per season with legacy totals, team and champion label), `v_runner_career` (seasons played, championships, per-season rates).
+- **Goalies and penalties:** `v_goalie_game`, `v_goalie_season`, `v_goalie_total`, `v_penalty_player`, `v_penalty_call` and their `_total` versions.
+- **R:** `stats.R` is gone. The original calculations are kept as `tests/stats_reference.R`; `tests/compare_views.R` checks the views against them and `tests/compare_sites.py` compares the tables of two built sites.
+- **Verification:** the views match the reference calculations with no differences (results, stages, champions, standings, team stats, game-winning goals, moments, goalies). After the refactor, a table-by-table comparison with the previous build found 809 identical tables, 206 that differ only in the order of tied rows and none with different values.
+- **Behaviour change:** tied rows are now ordered by name (before, the order was arbitrary). Every game in the database counts as played; there is no "scheduled game" rule.
+- **Dates:** `v_stage` uses today's date to decide whether a season is still being played, so its stage labels change with the day the database is read. The two rules (8 games, 21 days) are also in `site.R` for the page notes; change both together.
+- **Not moved to SQL:** the match cards, the assist network and the HTML formatting stay in R.
+
+# Legacy seasons had 8 games
+
+League officials confirmed that every legacy season (no game-by-game records) had 8 games.
+
+- **`v_season_games` (new view):** games per season: the match count, or 8 for a legacy-only season (`recorded` = 0).
+- **RUNNERS > BY SEASON:** GP for a player with a roster spot in a legacy season is now 8 (it was N/A), assuming the player played every game. Notes and glossary updated.
+- **Unchanged:** no results, ties or champions exist for those seasons, and their games are not part of any other per-game rate (PER GAME, PER SEASON totals, per-game columns), which still use game-by-game records only.
+
+# Legacy data in the all-time per-game rates
+
+- **`v_runner_rate`** (home page, RUNNERS > PER GAME) now includes the legacy seasons: GP adds 8 games for every legacy-only season in which the player had a roster spot, and G, A, P and PIM include the legacy totals. 429 players are listed (315 before), including players whose seasons are all legacy. P1/GP and PT% need first assists and games with a point, so they use only the recorded games and show N/A for a player with none.
+- Notes and glossary updated. Season pages are unchanged (legacy seasons have no season page).
+- **Waiting for data:** champions of the legacy seasons. Until then they have no champion, so seasons played counts them and championships do not.
+
+# Official champions and legacy game-winning goals
+
+## Champions come from the league's official list
+The champion of a season is no longer calculated from the scores. The officials' sheet is stored in the project as
+`champions.xlsx`, and the database records it in two new columns (`table.sql`):
+
+| Column | Meaning |
+|:--|:--|
+| `match.championship` | 1 for the championship game, 0 otherwise. At most one per season (partial unique index). |
+| `team.champion` | 1 for the official champion of the season, 0 otherwise. At most one per season (partial unique index). |
+
+`team.champion` is needed because seven kinds of seasons have a champion without a championship game in the database:
+the 12 older seasons (no matches), the four seasons decided by the regular-season record, and the three seasons with
+missing games (see `DATA_ISSUES.md`).
+
+- **`champions.sql`** (new) sets both columns from the sheet. It is generated by `tools/make_champions_sql.py`, is keyed
+  by season, week, game and team name (so it works on a rebuilt database), can be re-run, and is run by `update.sh` after
+  the `update.R` loads. Results: 46 champions, 27 championship games.
+- **Existing `stats.sdb`** was upgraded with:
+
+      ALTER TABLE team ADD COLUMN champion INTEGER NOT NULL DEFAULT 0 CHECK (champion == 0 OR champion == 1);
+      ALTER TABLE match ADD COLUMN championship INTEGER NOT NULL DEFAULT 0 CHECK (championship == 0 OR championship == 1);
+      CREATE UNIQUE INDEX uq_team_champion_idx ON team (season) WHERE champion == 1;
+      CREATE UNIQUE INDEX uq_match_championship_idx ON match (season) WHERE championship == 1;
+
+  `stats.mwb` (the Workbench model) was not changed; add the two columns there to keep it in step with `table.sql`.
+- **`v_stage`** now labels the flagged game 'Championship' and the other game of that week 'Consolation'. There is no
+  8-game rule any more. **`v_champion`** is the flagged champion plus the loser of the flagged game as runner-up. The
+  standings, the BY SEASON labels and CH (championships per player) follow.
+- **What changed in the results.** Champions of the 12 older seasons now exist, the five seasons where the old rule
+  picked the wrong team (2025 Fall, 2022 Fall, 2019 Fall, 2017-18 Winter, 2014-15 Winter) are corrected, the regular-season
+  winners count as champions, and three incomplete seasons (2019 Winter 1, 2018 Fall, 2015-16 Winter) show a champion
+  but no runner-up and no stage labels.
+- **Notes on the site** (standings notes, home page, glossary, BY SEASON) say where the champion comes from.
+- **Not done:** the three incomplete seasons keep their data as it is. They are described in `DATA_ISSUES.md`, with
+  other open questions (the 6- and 9-game older seasons, team-name spellings).
+
+## Legacy game-winning goals
+`v_runner_gw` (the all-time GAME-WINNING tab) now adds the 229 game-winning goals of the legacy table to GWG and GWP.
+The legacy table has no game-winning assists, so GWA, GWA1 and GWA2 stay game-by-game. A player whose only
+game-winning goals are legacy ones is now listed. Season pages are unchanged (the older seasons have no page).
+
+## Tests
+- `tests/compare_champions.py` (new) checks the flags against the sheet and exits with status 1 on any difference.
+- `tests/compare_views.R` no longer compares `v_stage` and `v_champion` with the old rule; the standings are compared on
+  their records only.
+
+# Real game counts for older seasons, nullable championship field, championship-winning stats
+
+## `legacy_record` and the game counts of older seasons
+- New table **`legacy_record`** (`team`, `W`, `L`, `T`; primary key `team`, foreign key to `team`): the final record of a
+  team in an older season, which has no matches. W + L + T is the number of games the team played.
+- `champions.sql` fills it from the sheet's final records. That gives **12 rows, one champion per older season**: 6 games
+  for 2010 Fall and 2012-13 Winter, 9 for 2014 Spring and 2013-14 Winter, 8 for the other eight.
+- New view **`v_legacy_game`** gives every team of an older season its games: W + L + T from `legacy_record`, and 8 (the
+  length league officials confirmed) for a team without a row until its record is added. `v_runner_season` (BY SEASON
+  GP) and `v_runner_rate` (all-time PER GAME GP) use it. `v_season_games` now only says whether a season has matches.
+- To add a team: `INSERT INTO legacy_record (team, W, L, "T") VALUES (<team id>, 5, 3, 0);`
+- Effect: 28 player-seasons now have 6 games and 29 have 9; the other 759 stay at 8 because their team has no record yet.
+  Details and open questions are in `DATA_ISSUES.md`.
+
+## `match.championship` is nullable
+- 1 = the championship game, 0 = another match of a season that has a championship game in the database, NULL = the season
+  has none (the sheet names no champion, there was no championship game, the season has no matches, its games are
+  incomplete, or it is the season in progress). Seasons without a champion therefore have no champion, no runner-up and no
+  championship game, rather than a column of zeros.
+- Result: 27 matches are 1, 409 are 0 and 108 are NULL. `champions.sql` sets this (it resets the column to NULL first).
+- Existing `stats.sdb` was upgraded with `DROP INDEX uq_match_championship_idx; ALTER TABLE match DROP COLUMN championship;
+  ALTER TABLE match ADD COLUMN championship INTEGER CHECK (championship == 0 OR championship == 1); CREATE UNIQUE INDEX
+  uq_match_championship_idx ON match (season) WHERE championship == 1;` after dropping the views (stats.sql recreates them).
+  A rebuild from `update.sh` needs none of this. `stats.mwb` was not updated.
+
+## Championship-winning goals and assists
+- **CWG** = the game-winning goal of the championship game, **CWA1** and **CWA2** = the first and second assists on it,
+  **CWA** = CWA1 + CWA2 and **CWP** = CWG + CWA. Views `v_runner_cw_season` and `v_runner_cw`.
+- Home page: new RUNNERS > CHAMPIONSHIP-WINNING tab (31 players; Kasey Kirby leads with 5). Season pages: a new
+  CHAMPIONSHIP-WINNING tab, with a note instead of a table when the season has no championship game in the database.
+  Glossary: formulas and an assumptions note. The older season totals have none, so only game-by-game records count.
+- Checked against a recount from the raw goals: 27 championship games, 27 goals, 14 first and 6 second assists.
+
+## Tests
+`tests/compare_champions.py` also checks the empty and 0 values of `match.championship` and the rows of `legacy_record`.
+
+## Page structure, Design and About pages, dark mode
+
+- **Home (`index.Rmd`):** keeps the hero (current standings, latest results, points leaders, browse chips) and the SEASONS table, now under a "Seasons" heading that the **Seasons** nav link points to (`index.html#seasons`).
+- **Stats (`stats.Rmd`, new):** RUNNERS, GOALIES and PENALTIES moved here from the home page. Every table is unchanged (checked cell by cell against the previous build). Reorganised and renamed:
+  - RUNNERS tabs are now SUMMARY, SITUATIONAL, MOMENTS, GAME-WINNING, CHAMPIONSHIP-WINNING (all-time counts), then PER GAME, PER SEASON (rates) and SEASON LOG (one row per player and season).
+  - `BY SEASON` is now **SEASON LOG**, so it is not confused with PER SEASON; the glossary row and the notes use the new name.
+- **Design (`design.Rmd`, new):** overview, the ER diagram (light and dark versions, with links to the SVGs and the Mermaid source), a description of every table, design decisions and the workbook-to-page pipeline. Row counts in the text are read from the database when the page is built.
+- **About (`about.Rmd`, new):** blank apart from the heading.
+- **Navigation** (`nav-root.html`, `nav-season.html`): Home, Seasons, Stats, Glossary, Design, About on every page; the current page is marked (season pages mark Seasons). On phones the links sit on their own scrollable row.
+- **Dark mode:** a Dark/Light button at the right of the header. The site is light by default; the button switches to dark and the browser remembers the choice (`head.html` sets it before the page is drawn, so there is no flash). Colours are variables in `site.css`; DataTables, huxtable, notes, badges and the ER diagram have dark versions. Team colours are kept as they are, and the assist network keeps a light panel.
+- **Sort arrows:** DataTables points to arrow image files that are not shipped with the site, so the arrows are not visible (a harmless missing-file message in the browser console). An attempt to draw them in CSS was removed because the headers rendered oddly.
+- **Also fixed:** wide statistics tables scroll inside their box instead of widening the phone page. The SEASONS table stripes are drawn by `site.css` instead of inline, so they follow the theme.
+- **Build:** `build.sh` renders `index`, `stats`, `design`, `about` and `glossary`, and copies `assets/` (the diagram files) to `site/assets/`.
+- **Not tested:** Safari and macOS rendering, a real phone, and the print layout.
+
+# Goal strength (EV/PP/SH) cleanup, 2026-12-17
+
+Applied to the Dec 15 database (with the fix list above, plus `roster.commissioner` and `v_player_role`), after adding
+matches 545 and 546 from the newer file (10 goals, 5 penalties, 8 shot rows; the EN goal 2901 had its goalie cleared to
+satisfy `ck_point_en_goalie`). 2,906 goals, 827 penalties. Files: `client-side-sqlite/strength-check/`
+(`fixed/stats.sdb`, `strength.sql`, `strength-fix-plan.csv`, and the change logs in `fixed/`). The same changes applied to the
+newer file without the Dec 15 fixes are in `fixed/old-schema/stats.sdb` (superseded). From now on the database is
+edited directly; `update.R` is being retired, so these fixes were not made in the workbooks.
+
+## Rules
+- The clock counts down (time = time remaining in the period).
+- A penalty is running at a goal when it is in the same period and the goal is between the call and the expiry. At the
+  exact call or expiry second either reading is accepted, so the recorded flag stands.
+- PP if the other team has more penalties running, SH if the scoring team has more, EV otherwise (one each = even).
+- A power-play goal ends a 2-minute minor early.
+- Exactly one of EV, PP, SH is set; EN can be added to any of them.
+- Not checked against penalties: goals with no time or period, games with a penalty that has no time or period, and
+  goals in a period that a penalty from the previous period may carry into (period lengths are not recorded).
+
+## Data changes (92 goals flagged before, 0 after)
+- **9 penalty times moved** so the goal is at the middle of the 2-minute penalty and its recorded PP stands
+  (old time to new time; goal time in brackets): penalty 454 (goal 956, 09:15) 11:39 to 10:15, 488 (1039, 19:30)
+  19:00 to 20:30, 510 (1094, 06:34) 08:48 to 07:34, 571 (1351, 05:40) 08:00 to 06:40, 646 (1905, 12:00) 14:10 to 13:00,
+  681 (2095, 08:23) 10:57 to 09:23, 699 (2237, 06:02) 08:21 to 07:02, 719 (2319, 01:28) 03:50 to 02:28,
+  748 (2454, 05:15) 05:00 to 06:15. These were near misses (the goal 10 to 34 s outside the penalty).
+- **75 goal flags changed** (one goal per game at a time, in clock order; 7 passes), listed in `fixed/goal_flag_changes.csv`:
+  - 26 had two flags: EV dropped, PP or SH kept (24 SH, 2 PP).
+  - 19 had no flag: 18 set to EV, goal 1995 set to PP.
+  - 30 set to match the penalties.
+  - Goal 1289 needed no change once 1288 was set to PP.
+- **10 estimated penalties added** (ids 828 to 837) for goals whose recorded PP or SH was kept although no penalty
+  supported it. Each is MINOR, 2 minutes, offender UNKNOWN, on the other team for a PP goal and the scoring team for an SH
+  goal. The call time puts the goal at the middle of the penalty (goal 1042 at 55%, so the window ends before goal 1043).
+  The goalie is the penalised team's goalie from other goals in that game (UNKNOWN for 1872, where there is none):
+  828 (goal 1042, P2 03:26, Theo Weber), 829 (1124, P2 07:10, Sean Greeney), 830 (1125, P2 02:55, Sean Greeney),
+  831 (1138, P2 06:55, Sean Greeney), 832 (1452, P1 14:40, Paul Seiffert), 833 (1571, P2 16:00, Spencer Langrock),
+  834 (1805, P1 08:28, Spencer Langrock), 835 (1872, P1 12:40, UNKNOWN), 836 (2436, P2 10:25, Simon Guggenheim),
+  837 (2816, P2 16:35, Simon Guggenheim). These times are estimates; the database has no column to mark them.
+
+## Schema
+- `point`: new `CONSTRAINT ck_point_strength CHECK (EV + PP + SH == 1)` (table rebuilt; ids, indexes and `v_point` kept).
+  EV, PP, SH and EN were already NOT NULL with default 0.
+- Views (from `strength.sql`): `v_point_strength` (running penalties, recorded and expected strength per goal),
+  `v_point_strength_issue` (goals with a problem) and `v_point_strength_issue_penalty` (each problem next to its game's penalties).
+- Triggers: `point_strength_insert`, `point_strength_update`, `penalty_strength_insert`, `penalty_strength_update`,
+  `penalty_strength_delete`. Any change that leaves a checked goal in that game with a strength the penalties don't
+  support is undone. New games: enter the penalties first, then the goals in clock order. A fix that needs a penalty
+  and a goal changed together is blocked whichever is changed first (an "edit mode" was discussed and left for later).
+
+## Tests
+- Integrity and foreign-key checks pass, and all 40 views run. Apart from matches 545 and 546, only `point.EV/PP/SH`
+  (75 rows) and `penalty` (9 times, 10 new rows) differ from the Dec 15 database.
+- 21 trigger tests on a copy: wrong flags, two flags, no flag, moving a goal out of its penalty, moving or deleting a
+  penalty a goal depends on, and dropping a penalty onto an even-strength goal are blocked; valid edits, untimed goals,
+  EN changes and new games entered in the right order (including coincidental penalties, a short-handed goal and a
+  power-play goal ending a minor) are allowed. After the 9 moved penalties were centred on their goals, switching
+  any of those goals to EV is blocked too.
+
+## Noticed, not changed
+- 670 goals are not checked (mostly no time recorded).
+- The newer file the matches came from did not have the Dec 15 fixes (no `legacy_record`, championship or champion
+  columns, `roster_season_check` or `ck_point_en_goalie`, and the old `match_season_check`).
+
+## `penalty.scored` corrected (2026-12-18)
+`penalty.scored` means a goal (by either team) happened while the penalty ran. 6 timed penalties disagreed with the goals
+and were corrected (`fixed/penalty_scored_changes.csv`): 528 and 722 from 1 to 0 (no goal during them); 724, 742, 746 and
+751 from 0 to 1 (goals 2331, 2408, 2431 and 2484). Penalties 518 and 705 only have a goal on the exact expiry second, so
+their recorded value was kept. The 10 estimated penalties (828 to 837) were set to 1, since each was placed around a goal. Other
+untimed penalties and the rest with no value were not touched. Strength issues stay at 0.
+
+## Shots raised to the goals conceded (2026-12-18)
+Two goalies had more goals against than shots recorded. The period's shots were set to the goals conceded in it:
+shot 1017 (match 398, Patrick Joyce): period 2 from 2 to 5 shots; shot 1117 (match 429, Simon Guggenheim): period 1
+from 1 to 3. Five other period rows have fewer shots than goals although the game totals are fine; four involve
+Patrick Joyce, who switches sides between periods. They were left as recorded.
+
+## Match dates corrected (2026-12-18)
+
+- Winter 2024 playoffs: matches 413 and 414 (week 7) changed from 2023-01-23 to 2024-01-23, and matches 415 and 416
+  (week 8) from 2023-01-30 to 2024-01-30 (wrong year). Weeks 1 to 6 already matched SD's schedule
+  (2023-11-28, 12-05, 12-12, 12-19, 2024-01-09, 01-16).
+- Spring 2023: match 311 (week 7, game 1) changed from 2023-09-02 to 2023-05-09, the date of the other week 7 game (312).
+- Autumn 2022: match 274 (week 12, championship) changed from 2022-11-29 to 2022-12-13, per SD's schedule.
+- Summer 2024: match 374 (week 11) changed from 2024-07-13 to 2024-07-30, per SD's schedule.
+
+## Assists corrected (2026-12-18)
+
+- Goal 2268 (Winter 2025 week 4 game 2): assist2 Vincent Angotti (also the shooter) removed, per SD.
+- Match 430 (Winter 2025 week 7 game 2), per SD's corrected rows: second assists were shifted one goal down.
+  2295 assist2 -> Paul Fajman, 2296 assist2 Paul Fajman -> none, 2297 assist2 -> Brad Sarnell,
+  2298 assist2 Brad Sarnell -> Jenn Caulk, 2299 assist2 Jenn Caulk -> none (fixes the assist2-without-assist1 error).
+- Matches 472 and 473 (Autumn 2025 weeks 6 and 7), per SD's corrected rows: goal 2526 assist1 Joe Ulerich (the
+  shooter) -> none; in 473 the first assists had slipped one goal down: 2528 -> Joe Ulerich, 2529 -> Mike Campbell,
+  2530 -> Joe Ulerich, 2531 -> Tim Kamphaus.
+- Goal 1702 (Spring 2023 week 1 game 2, match 300): assist1 Spencer Langrock (yellow's goalie, on a green goal) -> none, per SD. Goalies in match 300 already matched SD's note (Langrock yellow, Joyce green).
+- Goal 1619 (Winter 2022 week 2 game 2): assist2 Lindsey Getches (also assist1) -> none, per SD.
+- Winter 2022 goalies inferred from the season (SD approved): goal 1672 (match 295) goalie AJ Bolyard (also the shooter) -> Spencer Langrock (blue's goalie in the other 7 games); penalty 607 (match 294, yellow) goalie Nathan Centofanti -> Patrick Joyce (yellow's goalie).
+- Goal 2050 (Summer 2024 week 8 game 1, match 383): shooter Tom Garrity (also assist1) -> Nathan Centofanti, per SD's rows. The rest of the game already matched.
+- Goal 2053 (match 383, P2 17:20): EV + EN -> PP only (black's penalty from 18:05 was running), per SD.
+- Goalies inferred from the game's shots and other goals (SD approved): goals 1751 (Spring 2023 wk 6 g 2, was Nathan Centofanti), 2601 (Winter 2026 wk 3 g 2, was Spencer Langrock), 2715 and 2716 (Spring 2026 wk 7 g 1, were David Cook) -> Patrick Joyce. Note: 'William R. Yurasko' and 'William Yurasko' are different players (SD).
+
+## Goal guards added (2026-12-18)
+
+- point rebuilt with CHECK `ck_point_people`: assist1 can't be the shooter or the goalie; assist2 needs an assist1
+  and can't repeat the shooter, assist1 or the goalie. UNKNOWN is exempt (it may fill several roles). A goalie may be
+  the shooter (SD).
+- Triggers `point_goalie_side_insert` / `point_goalie_side_update`: a goalie can't be scored on by both teams in the
+  same period of a game (switching sides between periods is still allowed; UNKNOWN is exempt).
+- Script: strength-check/fixed/add_point_guards.py. Tested: 5 bad edits blocked, 4 valid edits allowed (incl. goalie = shooter and UNKNOWN in several roles); integrity,
+  foreign keys, all views and the strength check still pass.
+
+## Schema files and package (2026-12-18)
+
+- The checks and triggers are now in the schema files, so a database made from them has them:
+  `table.sql` (point: `ck_point_people`, `ck_point_strength`; comments on penalty.offender and penalty.scored),
+  `stats.sql` (the goal strength views v_point_strength, v_point_strength_issue, v_point_strength_issue_penalty) and a
+  new `trigger.sql` holding all ten triggers (match, roster, goal strength, penalty strength, goalie side).
+  `view.sql` (the base views) is unchanged and now ships with them.
+- `stats.sdb` was rebuilt from table.sql, view.sql, stats.sql and trigger.sql with the cleaned data. Checked against the
+  cleaned database: every row of every table, all 40 views' results and the schema (apart from comments and quoting)
+  are identical; integrity and foreign-key checks pass; strength issues 0; audit errors 0.
+- New tools: test_triggers.py (18 edits that must be refused or allowed; all pass), rebuild_db.py, and read-only
+  versions of audit_findings.py and strength_report.py.
+- The site was rebuilt from this database; the design page now describes the checks, the down-counting clock, the
+  placeholders and the retirement of update.R. DATA_ISSUES.md: goalie list regenerated (51 games), sections 7 and 8 added.
+- Package: bbdash-2026-12-18.zip.
+
+# Player card style chart: Consistency replaces Team wins (2026-12-18)
+
+- Runner cards (prototype-2): the TEAM WINS axis (share of team points earned by the player's teams) is replaced by
+  CONSISTENCY, the share of recorded games with at least one point (PTG / GPR, the same figure as PT% in the stats
+  tables). Its signature is "Reliable" (was "Winner"). Team results mostly reflect the roster around a player; the new
+  axis is about the player.
+- CLEAN PLAY is renamed CLEANLINESS (same value: share of recorded games without a penalty; signature "Clean player").
+- The back of the card shows CONSISTENCY ("games with a point") in the fourth personal-best tile for players without a
+  title, instead of TEAM POINTS, and the note at the bottom explains cleanliness and consistency.
+- cards.json (both copies): new axis, renamed axis, signature candidates, and the runner stats query (adds PTG, drops the
+  team win/tie/game totals). The glossary's Signatures table is written from it. Changed with it:
+  prototype-2-runner_gen_cards.py and the site's src/cards.js (back tile and note).
+- Signatures of the 315 runners after the change: Clean player 107, Closer 72, Playmaker 60, Scorer 47, Reliable 18,
+  Veteran 11 (before: Winner 89, Clean player 67, Scorer 53, Closer 51, Playmaker 44, Veteran 11).
+- Checked: the site's 686 card sides match the scripts character for character; the runner script runs on Python 3.8.
+
+# Lab page: hypothetical player chemistry (2026-12-18)
+
+- New page **Lab** (`#lab`, after Cards; `#lab/Name,Name` keeps the picks). Pick players one by one, at random, or load a
+  season's team, up to 20: the largest roster on record (18, THE COUCH TEST, Winter 2013) rounded up to the next ten.
+  The cap is hard-coded as `LAB_MAX` in `site-source/src/lab.js`; `build.py` prints a warning if a roster ever outgrows it.
+- Everything comes from each player's own all-time numbers (v_runner_rate, v_goalie_total and the card stats); no league
+  ranks are shown. Players without recorded games are left out, as on the Cards page. A player with both cards counts as
+  a goalie when at least half their games were in net.
+- What it shows: a chemistry score out of 100 (mean of Balance, Coverage, Discipline, Consistency and Familiarity), a
+  projected scoreline (runners' goals per game, filled to the average roster of 13 with league-average runners and
+  calibrated to the league's 2.66 goals per team game; goals against from the goalies' GAA, calibrated the same way) with
+  win/tie/loss chances (Poisson), a finishers-and-playmakers scatter, the group's style on the six card axes, each
+  runner's goals and assists per game, a "who would set up whom" grid, and Runners, Goalies and Pairs tables. The Pairs
+  table puts the model's link next to what really happened: seasons and games on the same team, and real set-ups.
+  "How the Lab works" on the page explains every formula.
+- Files: new `src/lab.js`; `app.js` (route, title, CLEAN% total-row ratio, Mix/Signature header help), `app.css` (Lab
+  styles; chart colours are the validated blue/orange pair, stepped for dark mode), `template.html` (nav link),
+  `build.py` (includes lab.js, roster check), README. Data and other pages unchanged.
+- Checked in Chrome (light, dark, phone width): no script errors; the cap stops at 20; Cards, Stats and season pages unchanged.
+
+# Reference page: glossary, Lab formulas, design and bibliography (2026-12-18)
+
+- The Glossary and Design pages are now tabs of one **Reference** page (`#reference`), with two new tabs: GLOSSARY, LAB,
+  DESIGN, BIBLIOGRAPHY. The main menu shows Reference in place of Glossary and Design. Each tab has its own address
+  (`#reference/lab`, `#reference/glossary/badges`); old `#glossary` and `#design` links and bookmarks still work.
+- **LAB tab:** a table of every calculation the Lab makes (league rates, roster fill, projected goals for and against,
+  win/tie/loss, Mix, Link, the five chemistry parts), each with its formula and its source: arithmetic, the site's own
+  model, or a published method. Source: `src/pages/lab-model.md` (pandoc, MathML), built into `lab-model.html`.
+- **BIBLIOGRAPHY tab:** rendered by build.py in APA style (7th edition) from a new BibTeX file, `src/refs.bib`, with a
+  clickable doi link for every entry and a "Download refs.bib" link. Citation marks such as `[@mullet1977]` in the pages
+  and the JavaScript become linked in-text citations; the build stops on an unknown key or an entry without a doi.
+- Entries: Mullet (1977) and Maher (1982) for the Poisson model of the Lab's win/tie/loss chances, and Skellam (1946)
+  for the distribution of the goal difference. These are the only published methods the site uses; everything else is
+  plain arithmetic or the site's own model. The Lab's "How the Lab works" panel now cites them and links to the LAB tab.
+- On a phone, the wide formula tables scroll sideways inside themselves instead of widening the page (this also fixes
+  the glossary, which was 720 px wide on a 390 px screen).
+- Files: `app.js` (route, redirects, renderReference), `template.html` (menu), `build.py` (BibTeX reader, APA
+  renderer, citations), `app.css`, `lab.js` and `cards.js` (citations and links), `pages/glossary.html` and
+  `pages/design.html` (page headings dropped, links), new `refs.bib`, `pages/lab-model.md`, `pages/lab-model.html`,
+  README. Data and the other pages unchanged.
+- Checked in Chrome: every tab and old address opens, the citations jump to their entry, the refs.bib download works,
+  no script errors; phone width checked in light and dark.
+
+# Team chemistry in Stats > Teams (2026-12-18)
+
+- The TEAM SEASONS table of Stats > TEAMS has a new **CHEM** column after WIN%: the Lab's chemistry score (0 to 100)
+  for each team's roster, worked out as the team was formed. Only games from seasons before the team's season count:
+  league rates, the card pool and each player's pool shares, rates and traits, the runner-or-goalie rule, and
+  Familiarity's pairs who had already been teammates. Seasons are ordered Winter (December to February), Spring,
+  Summer, Autumn within a year.
+- A runner with nothing recorded before counts as a league-average runner of the time; one with only season totals keeps
+  their own goals and assists per game and is league-average in the rest; a newcomer who played at least half their games
+  of that season in net counts as a goalie. Placeholders (BENCH, UNKNOWN) are left out. The column has no total.
+- N/A for the four Autumn 2014 teams: no earlier season has game-by-game records, which the card traits need.
+- How it's built: build.py copies the database once per season, removes that season and the later ones, and runs the
+  same card query and rates the Lab uses (about 5 seconds for the whole build); the results go into the page as
+  `TEAM_CHEM_INPUT`, and `teamChemistry()` in lab.js scores them with the Lab's own formula (now one function,
+  `labChem()`, shared by the Lab page and the table).
+- Checked: for the Winter 2027 teams whose players all have earlier games, the column matches the Lab exactly (run on a
+  build without Winter 2027). 150 of 154 team seasons have a score, from 61 to 83. So far it barely tracks results:
+  the correlation with WIN% is 0.03 overall and 0.05 within a season.
+- Reference: two new rows in the LAB tab (Team chemistry, League-average runner), a CHEM row in the glossary's Teams and
+  games table and a CHEM note in its assumptions, and a CHEM note under the table.
+- Files: `build.py`, `src/template.html`, `src/lab.js`, `src/app.js`, `src/pages/lab-model.md`, `lab-model.html`,
+  `glossary.html`, README. Data unchanged.
+
+# Chemistry model evaluation in Reference > Lab (2026-12-18)
+
+- SD asked whether CHEM could be improved from results (fitting the parts' weights) and from real pair history, and for
+  a report on the model evaluation on the site. The report is a new **Model evaluation** section at the end of
+  Reference > LAB (`#reference/lab/lab-evaluation`): findings, two figures (WIN% against CHEM and against talent; out-of-
+  sample R² of six models with the chance level), a table of every score against results and a table of the models.
+- Tested on the 150 team seasons with a CHEM score, everything as of the start of each season and compared within its
+  season. Pair set-ups: goals one player scored from the other's assist in earlier seasons, against the number expected
+  from their assist shares, with 5 pseudo set-ups on both sides for pairs with few games. Talent: the Lab's projected
+  points share from the same pre-season numbers. Models: ridge regression scored on each season left out; permutation
+  test with results shuffled within seasons (500 times).
+- Results: CHEM r = 0.03 with WIN% (p = 0.77); no part is clearly related (largest Coverage, r = 0.12, p = 0.17); real
+  pair set-ups r = 0.02. Fitted weights make unseen seasons worse than guessing the season average (out-of-sample R²
+  −6.2%, −9.6% with pair set-ups). Talent alone: r = 0.38, R² 11.9% (p = 0.004); adding chemistry lowers it to 2.3%.
+  So neither idea improves CHEM, and the site's CHEM formula is unchanged. Substitutes could not be tested: the
+  database counts every rostered player in every game.
+- How it's made: new `tools/evaluate_chemistry.py` (standard library, about 7 s) writes `src/pages/lab-evaluation.html`;
+  build.py appends it to the LAB tab and prints a note when it was made from another stats.sdb. The team chemistry inputs
+  moved from build.py to a new `teamchem.py`, which both use. Links to the report from the CHEM note under the Teams table
+  and from the glossary's CHEM entry. `app.css`: phone layout of the report's bar chart and tables.
+- Checked in Chrome at 1280 px (light and dark) and 390 px: no script errors, no page overflow, the link scrolls to the
+  report. The Python port of the parts gives the same CHEM as the site for all 150 teams.
+
+# Profile page: one player's page (2026-12-18)
+
+- SD asked for a Profile page like the cards, with player information, stats and performance over time as graphs where
+  the stats to plot can be picked (basic ones picked to begin with), and then for stats on who they assist and who
+  assists them. New nav item after Cards; address `#profile/<name>` (for example `#profile/Tim%20Kamphaus`).
+- Every player with a runner or goalie season (427; BENCH and UNKNOWN left out), not only those with a card.
+- **Header**: runner/goalie tags, captain seasons, commissioner, the card signature(s), latest team, playing since,
+  seasons; links to their Cards and to the Lab with them picked. The Cards page links each player to their profile.
+- **Career**: seasons and titles, games, goals, assists, points (per game), games with a point; for goalies games in net,
+  save %, goals against average, shutouts. Personal bests (best game, best season; most saves in a game, best season
+  save %) and the badges from their cards.
+- **Season by season**: one small line chart per picked stat, all on the player's own seasons in order (missed seasons
+  skipped), with their own career average dashed. 21 stats in Runner and Goalie groups (games, G, A, P, PIM, per-game
+  rates, games with a point, PP and SH points, game-winning goals, teammates set up, set up by; games in net, saves, GA,
+  save %, GAA, shutouts, shots faced per game). Picked to begin with: goals, assists, points; for a goalie (goalie games
+  at least half their runner games, the Lab's rule) save %, GAA, games in net. "Each season" or "Career to date" (rates
+  from summed counts, never averaged). Stats that need game records are blank before Autumn 2014. Hover, tap or arrow
+  keys show each season; a table view lists the same numbers. Charts are drawn at their shown width.
+- **Assist connections** (games with full records, all seasons or one season): goals they set up and how many
+  scorers, assists on their goals and how many assisters, share of their goals assisted, closest link (goals together
+  either way), and two bar lists, "Who they set up" and "Who sets them up", with primary-assist counts on hover. Each name
+  opens that player's profile. A goal counts once per assist on it.
+- **Every season**: season, team with champion/runner-up label, GP G A P PIM, and GP in net, SV, GA, SV% for goalies.
+- No league ranks or percentiles anywhere on the page (the cards' ethic).
+- Phone header: the nav scrolls sideways at 760 px and less instead of being cut off (it overflowed before this change too).
+- Files: new `src/profile.js`, `src/profile.css`; small edits to `src/app.js` (route, title), `src/template.html` (nav),
+  `src/cards.js` (profile link), `src/site.css` (phone nav), `build.py` (includes the two files), README. Data unchanged.
+- Checked in Chrome at 1280 px (light) and 390 px (dark): all 427 profiles render with no script errors; Tim Kamphaus's
+  assist numbers (99 goals set up for 45 scorers, 213 assists from 67 assisters, 140 of 163 goals assisted) match SQL on
+  stats.sdb. Home, Stats, Cards, Lab, Reference and a season page still load without errors.
+
+# Chemistry marked experimental; model evaluation rebuilt automatically (2026-12-18)
+
+- SD asked to keep the Lab (a request to move it out of the site was withdrawn before anything changed), to have the
+  model evaluation update with every build, and to make clear that chemistry is experimental.
+- **Evaluation on every build.** build.py now runs `tools/evaluate_chemistry.py` itself whenever stats.sdb, cards.json
+  or the script has changed since the report was written (about 10 seconds more for that build; an unchanged build skips
+  it). The report's first line records the three sha256 sums it was made from. `evaluate_chemistry.py` takes
+  `--cards`, so a build with `--cards player-cards/cards.json` evaluates with the same file. The Lab page and the CHEM
+  column already used the current database on every build; only the report needed running by hand before.
+- **Experimental labels.** An "exp" tag beside Lab in the menu; an "Experimental" tag beside the Lab page title and the
+  Chemistry score heading; the tile is now "Chemistry (experimental)"; a callout on the Lab page and at the top of
+  Reference > LAB saying it is the site's own model, does not predict results so far, and links to the evaluation;
+  the CHEM column's hover text, its note under Stats > Teams and both glossary entries start with "Experimental".
+  New styles `.exp-tag` and `.note.exp` in app.css (light and dark). Formulas, scores and data unchanged.
+- Checked: the report rebuilt from the same database is identical apart from its first line; Lab, Stats > Teams,
+  Reference > LAB and the evaluation anchor load in Chrome (light and dark) with no script errors.
+
+# Chemistry: Core replaces Familiarity (2026-12-18)
+
+- SD asked for a chemistry signal, pair-based if possible. A study (project files `chemistry-study/`) tried 8 new
+  measures on 150 team seasons and 530 games, each from earlier seasons only. No pair measure (how long pairs had played
+  together, whether a pair's teams beat expectations, a ridge model with one effect per pair, with-or-without-you
+  scoring) predicted results beyond talent. One did early in the season: **Core**, the share of the roster that was on
+  one earlier team together, went with first-half goal difference beyond talent (r = 0.26, p = 0.004) and not with the
+  second half. It was found after about 15 other tests, so the evidence is weaker than p suggests.
+- SD chose to add it to CHEM now. **Core replaces Familiarity** as the fifth part, so playing together isn't counted
+  twice: 100 × (the most players who were on one team together, when at least two were) / (players). In the Lab any team
+  counts (a team loaded from a season scores 100, as Familiarity nearly did); in the CHEM column only earlier seasons.
+  The part's hover text names the team. CHEM over the 150 teams: mean 69.9 (was 72.2), spread 61 to 77 (was 61 to 83),
+  correlation with the old score 0.84, average change 2.7 points. CHEM's correlation with WIN% is now 0.10 (p = 0.30;
+  was 0.03), still not clear over a whole season.
+- **Model evaluation**: Core in place of Familiarity; a new pair of columns, each score against first-half goal
+  difference after talent with a permutation p; the findings paragraph is now written from the numbers (it says whether
+  CHEM, its parts, the fitted models and talent are related to results), so it stays true when a build remakes it, and
+  says that Core was chosen after seeing these seasons. The noise level in the table note follows the number of teams.
+- The "exp" tag beside Lab in the menu was removed (SD); the other experimental labels stay.
+- Files: `src/lab.js` (labCore(), labChem() takes the core, How the Lab works), `teamchem.py` (TEAM_CHEM_INPUT carries
+  each team's core instead of its familiar pairs), `tools/evaluate_chemistry.py`, `src/pages/lab-model.md` and `.html`
+  (Core row), `src/app.js` and `src/pages/glossary.html` (CHEM notes), `src/template.html`, `src/app.css`, README.
+- Checked: the evaluation's Core result matches the study (r = 0.264); Lab, Stats > Teams and Reference > LAB load in
+  Chrome with no script errors; a loaded team's Core part names its team.
+
+# Profile page: picked stats on one chart (2026-12-18)
+
+- SD asked for an option to draw the picked stats as series on the same graph. Season by season now has a
+  **Separate charts / One chart** switch next to Each season / Career to date; the choice stays when another player is
+  opened. Separate charts is still the default.
+- One chart: a line per picked stat in eight fixed colours (the validated categorical set, its own light and dark steps),
+  a legend, names at the line ends for up to four stats, and a tooltip listing every stat's real value for the season
+  under the pointer (hover, tap or arrow keys). Up to eight stats; with more picked, the first eight are drawn and a note
+  says so (the table has them all).
+- Scale: stats of one kind (all counts, all per-game rates, or all percentages) share their real axis. Mixed kinds
+  can't share one axis honestly, so each line is then shown as a share of the player's own highest value for that stat
+  (100% = their high), and the caption says so. No second y-axis. The dashed career average is only on separate charts.
+- Files: `src/profile.js`, `src/profile.css`, README. Data unchanged.
+- Checked in Chrome at 1280 px (light) and 390 px (dark): all 427 profiles draw one chart in both modes with no script
+  errors; separate charts, Cards, Lab, Stats, Reference and a season page still load without errors.
+
+# Lab and chemistry moved to experimental (2026-12-18)
+
+- SD asked to take the Lab, chemistry and everything that exists only because of them off the site, and keep them on the
+  back burner for later development. Nothing was deleted: it is all in the project files under `experimental/lab/`,
+  whose README says what was removed and how to put it back.
+- Removed from the site: the Lab page and its menu item; the CHEM column of Stats > Teams, its hover text and note, and
+  its glossary row and note; the Reference page's LAB tab (formulas and model evaluation) and BIBLIOGRAPHY tab, with
+  `refs.bib` and the citation step of the build; the Profile page's "Try in the Lab" link; the "Experimental" labels;
+  the Lab, bibliography, citation and evaluation styles. The Reference page now has Glossary and Design tabs. Old
+  `#lab` addresses open the home page; `#reference/lab` and `#reference/bibliography` open the Glossary.
+- Build: build.py no longer reads `lab.js`, `refs.bib`, `teamchem.py` or `tools/evaluate_chemistry.py` (all moved), no
+  longer works out team chemistry or reruns the evaluation, so a build is about 10 to 15 seconds shorter. bbdash.html
+  is 4.12 MB (was 4.36 MB).
+- Kept in `experimental/lab/`: the source and built site just before the removal (`snapshot/`), `restore-lab.patch`
+  (tested: on the source without the Lab it gives back the snapshot exactly), the Lab-only files on their own, the
+  chemistry study (moved from `chemistry-study/`), the "What each runner brings" mockup (moved from
+  `lab-inclusive-stats/`) and the four Lab and bibliography screenshots (moved from `client-side-sqlite/`).
+- Kept on the site: the Profile page's role rule (a goalie when at least half their games were in net), which the Lab
+  also used; the Cards and Profile pages are otherwise unchanged. Data unchanged.
+- Checked in Chrome: home, seasons, Stats (all tabs, Teams without CHEM), Cards, two profiles, Reference (Glossary and
+  Design), About and a season page load with no script errors; the menu is Home, Seasons, Stats, Cards, Profile,
+  Reference, About; the built file has no Lab, chemistry or bibliography left in it.
+
+# Version 0.0.1 (2026-12-19)
+
+The first numbered version: the site, database and tools as packaged in `bbdash-2026-12-19.zip`, which includes
+everything above plus the changes below.
+
+- Versioning added: `site-source/VERSION` (0.0.1), read by `build.py`, which stops if it isn't MAJOR.MINOR.PATCH.
+  The site shows "BB Dash v0.0.1" in the footer and "Version 0.0.1 · data updated ..." under the tables.
+  DATA_ISSUES.md now notes the version it was last checked against.
+
+## 2026-12-19: team names for the current season
+- `stats.sdb`: the four teams of season 53 (2027, season 24, session 1) renamed from placeholders by colour: white
+  Team-4 → Nathan's Famous Broomdogs, red Team-2 → Three John Night, black Team-1 → Baint in Plack, orange Team-3 →
+  Extra Pulp. Team ids unchanged, so matches and rosters are unaffected; integrity check ok, 0 strength issues.
+- `bbdash.html` rebuilt from the updated database (no other change; same source as 2026-12-18).
+
+## 2026-12-19: player name accent
+- `stats.sdb`: player 98 "Dan Negron" renamed to "Dan Negrón" (id unchanged, so all games, goals and rosters follow).
+  No card or config file is keyed on the old name. bbdash.html rebuilt.
+
+## 2026-12-19: Steph Hopkins merged into Stephanie Hopkins
+- `stats.sdb`: player 356 "Steph Hopkins" was the same person as player 360 "Stephanie Hopkins". Her 3 roster rows
+  (seasons 26, 27, 29) and 1 assist moved to 360, and 356 was deleted. No season had both, so no roster conflict.
+  Stephanie Hopkins now has 6 seasons, 3 goals, 4 assists. Integrity and foreign key checks ok, 0 strength issues.
+  bbdash.html rebuilt.

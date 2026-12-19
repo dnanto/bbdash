@@ -1,0 +1,280 @@
+<!-- Design page. Converted from design.Rmd; the counts are filled in from the database when the page is shown. -->
+<p>
+How the numbers on this site are stored, and how they get from the
+league’s records to these pages.
+</p>
+<div id="overview" class="section level2 prose">
+<h2 class="prose">Overview</h2>
+<div class="prose">
+<p>All of the league’s data lives in one SQLite file,
+<code>stats.sdb</code>. It holds <span data-count="all_seasons"></span> seasons (sessions), of which <span data-count="seasons"></span> have
+game-by-game records: <span data-count="matches"></span> matches, <span data-count="goals"></span> goals, <span data-count="shots"></span> shots and <span data-count="penalties"></span>
+penalties for <span data-count="players"></span> players. Older seasons that only kept season totals
+are stored separately, so they can be added to the all-time numbers
+without pretending to be games.</p>
+<p><strong>Only what was recorded is stored; every statistic is
+calculated.</strong> Goals, assists, standings, game-winning goals and
+the rest are SQL views (<span data-count="views"></span> of them, written in <code>stats.sql</code>),
+so a number can be traced from a page back to the rows that produce it,
+and a correction to a game flows into every table that uses it. The
+pages only select from the views and format the result, in your browser.</p>
+</div>
+</div>
+<div id="entity-relationship-diagram" class="section level2">
+<h2>Entity-relationship diagram</h2>
+<div class="prose">
+<p>Boxes are tables. <code>PK</code> marks a primary key,
+<code>FK</code> a foreign key and <code>UK</code> a unique key (a unique
+key shared by several columns is unique as a group). Lines use crow’s
+foot notation: a bar is <em>exactly one</em>, a circle with a bar is
+<em>zero or one</em>, and the fork is <em>many</em>. For example, every
+goal belongs to exactly one match, while a match has any number of
+goals, and a goal may or may not have a second assist.</p>
+</div>
+<figure class="er-figure">
+<img class="er-light" data-asset="er-light" alt="Entity-relationship diagram of the BB Dash database in crow's foot notation. The season, team, roster, player, match, point, shot, penalty, foul, rink, legacy and legacy_record tables are shown with their keys and relationships.">
+<img class="er-dark" data-asset="er-dark" alt="Entity-relationship diagram of the BB Dash database in crow's foot notation, dark version. The season, team, roster, player, match, point, shot, penalty, foul, rink, legacy and legacy_record tables are shown with their keys and relationships.">
+</figure>
+<p class="muted">
+Download the diagram as a scalable image:
+<a data-asset="er-light" download="er-light.svg">light</a> ·
+<a data-asset="er-dark" download="er-dark.svg">dark</a> · <a data-asset="er-mmd" download="er.mmd">Mermaid
+source</a>.
+</p>
+</div>
+<div id="the-tables" class="section level2">
+<h2>The tables</h2>
+<div class="design-grid">
+<div class="card">
+<h3>
+People and teams
+</h3>
+<p>
+<code>season</code>, <code>team</code>, <code>player</code> and
+<code>roster</code>. A season is a year, a season of the year and a
+session number. Teams belong to one season; a player appears on a team
+through a roster row, so one player can be on a different team every
+season.
+</p>
+</div>
+<div class="card">
+<h3>
+Games
+</h3>
+<p>
+<code>match</code> and <code>rink</code>. A match is a game between a
+home and an away team, identified by its season, week and game number,
+with an optional date, time and rink.
+</p>
+</div>
+<div class="card">
+<h3>
+What happened in a game
+</h3>
+<p>
+<code>point</code> (goals), <code>shot</code>, <code>penalty</code> and
+<code>foul</code> (the list of calls). These are the only game events
+recorded; everything else is derived from them.
+</p>
+</div>
+<div class="card">
+<h3>
+Older seasons
+</h3>
+<p>
+<code>legacy</code> and <code>legacy_record</code>. Seasons from before
+game-by-game records only have totals. They are kept apart from the game
+tables and added to the all-time statistics only where a view says so.
+</p>
+</div>
+</div>
+<div class="schema">
+<table class="table table-condensed">
+<colgroup>
+<col width="33%" />
+<col width="33%" />
+<col width="33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Table</th>
+<th align="left">One row is</th>
+<th align="left">Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left"><code>season</code></td>
+<td align="left">A session of a season, such as Winter 2027</td>
+<td align="left">Year, season (21 spring, 22 summer, 23 autumn, 24
+winter) and session are unique together. A winter is named for the year
+it ends in.</td>
+</tr>
+<tr class="even">
+<td align="left"><code>team</code></td>
+<td align="left">A team in one season</td>
+<td align="left">Name and colour are unique within the season.
+<code>champion</code> is 1 for the league’s official champion; at most
+one team per season. The colour is used throughout the site.</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>player</code></td>
+<td align="left">A person</td>
+<td align="left">Name is unique.</td>
+</tr>
+<tr class="even">
+<td align="left"><code>roster</code></td>
+<td align="left">A player’s place on a team</td>
+<td align="left">A player has one team per season; a trigger rejects a
+second one. <code>captain</code> marks the captain. Players without a
+team in a season are on that season’s FREE AGENT team, a roster
+convention rather than a real team.</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>rink</code></td>
+<td align="left">A rink</td>
+<td align="left">Optional on a match.</td>
+</tr>
+<tr class="even">
+<td align="left"><code>match</code></td>
+<td align="left">A game</td>
+<td align="left"><code>home</code> and <code>away</code> are teams of
+the same season (a trigger rejects anything else).
+<code>championship</code> is 1 for the championship game, 0 for the
+other games of a season that has one, and empty when the season has no
+championship information.</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>point</code></td>
+<td align="left">A goal</td>
+<td align="left"><code>shooter</code>, <code>assist1</code>,
+<code>assist2</code> and <code>goalie</code> are all players; the
+assists and goalie are optional. <code>team</code> is 1 for the home
+team and 2 for the away team. <code>EV</code>, <code>PP</code>,
+<code>SH</code> and <code>EN</code> say whether the goal was even
+strength, on the power play, short-handed or on an empty net: exactly one
+of <code>EV</code>, <code>PP</code> and <code>SH</code>, with
+<code>EN</code> added when the net was empty. A goal on an empty net has
+no goalie. <code>goalie</code> is the goalie scored on. The database
+rejects an assist that repeats the shooter, the other assist or the
+goalie, a second assist without a first, a goalie scored on by both
+teams in one period, and a strength the penalties at that moment don’t
+support (see below). UNKNOWN is exempt from the first three.</td>
+</tr>
+<tr class="even">
+<td align="left"><code>shot</code></td>
+<td align="left">Shots against a goalie in a game (or in one period of
+it)</td>
+<td align="left"><code>SH</code> is the number of shots, with the same
+<code>team</code> convention (1 home, 2 away). Shots minus goals against
+give saves and save percentage, for games where shots were
+recorded.</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>penalty</code></td>
+<td align="left">A penalty</td>
+<td align="left"><code>offender</code> is given a <code>foul</code> (the
+call) for <code>duration</code> minutes; BENCH is the offender for a
+bench penalty. <code>server</code> is set when someone else sits it out;
+the goalie, period and time are optional. <code>goalie</code> is the
+penalised team’s own goalie. <code>scored</code> is 1 when a goal, by
+either team, was scored while the penalty ran.</td>
+</tr>
+<tr class="even">
+<td align="left"><code>foul</code></td>
+<td align="left">A kind of call</td>
+<td align="left">The name of a call, such as CHECKING or ELBOWING,
+shared by every penalty of that kind.</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>legacy</code></td>
+<td align="left">A player’s totals for an older season</td>
+<td align="left">One row per roster entry with goals, assists, penalty
+minutes, power-play and short-handed goals and assists, game-winning
+goals and, for goalies, the goalie totals. First and second assists are
+not split.</td>
+</tr>
+<tr class="even">
+<td align="left"><code>legacy_record</code></td>
+<td align="left">An older team’s final record</td>
+<td align="left">Wins, losses and ties. Their sum is the number of games
+the team played, which the older seasons need for games played and
+per-game rates.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="design-decisions" class="section level2">
+<h2>Design decisions</h2>
+<div class="prose">
+<ul>
+<li><strong>Home and away as 1 and 2.</strong> Events store
+<code>team</code> as 1 (home) or 2 (away) instead of a team id, so an
+event cannot name a team that was not in the match.</li>
+<li><strong>Optional means unknown.</strong> Time, period, second assist
+and the like are optional because they were not always written down. A
+missing value is never counted as something that happened: a goal with
+no assists listed is treated as unassisted, and a rate with nothing to
+divide by is shown as N/A.</li>
+<li><strong>Order is the order of entry.</strong> Goals are assumed to
+have been entered in the order they were scored. That is what decides
+the opening, tying and go-ahead goals and the game-winning goal.</li>
+<li><strong>Ties are real.</strong> A game can end tied, and a tied game
+has no game-winning goal. An overtime loss is a loss whose game-winning
+goal came after the second period.</li>
+<li><strong>Champions come from the league, not from a formula.</strong>
+The official list is stored as flags on <code>team</code> and
+<code>match</code>, and the standings read those flags. A season where
+the list names no champion has none; the incomplete seasons are left as
+they are until the missing games are found.</li>
+<li><strong>The clock counts down.</strong> A time is the time left in
+the period. A penalty is running at a goal when it was called earlier in
+the same period and has not expired; a power-play goal ends a two-minute
+minor early. More running penalties on the conceding side make a goal a
+power-play goal, more on the scoring side a short-handed one, and an equal
+number (one each, say) even strength. At the exact second a penalty
+starts or ends either reading is accepted. Goals without a time, games
+with an untimed penalty and goals a penalty from the previous period may
+reach are not judged, since period lengths are not recorded.</li>
+<li><strong>Placeholders and substitutes.</strong> UNKNOWN stands for a
+player who was not written down, and BENCH for a bench penalty. A player
+may score or take a penalty for a team they are not rostered on (a
+substitute), and a team may use more than one goalie in a game.</li>
+<li><strong>Older seasons are totals, not games.</strong> They carry
+goals, assists and penalty minutes, so they are added to the all-time
+and per-season tables, but not to anything that needs game detail, such
+as the moments, situational and assist statistics.</li>
+</ul>
+</div>
+</div>
+<div id="from-workbook-to-page" class="section level2">
+<h2>From workbook to page</h2>
+<div class="prose">
+<ol style="list-style-type: decimal">
+<li><strong>Season workbooks.</strong> Each season up to December 2026
+was entered in a spreadsheet (rosters, matches, goals, shots and
+penalties).</li>
+<li><strong>Load.</strong> Until December 2026 <code>update.R</code>
+read each workbook into the database, one season at a time, after
+<code>migrate.R</code> had loaded the original seasons from the older
+database and <code>champions.sql</code> recorded the official champions
+from the league’s list. The database is now the record and is edited
+directly. Its checks and triggers (<code>table.sql</code> and
+<code>trigger.sql</code>) reject an edit that would leave it
+inconsistent, and <code>audit_findings.py</code> lists anything else
+worth a look. Enter a new game’s penalties first, then its goals in
+clock order.</li>
+<li><strong>Views.</strong> <code>stats.sql</code> defines the
+statistics as layered SQL views: goals and games, then runners, goalies
+and penalties. The first block of comments in the file explains each
+layer.</li>
+<li><strong>Page.</strong> <code>build.py</code> writes the whole site into one HTML file, <code>bbdash.html</code>, with the
+database, the SQLite engine (sql.js) and the table and network libraries inside it. When the file is opened, the browser
+runs the views and draws the pages from them: the home page, a page for every season, and the stats, glossary, design
+and about pages. It needs no server and no internet connection, so the file can be opened by double-clicking it.</li>
+</ol>
+<p>The <a href="#reference/glossary">glossary</a> gives the formula behind
+every statistic.</p>
+</div>
+</div>

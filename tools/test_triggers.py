@@ -1,0 +1,51 @@
+# test_triggers.py stats.sdb : tries edits that the checks and triggers must block or allow, on a copy, and undoes each.
+# Prints PASS/FAIL per test; exits 1 if any fail. The database file is not changed.
+import sqlite3, sys, shutil, tempfile, os
+tmp = os.path.join(tempfile.mkdtemp(), 'test.sdb'); shutil.copy(sys.argv[1], tmp)
+c = sqlite3.connect(tmp, isolation_level=None); c.execute('PRAGMA foreign_keys = ON')
+one = lambda q, *a: c.execute(q, a).fetchone()
+UNKNOWN = one("SELECT id FROM player WHERE name = 'UNKNOWN'")[0]
+# a checked power-play goal, and the penalty it depends on
+pp = one("SELECT s.id, s.match FROM v_point_strength s JOIN point p ON p.id = s.id WHERE s.checked = 1 AND p.PP = 1 AND s.expected = 'PP' LIMIT 1")
+pen = one("""SELECT q.id FROM penalty q JOIN point p ON p.match = q.match AND p.period = q.period
+             WHERE p.id = ? AND q.team != p.team ORDER BY q.id LIMIT 1""", pp[0])
+ev = one("SELECT s.id FROM v_point_strength s JOIN point p ON p.id = s.id WHERE s.checked = 1 AND s.expected = 'EV' AND p.assist1 IS NOT NULL AND p.assist2 IS NOT NULL AND p.goalie IS NOT NULL AND p.goalie != ? LIMIT 1", UNKNOWN)[0]
+g = one("SELECT id, match, team, period, goalie FROM point WHERE id = ?", ev)
+pair = one("""SELECT a.id, b.goalie FROM point a JOIN point b ON b.match = a.match AND b.period = a.period AND b.team != a.team
+              WHERE a.goalie IS NOT NULL AND b.goalie IS NOT NULL AND b.goalie != ? AND a.goalie != b.goalie LIMIT 1""", UNKNOWN)
+team_a, team_b = one("SELECT home, away FROM match WHERE id = ?", g[1])
+roster = one("SELECT r.player, t.season FROM roster r JOIN team t ON t.id = r.team WHERE t.id = ? LIMIT 1", team_a)
+other_team = one("SELECT id FROM team WHERE season = ? AND id NOT IN (SELECT team FROM roster WHERE player = ?) LIMIT 1", roster[1], roster[0])[0]
+tests = [
+  # (name, SQL, should it be allowed?)
+  ('two strength flags',             f'UPDATE point SET EV = 1, PP = 1 WHERE id = {ev}', False),
+  ('no strength flag',               f'UPDATE point SET EV = 0 WHERE id = {ev}', False),
+  ('empty net with a goalie',        f'UPDATE point SET EN = 1 WHERE id = {ev}', False),
+  ('assist1 = shooter',              f'UPDATE point SET assist1 = shooter WHERE id = {ev}', False),
+  ('assist2 = assist1',              f'UPDATE point SET assist2 = assist1 WHERE id = {ev}', False),
+  ('assist1 = goalie scored on',     f'UPDATE point SET assist1 = goalie WHERE id = {ev}', False),
+  ('assist2 without assist1',        f'UPDATE point SET assist1 = NULL WHERE id = {ev}', False),
+  ('goalie may be the shooter',      f'UPDATE point SET goalie = shooter WHERE id = {ev}', True),
+  ('UNKNOWN in several roles',       f'UPDATE point SET shooter = {UNKNOWN}, assist1 = {UNKNOWN}, assist2 = {UNKNOWN} WHERE id = {ev}', True),
+  ('drop the second assist',         f'UPDATE point SET assist2 = NULL WHERE id = {ev}', True),
+  ('EV goal marked PP',              f'UPDATE point SET EV = 0, PP = 1 WHERE id = {ev}', False),
+  ('PP goal marked EV',              f'UPDATE point SET EV = 1, PP = 0 WHERE id = {pp[0]}', False),
+  ('delete the penalty a PP needs',  f'DELETE FROM penalty WHERE id = {pen[0]}', False),
+  ('EN added to a goal with no goalie', f'UPDATE point SET goalie = NULL, EN = 1 WHERE id = {ev}', True),
+]
+tests += [
+  ('goalie scored on by both teams', f'UPDATE point SET goalie = {pair[1]} WHERE id = {pair[0]}', False),
+  ('UNKNOWN goalie on both sides',   f'UPDATE point SET goalie = {UNKNOWN} WHERE match = {g[1]} AND period = {g[3]} AND EN = 0', True),
+  ('match with the same team twice', f'INSERT INTO match (season, home, away, week, game) VALUES ({roster[1]}, {team_a}, {team_a}, 99, 1)', False),
+  ('player on two teams in a season', f'INSERT INTO roster (team, player) VALUES ({other_team}, {roster[0]})', False),
+]
+bad = 0
+for name, sql, ok in tests:
+    c.execute('SAVEPOINT t')
+    try: c.execute(sql); res, err = True, ''
+    except sqlite3.DatabaseError as e: res, err = False, str(e)
+    c.execute('ROLLBACK TO t'); c.execute('RELEASE t')
+    good = res == ok; bad += not good
+    print('PASS' if good else 'FAIL', '-', name, '(allowed)' if res else '(blocked: %s)' % err)
+print('%d of %d passed' % (len(tests) - bad, len(tests)))
+sys.exit(1 if bad else 0)

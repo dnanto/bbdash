@@ -1,0 +1,76 @@
+point,old,new,reason,pass
+71,EV+SH,SH,"two flags: dropped EV, kept SH",1
+79,EV+SH,SH,"two flags: dropped EV, kept SH",1
+165,EV+SH,SH,"two flags: dropped EV, kept SH",1
+198,EV+SH,SH,"two flags: dropped EV, kept SH",1
+202,EV+SH,SH,"two flags: dropped EV, kept SH",1
+217,EV,PP,set to match the penalties,1
+246,EV+SH,SH,"two flags: dropped EV, kept SH",1
+250,EV+SH,SH,"two flags: dropped EV, kept SH",1
+385,EV+SH,SH,"two flags: dropped EV, kept SH",1
+397,EV+SH,SH,"two flags: dropped EV, kept SH",1
+433,EV+SH,SH,"two flags: dropped EV, kept SH",1
+518,EV,PP,set to match the penalties,1
+551,EV,SH,set to match the penalties,1
+588,EV+SH,SH,"two flags: dropped EV, kept SH",1
+644,EV+SH,SH,"two flags: dropped EV, kept SH",1
+653,EV+SH,SH,"two flags: dropped EV, kept SH",1
+665,EV,PP,set to match the penalties,1
+678,EV+SH,SH,"two flags: dropped EV, kept SH",1
+697,EV,SH,set to match the penalties,1
+701,EV,SH,set to match the penalties,1
+763,EV,SH,set to match the penalties,1
+796,EV,PP,set to match the penalties,1
+818,EV,PP,set to match the penalties,1
+859,EV+SH,SH,"two flags: dropped EV, kept SH",1
+912,EV+SH,SH,"two flags: dropped EV, kept SH",1
+920,EV,SH,set to match the penalties,1
+948,EV,PP,set to match the penalties,1
+999,EV+SH,SH,"two flags: dropped EV, kept SH",1
+1008,EV,PP,set to match the penalties,1
+1019,EV,PP,set to match the penalties,1
+1030,EV,SH,set to match the penalties,1
+1037,EV+SH,SH,"two flags: dropped EV, kept SH",1
+1050,EV,PP,set to match the penalties,1
+1129,EV,SH,set to match the penalties,1
+1137,EV,PP,set to match the penalties,1
+1154,EV,PP,set to match the penalties,1
+1200,none,EV,no flag: set EV,1
+1288,EV,PP,set to match the penalties,1
+1374,none,EV,no flag: set EV,1
+1455,EV,SH,set to match the penalties,1
+1460,none,EV,no flag: set EV,1
+1626,EV,PP,set to match the penalties,1
+1700,EV,SH,set to match the penalties,1
+1856,EV,SH,set to match the penalties,1
+1872,EV+SH,SH,"two flags: dropped EV, kept SH",1
+1904,EV,SH,set to match the penalties,1
+1929,EV,SH,set to match the penalties,1
+1995,none,PP,no flag: set PP,1
+2035,none,EV,no flag: set EV,1
+2053,none,EV,no flag: set EV,1
+2104,none,EV,no flag: set EV,1
+2208,none,EV,no flag: set EV,1
+2224,EV+PP,PP,"two flags: dropped EV, kept PP",1
+2408,EV,PP,set to match the penalties,1
+2431,EV,SH,set to match the penalties,1
+2484,EV,SH,set to match the penalties,1
+2662,none,EV,no flag: set EV,1
+72,EV+SH,SH,"two flags: dropped EV, kept SH",2
+200,EV+SH,SH,"two flags: dropped EV, kept SH",2
+206,EV+SH,SH,"two flags: dropped EV, kept SH",2
+1011,EV,PP,set to match the penalties,2
+1032,EV+SH,SH,"two flags: dropped EV, kept SH",2
+1042,EV+SH,SH,"two flags: dropped EV, kept SH",2
+1138,EV+PP,PP,"two flags: dropped EV, kept PP",2
+1201,none,EV,no flag: set EV,2
+1375,none,EV,no flag: set EV,2
+1461,none,EV,no flag: set EV,2
+2036,none,EV,no flag: set EV,2
+1014,EV,PP,set to match the penalties,3
+1202,none,EV,no flag: set EV,3
+1462,none,EV,no flag: set EV,3
+1203,none,EV,no flag: set EV,4
+1204,none,EV,no flag: set EV,5
+1205,none,EV,no flag: set EV,6
+1206,none,EV,no flag: set EV,7

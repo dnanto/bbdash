@@ -1,0 +1,1098 @@
+/* BB Dash, single-file prototype: the season page, computed in the browser from the embedded stats.sdb.
+   Every statistic comes from the views in stats.sql, exactly as on the R-built site; this file only selects,
+   orders and formats them (a port of season.Rmd and site.R). */
+'use strict';
+
+var BB = { db: null, timings: {} };
+
+// ---------------------------------------------------------------- start-up
+function bytesOf(id) {
+  var s = atob(document.getElementById(id).textContent.trim());
+  var a = new Uint8Array(s.length);
+  for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+  return a;
+}
+
+// Replace views by tables holding their rows (dependencies first), indexed by match and season, the first time a
+// page needs them. The page then reads plain tables; the views' results are unchanged.
+var VIEW_SQL = null, DONE = {};
+function materialize(db, wanted) {
+  if (!VIEW_SQL) {
+    VIEW_SQL = {};
+    db.exec("SELECT name, sql FROM sqlite_master WHERE type = 'view'")[0].values.forEach(function (v) { VIEW_SQL[v[0]] = v[1]; });
+  }
+  var names = Object.keys(VIEW_SQL), order = [], seen = {};
+  function visit(n) {
+    if (seen[n] || DONE[n]) return; seen[n] = true;
+    names.forEach(function (m) { if (m !== n && new RegExp('\\b' + m + '\\b').test(VIEW_SQL[n])) visit(m); });
+    order.push(n);
+  }
+  var t0 = performance.now();
+  (wanted || names).forEach(visit);
+  if (!order.length) return;
+  db.exec('BEGIN');
+  order.forEach(function (v) {
+    db.exec('CREATE TEMP TABLE "m_' + v + '" AS SELECT * FROM "' + v + '"; DROP VIEW "' + v + '"; ' +
+            'CREATE TABLE "' + v + '" AS SELECT * FROM temp."m_' + v + '"; DROP TABLE temp."m_' + v + '";');
+    var cols = db.exec("SELECT name FROM pragma_table_info('" + v + "')")[0].values.map(function (r) { return r[0]; });
+    ['match_id', 'season_id'].forEach(function (c) {
+      if (cols.indexOf(c) >= 0) db.exec('CREATE INDEX "ix_' + v + '_' + c + '" ON "' + v + '" (' + c + ')');
+    });
+    DONE[v] = true;
+  });
+  db.exec('COMMIT');
+  BB.timings.views = (BB.timings.views || 0) + performance.now() - t0;
+}
+// the views the season page reads
+var SEASON_VIEWS = ['v_matchup', 'v_shot', 'v_point', 'v_penalty', 'v_result', 'v_stage', 'v_champion', 'v_standing', 'v_team_stat',
+  'v_runner_season_stat', 'v_runner_rate_season', 'v_runner_moment_season', 'v_runner_gw_season', 'v_runner_cw_season',
+  'v_goalie_season', 'v_penalty_player', 'v_penalty_call'];
+
+function start() {
+  var t0 = performance.now();
+  initSqlJs({ wasmBinary: bytesOf('sqlite-wasm') }).then(function (SQL) {
+    var t1 = performance.now();
+    BB.db = new SQL.Database(bytesOf('stats-db'));
+    var t2 = performance.now();
+    materialize(BB.db, []);   // reads the view definitions; each page computes the views it needs
+    var t3 = performance.now();
+    BB.timings = { engine: t1 - t0, open: t2 - t1, precompute: t3 - t2 };
+    window.addEventListener('hashchange', route);
+    route();
+  }).catch(function (e) {
+    document.getElementById('app').innerHTML = '<p class="note">The database could not be loaded: ' + esc(String(e)) + '</p>';
+  });
+}
+
+// ---------------------------------------------------------------- helpers (port of site.R)
+function q(sql, params) {
+  var st = BB.db.prepare(sql), out = [];
+  if (params) st.bind(params);
+  while (st.step()) out.push(st.getAsObject());
+  st.free();
+  return out;
+}
+function esc(x) {
+  return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+var isNA = function (x) { return x === null || x === undefined || (typeof x === 'number' && isNaN(x)); };
+var nz = function (x) { return isNA(x) ? 0 : x; };
+var SEASON_NAMES = ['Spring', 'Summer', 'Autumn', 'Winter'];
+var IN_PROGRESS_DAYS = 21; // also in the v_stage view (stats.sql)
+function seasonName(s) { return SEASON_NAMES[s - 21]; }
+function seasonLabel(s) { return seasonName(s.season) + ' ' + s.year + ', Session ' + s.session; }
+
+// R's round(x, d), as R 4 computes it (fround.c): the two candidates are worked out as doubles and the one nearer
+// to x wins; an exact tie goes to the even one. (0.525 gives 0.52 and 3.325 gives 3.33, as on the R site.)
+function rround(x, d) {
+  if (isNA(x)) return null;
+  var sgn = x < 0 ? -1 : 1; x = Math.abs(x);
+  var p10 = Math.pow(10, d), x10 = p10 * x, i10 = Math.floor(x10), xd = i10 / p10, xu = Math.ceil(x10) / p10;
+  var du = xu - x, dd = x - xd;
+  return sgn * ((du < dd || (du === dd && i10 % 2 === 1)) ? xu : xd);
+}
+// C's printf("%.1f"), which sprintf() in R uses: the exact binary value of x rounded to one decimal, exact ties to even.
+function fmt1(x) {
+  if (isNA(x)) return 'N/A';
+  var neg = x < 0, s = Math.abs(x).toFixed(70).split('.'), n = BigInt(s[0] + s[1][0]), rest = s[1].slice(1);
+  if (rest[0] > '5' || (rest[0] === '5' && (/[1-9]/.test(rest.slice(1)) || n % 2n === 1n))) n += 1n;
+  var t = n.toString().padStart(2, '0');
+  return (neg && n !== 0n ? '-' : '') + t.slice(0, -1) + '.' + t.slice(-1);
+}
+
+function chip(color, label) {
+  label = isNA(label) ? 'N/A' : label;
+  var dot = isNA(color) ? '' : "<i style='background:" + color + "'></i>";
+  return "<span class='chip'>" + dot + label + '</span>';
+}
+function roleBadge(role) {
+  return isNA(role) ? '' : " <span class='badge " + (role === 'Champion' ? 'champ' : 'runner') + "'>" + role + '</span>';
+}
+function note() { return "<p class='note'>" + Array.prototype.slice.call(arguments).join(' ') + '</p>\n'; }
+
+var STAT_HELP = {
+  GP: 'Games played', W: 'Wins', T: 'Ties', L: 'Losses', OTL: 'Overtime losses (also counted in L)',
+  GF: 'Goals for', GA: 'Goals against', DIFF: 'Goal difference (GF minus GA)',
+  '1G': 'Record in games decided by one goal (wins-losses)', SFR: 'Record when scoring the first goal (wins-losses-ties)',
+  CB: 'Comeback wins: won after trailing at some point',
+  SF: 'Shots for', SA: 'Shots against', 'SF%': 'Share of all shots taken by this team', 'SH%': 'Shooting percentage: goals divided by shots',
+  'SV%': 'Save percentage', PDO: 'Shooting percentage plus save percentage', PPG: 'Power-play goals', PPO: 'Power-play opportunities (penalties taken by the opponent)',
+  'WIN%': 'Share of possible points: wins plus half of ties, over games played', 'PP%': 'Power-play goals divided by opportunities', 'PK%': "Share of the team's own penalties without a power-play goal against",
+  GSZN: 'Seasons with a game in net', GGP: 'Games in net', CAP: 'Seasons as captain or co-captain', CAPCH: 'Seasons as captain or co-captain of the champion', COM: 'Seasons as league commissioner',
+  SZN: 'Seasons played', 'P/SZN': 'Points per season played', 'G/SZN': 'Goals per season played', 'A/SZN': 'Assists per season played', 'PIM/SZN': 'Penalty minutes per season played', CH: 'Championships won', P: 'Points', G: 'Goals', A: 'Assists', A1: 'First assists', A2: 'Second assists', PEN: 'Penalties', PIM: 'Penalty minutes',
+  P1: 'Primary points: goals plus first assists', OPEN: 'Opening goals: first goal of a game', TYG: 'Game-tying goals', GAG: 'Go-ahead goals: goal that broke a tie',
+  UNA: 'Unassisted goals', 'UNA%': 'Share of goals with no assists', PTG: 'Games with at least one point', G2: 'Games with two or more goals',
+  HAT: 'Hat tricks: games with three or more goals', P2: 'Games with two or more points',
+  'G/GP': 'Goals per game', 'A/GP': 'Assists per game', 'P/GP': 'Points per game', 'P1/GP': 'Primary points per game', 'PIM/GP': 'Penalty minutes per game',
+  'PT%': 'Share of games with at least one point', 'CLEAN%': 'Share of recorded games without a penalty',
+  Mix: 'Finisher, Playmaker or Two-way: how goals and assists per game compare with the league\'s assists per goal', Signature: 'The style named on the player\'s card',
+  SH: 'Shots against the goalie', SV: 'Saves', GAA: 'Goals against per game played', 'SH/GP': 'Shots against per game with shots recorded', SHO: 'Shutouts: games with no goals against'
+};
+function hdr(x) { return STAT_HELP.hasOwnProperty(x) ? '<abbr title="' + esc(STAT_HELP[x]) + '">' + x + '</abbr>' : x; }
+
+// dplyr::arrange(): keys are [column, 'asc'|'desc']; missing values last; text in C-locale order; stable.
+function arrange(rows, keys) {
+  return rows.map(function (r, i) { return [r, i]; }).sort(function (a, b) {
+    for (var k = 0; k < keys.length; k++) {
+      var c = keys[k][0], d = keys[k][1] === 'desc' ? -1 : 1, x = a[0][c], y = b[0][c];
+      var nx = isNA(x), ny = isNA(y);
+      if (nx || ny) { if (nx && ny) continue; return nx ? 1 : -1; }
+      if (typeof x === 'boolean') { x = +x; y = +y; }
+      if (x < y) return -d; if (x > y) return d;
+    }
+    return a[1] - b[1];
+  }).map(function (p) { return p[0]; });
+}
+function groupBy(rows, key) {
+  var m = new Map();
+  rows.forEach(function (r) { var k = r[key]; if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+  return Array.from(m.keys()).sort(function (a, b) { return isNA(a) ? 1 : isNA(b) ? -1 : a - b; }).map(function (k) { return [k, m.get(k)]; });
+}
+
+// "Rink | Tue, Dec 1, 9:30 PM" from whatever was recorded.
+var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+var MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function fmtClock(t) {
+  var m = /^(\d{1,2}):(\d{2})/.exec(t); if (!m) return t;
+  var h = +m[1];
+  return ((h + 11) % 12 + 1) + ':' + m[2] + ' ' + (h < 12 ? 'AM' : 'PM');
+}
+function matchTitle(rink, date, time) {
+  var parts = [];
+  if (!isNA(rink)) parts.push(rink);
+  if (!isNA(date)) {
+    var p = date.substr(0, 10).split('-').map(Number), d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+    var when = DAYS[d.getUTCDay()] + ', ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate();
+    if (!isNA(time)) when += ', ' + fmtClock(time);
+    parts.push(when);
+  }
+  return parts.length ? parts.join(' | ') : 'Game details not recorded';
+}
+// "00:09.000" -> "0:09"; unknown -> "N/A"
+function fmtTime(x) {
+  if (isNA(x) || /\?/.test(x)) return 'N/A';
+  return x.replace(/\.000$/, '').replace(/^0(?=\d:)/, '');
+}
+
+function standingsNote(stages, champs) {
+  var order = 'The other teams are ordered by wins, then fewest losses, most ties and goal difference.';
+  var hasChamp = champs.some(function (c) { return c.role === 'Champion'; });
+  var hasRunner = champs.some(function (c) { return c.role === 'Runner-up'; });
+  var hasFinal = stages.some(function (s) { return s.stage === 'Championship'; });
+  if (stages.some(function (s) { return s.in_progress === 1; }))
+    return note('This season is still being played, so no champion is shown yet. A season counts as in progress until', IN_PROGRESS_DAYS, 'days after its last game.', order);
+  if (hasChamp && hasFinal && hasRunner)
+    return note("The champion comes from the league's official list. The runner-up lost the championship game. Both are listed first whatever their record.",
+                'The consolation game, when there is one, is the other game of the championship week.', order);
+  if (hasChamp)
+    return note("The champion comes from the league's official list and is listed first. The database has no championship game for this season",
+                '(it had none, or its games are not all recorded), so there is no runner-up.', order);
+  return note("The league's official list names no champion for this season.", order);
+}
+
+// A plain statistics table, in the markup of the R site's kable tables (kableExtra, lightable-minimal).
+// cols: [{key, label, align, width}]; above: [[label, span], ...] for the grouped header row.
+function staticTable(rows, cols, above) {
+  var h = '<table class=" lightable-minimal table kable" style="font-family: inherit; margin-left: auto; margin-right: auto;"><thead>';
+  if (above) h += '<tr>' + above.map(function (a) {
+    return a[0].trim() === '' ? '<th style="empty-cells: hide;border-bottom:hidden;" colspan="' + a[1] + '"></th>'
+      : '<th style="border-bottom:hidden;padding-bottom:0; padding-left:3px;padding-right:3px;text-align: center; " colspan="' + a[1] + '"><div style="border-bottom: 1px solid #ddd; padding-bottom: 5px; ">' + a[0] + '</div></th>';
+  }).join('') + '</tr>';
+  var st = function (c) { return 'text-align:' + (c.align || 'center') + ';' + (c.width ? 'width: ' + c.width + '; ' : ''); };
+  h += '<tr>' + cols.map(function (c) { return '<th style="' + st(c) + '">' + c.label + '</th>'; }).join('') + '</tr></thead><tbody>';
+  rows.forEach(function (r) {
+    h += '<tr>' + cols.map(function (c) { var v = r[c.key]; return '<td style="' + st(c) + '">' + (isNA(v) ? 'NA' : v) + '</td>'; }).join('') + '</tr>';
+  });
+  return h + '</tbody></table>';
+}
+// The small tables of the home page (html_table() of site.R).
+function htmlTable(rows, cols) {
+  return '<table class="stats"><thead><tr>' + cols.map(function (c) { return '<th style="text-align:' + c.align + ';">' + c.label + '</th>'; }).join('') +
+    '</tr></thead><tbody>' + rows.map(function (r) {
+      return '<tr>' + cols.map(function (c) { return '<td style="text-align:' + c.align + ';">' + (isNA(r[c.key]) ? 'NA' : r[c.key]) + '</td>'; }).join('') + '</tr>';
+    }).join('') + '</tbody></table>';
+}
+function updatedHtml() { return '<p class="updated">Version ' + BB_VERSION + ' &middot; data updated ' + BB_BUILT + '</p>'; }
+
+// A DataTables statistics table (dt_opts() of site.R): paged at 25, centred numbers from centerFrom, N/A for missing values.
+var TABLES = [];
+function dataTable(rows, cols, centerFrom, headHtml, opts) {
+  var id = 'dt' + TABLES.length, total = !(opts && opts.total === false);
+  var data = rows.map(function (r) { return cols.map(function (c) { var v = r[c]; return isNA(v) ? null : v; }); });
+  TABLES.push({ id: id, data: data, centerFrom: centerFrom, ncol: cols.length, rows: rows, cols: cols, total: total });
+  var head = headHtml || '<tr>' + cols.map(function (c) { return '<th>' + hdr(c) + '</th>'; }).join('') + '</tr>';
+  var foot = total ? "<tfoot><tr class='total-row'>" + cols.map(function () { return '<th></th>'; }).join('') + '</tr></tfoot>' : '';
+  return { html: "<div class='datatables html-widget'><table id='" + id + "' class='display' style='width:100%'><thead>" + head + '</thead>' + foot + '</table></div>', id: id, data: data, centerFrom: centerFrom };
+}
+// The total row at the foot of a table: counts are summed, and rates and percentages are worked out from the summed
+// counts (never summed or averaged row by row). It covers the rows that match the search box.
+var RATIO = {
+  'G/GP': ['G', 'GP', 1, 2], 'A/GP': ['A', 'GP', 1, 2], 'P/GP': ['P', 'GP', 1, 2], 'P1/GP': ['P1', 'GPR', 1, 2], 'PIM/GP': ['PIM', 'GP', 1, 2],
+  'PT%': ['PTG', 'GPR', 100, 1], 'CLEAN%': ['CG', 'GPR', 100, 1], 'P/SZN': ['P', 'SZN', 1, 2], 'G/SZN': ['G', 'SZN', 1, 2], 'A/SZN': ['A', 'SZN', 1, 2], 'PIM/SZN': ['PIM', 'SZN', 1, 2],
+  'UNA%': ['UNA', 'G', 100, 1], 'SV%': ['SV', 'SH', 100, 2], GAA: ['GA', 'GP', 1, 2], 'SH/GP': ['SH', 'SGP', 1, 2], 'PP%': ['PPG', 'PPO', 100, 1]
+};
+var DERIVED = {
+  'WIN%': function (sum) { return sum('GP') > 0 ? rround(100 * (sum('W') + 0.5 * sum('T')) / sum('GP'), 1) : null; },
+  'PK%': function (sum) { return sum('PEN') > 0 ? rround(100 - 100 * sum('PPGA') / sum('PEN'), 1) : null; }
+};
+var LABEL_COLS = ['name', 'goalie', 'offender', 'call', 'Team', 'Season'];
+function totalRow(t, idx) {
+  var rows = idx.map(function (i) { return t.rows[i]; });
+  var sum = function (k) { return rows.reduce(function (a, r) { var v = r[k]; return a + (typeof v === 'number' && !isNaN(v) ? v : 0); }, 0); };
+  var labelAt = LABEL_COLS.map(function (c) { return t.cols.indexOf(c); }).filter(function (i) { return i >= 0; })[0];
+  if (labelAt === undefined) labelAt = 0;
+  return t.cols.map(function (c, i) {
+    if (i === labelAt) return 'Total (' + (rows.length === t.rows.length ? rows.length : rows.length + ' of ' + t.rows.length) + ')';
+    if (DERIVED[c]) { var d = DERIVED[c](sum); return isNA(d) ? 'N/A' : d; }
+    if (RATIO[c]) { var x = RATIO[c], den = sum(x[1]); return den > 0 ? rround(x[2] * sum(x[0]) / den, x[3]) : 'N/A'; }
+    var numeric = t.rows.length && t.rows.every(function (r) { return isNA(r[c]) || typeof r[c] === 'number'; }) && t.rows.some(function (r) { return typeof r[c] === 'number'; });
+    return numeric ? sum(c) : '';
+  });
+}
+function initTables(root) {
+  $(root).find('table.display').each(function () {
+    var t = TABLES.filter(function (x) { return x.id === this.id; }, this)[0];
+    if (!t || $.fn.dataTable.isDataTable(this) || !$(this).is(':visible')) return;   // tables on hidden tabs are drawn when shown
+    var targets = []; for (var i = t.centerFrom - 1; i < t.ncol; i++) targets.push(i);
+    $(this).DataTable({
+      data: t.data, paging: true, pageLength: 25, order: [], autoWidth: false, orderClasses: false,
+      lengthMenu: [[10, 25, 50, 100, -1], ['10', '25', '50', '100', 'All']],
+      columnDefs: [{ className: 'dt-center', targets: targets, render: function (d, type) {
+        if (d === null || d === 'NA' || d === 'NaN') return (type === 'sort' || type === 'type') ? -1 : 'N/A';
+        return d; } }],
+      footerCallback: t.total ? function () {
+        var api = this.api(), vals = totalRow(t, api.rows({ search: 'applied' }).indexes().toArray());
+        vals.forEach(function (v, i) { $(api.column(i).footer()).html(v === '' ? '' : String(v)); });
+      } : null
+    });
+  });
+}
+
+// Tabs that look like the R site's tabsets. items: [{label, html}] or [{label, render: fn(el)}] (drawn on first show).
+var TABSET = 0;
+function tabset(items) {
+  var id = 'ts' + (TABSET++);
+  var nav = "<ul class='nav nav-tabs' role='tablist'>" + items.map(function (it, i) {
+    return "<li role='presentation'" + (i === 0 ? " class='active'" : '') + "><a href='#' role='tab' data-tabset='" + id + "' data-i='" + i + "'>" + it.label + '</a></li>';
+  }).join('') + '</ul>';
+  var panes = "<div class='tab-content'>" + items.map(function (it, i) {
+    return "<div class='tab-pane tabbed-pane" + (i === 0 ? ' active' : '') + "' data-pane='" + id + '-' + i + "'>" + (it.html || '') + '</div>';
+  }).join('') + '</div>';
+  items.forEach(function (it, i) { if (it.render) LAZY[id + '-' + i] = it.render; });
+  return "<div class='tabset'>" + nav + panes + '</div>';
+}
+var LAZY = {};
+function showPane(pane) {
+  var key = pane.getAttribute('data-pane');
+  if (LAZY[key]) { var f = LAZY[key]; delete LAZY[key]; f(pane); }
+  // a pane shown for the first time may hold tables or other tabsets whose first tab is now visible
+  $(pane).find('.tab-pane.active').addBack().each(function () {
+    var k = this.getAttribute('data-pane');
+    if (LAZY[k] && $(this).is(':visible')) { var g = LAZY[k]; delete LAZY[k]; g(this); }
+  });
+  initTables(pane);
+  $(pane).find('table.display:visible').each(function () { if ($.fn.dataTable.isDataTable(this)) $(this).DataTable().columns.adjust(); });
+}
+document.addEventListener('click', function (e) {
+  var a = e.target.closest('a[data-tabset]'); if (!a) return;
+  e.preventDefault();
+  var id = a.getAttribute('data-tabset'), i = a.getAttribute('data-i');
+  var ul = a.closest('ul'), content = ul.nextElementSibling;
+  Array.prototype.forEach.call(ul.children, function (li) { li.classList.remove('active'); });
+  a.parentNode.classList.add('active');
+  Array.prototype.forEach.call(content.children, function (p) { p.classList.toggle('active', p.getAttribute('data-pane') === id + '-' + i); });
+  showPane(content.querySelector("[data-pane='" + id + '-' + i + "']"));
+  if (!RESTORING) saveTabPath();
+});
+
+// Each tab has its own address: #stats/runners/clutch, #season/52/matches/week-3/game-2. The path names the open tab
+// at each level, from the page's top tabset down.
+var RESTORING = false;
+function slug(x) { return String(x).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+function isTabset(t) { return !!t.querySelector(':scope > ul.nav-tabs'); }
+function topTabset() { var app = document.getElementById('app'); return app && Array.prototype.filter.call(app.querySelectorAll('.tabset'), isTabset)[0]; }
+function childTabset(pane) {
+  return pane && Array.prototype.filter.call(pane.querySelectorAll('.tabset'), function (t) { return isTabset(t) && t.parentNode.closest('.tab-pane') === pane; })[0];
+}
+function saveTabPath() {
+  if (BB.page !== 'stats' && BB.page !== 'season' && BB.page !== 'reference') return;
+  var path = [], ts = topTabset();
+  while (ts) {
+    var a = ts.querySelector(':scope > ul > li.active > a'); if (!a) break;
+    path.push(slug(a.textContent));
+    var pane = ts.querySelector(':scope > .tab-content > .tab-pane.active'); if (!pane) break;
+    ts = childTabset(pane);
+  }
+  var base = BB.page === 'season' ? '#season/' + BB.current : '#' + BB.page, h = base + (path.length ? '/' + path.join('/') : '');
+  if (location.hash !== h) history.replaceState(null, '', h);
+}
+function openTabPath(arg) {
+  var ts = topTabset(), segs = arg ? arg.split('/') : [];
+  RESTORING = true;
+  try {
+    segs.forEach(function (seg) {
+      if (!ts) return;
+      var a = Array.prototype.filter.call(ts.querySelectorAll(':scope > ul > li > a'), function (x) { return slug(x.textContent) === seg; })[0];
+      if (!a) { ts = null; return; }
+      a.click();
+      ts = childTabset(ts.querySelector(':scope > .tab-content > .tab-pane.active'));
+    });
+  } finally { RESTORING = false; }
+}
+
+// ---------------------------------------------------------------- routing
+// One file holds every page; the part of the address after # says which one: #seasons, #stats, #cards, #profile, #reference,
+// #about or #season/<id>. Anything else is the home page. The Glossary and Design pages are tabs of #reference now;
+// #glossary and #design (old bookmarks and links) go to #reference/glossary and #reference/design.
+function seasonsPlayed() {
+  return q('SELECT DISTINCT season.id, season.year, season.season, season.session FROM match JOIN season ON match.season = season.id ORDER BY season.year, season.season, season.session');
+}
+var TITLES = { home: 'BB Dash: broomball league stats', stats: 'Stats - BB Dash', cards: 'Cards - BB Dash', profile: 'Profile - BB Dash', reference: 'Reference - BB Dash',
+               about: 'About - BB Dash' };
+function route() {
+  // #page or #page/<more>: a season id, the players picked on the cards page, a player's profile, or a section of a written page
+  var h = location.hash.replace(/^#/, '');
+  if (/^(glossary|design)(\/|$)/.test(h)) { h = 'reference/' + h; history.replaceState(null, '', '#' + h); }
+  var m = /^season\/(\d+)(?:\/(.*))?$/.exec(h), seasons = seasonsPlayed();
+  var parts = /^([a-z]+)(?:\/(.*))?$/.exec(h) || [], arg = (m ? m[2] : parts[2]) || '';
+  var page = m ? 'season' : (['stats', 'cards', 'profile', 'reference', 'about'].indexOf(parts[1]) >= 0 ? parts[1] : 'home');
+  if (m && !seasons.some(function (s) { return s.id === +m[1]; })) page = 'home';
+  if (BB.network) { BB.network.destroy(); BB.network = null; }
+  TABLES = []; LAZY = {}; TABSET = 0;
+  var t = performance.now();
+  if (page === 'season') { renderSeason(+m[1], seasons); BB.current = +m[1]; }
+  else {
+    document.title = TITLES[page];
+    if (page === 'home') renderHome(seasons);
+    else if (page === 'stats') renderStats();
+    else if (page === 'cards') renderCards(arg);
+    else if (page === 'profile') renderProfile(arg);
+    else if (page === 'reference') renderReference();
+    else renderStatic(page);
+  }
+  BB.page = page;
+  BB.timings.page = performance.now() - t;
+  if (BB.timings.firstPage === undefined) { BB.timings.firstPage = BB.timings.page; if (window.console) console.info('BB Dash load times (ms)', BB.timings); }
+  markNav(page, h);
+  colourCells(document.getElementById('app'));
+  if ((page === 'stats' || page === 'season' || page === 'reference') && arg) openTabPath(arg);
+  // #reference/glossary/badges: the last part after the tabs is a section of the open tab
+  var segs = arg.split('/'), sec = page === 'reference' && segs.length > 1 && /^[\w-]+$/.test(segs[segs.length - 1]) && document.getElementById(segs[segs.length - 1]);
+  var target = (h === 'seasons' && document.getElementById('seasons')) || sec || (page === 'about' && arg && /^[\w-]+$/.test(arg) && document.getElementById(arg));
+  if (target) target.scrollIntoView(); else window.scrollTo(0, 0);
+}
+function markNav(page, h) {
+  document.querySelectorAll('.site-header nav a').forEach(function (a) {
+    var href = a.getAttribute('href'), cur;
+    if (href === '#seasons') cur = page === 'season' || h === 'seasons';
+    else if (href === '#') cur = page === 'home' && h !== 'seasons';
+    else cur = href === '#' + page;
+    if (cur) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+}
+
+// ---------------------------------------------------------------- the home page (port of index.Rmd and home_html() of site.R)
+function renderHome(seasons) {
+  materialize(BB.db, ['v_stage', 'v_champion', 'v_standing', 'v_result', 'v_runner_season_stat']);
+  var cur = seasons[seasons.length - 1], P = [cur.id];
+  var sq = function (view, order) { return q('SELECT * FROM ' + view + ' WHERE season_id = ? ' + (order || ''), P); };
+  var stages = sq('v_stage'), champs = sq('v_champion');
+  var standings = sq('v_standing', 'ORDER BY rank, W DESC, L, "T" DESC, DIFF DESC, name').map(function (r) {
+    return { Team: chip(r.color, esc(r.name)) + roleBadge(r.role), W: r.W, T: r.T, L: r.L, OTL: r.OTL };
+  });
+  var games = [];
+  groupBy(sq('v_result', 'ORDER BY week, game, match_id, idx'), 'match_id').forEach(function (g) {
+    var a = g[1].filter(function (r) { return r.idx === 1; })[0], b = g[1].filter(function (r) { return r.idx === 2; })[0];
+    games.push({ week: a.week, game: a.game, date: a.date, name1: a.name, name2: b.name, g1: a.GF, g2: b.GF });
+  });
+  var recent = arrange(games, [['week', 'desc'], ['game', 'desc']]).slice(0, 4).map(function (r) {
+    var when;
+    if (isNA(r.date)) when = 'Week ' + r.week + ', Game ' + r.game;
+    else { var d = r.date.substr(0, 10).split('-').map(Number); when = MONTHS[d[1] - 1] + ' ' + d[2] + ', Game ' + r.game; }
+    return { When: when, Result: esc(r.name1) + (r.g1 > r.g2 ? ' <strong>' + r.g1 + '</strong>' : ' ' + r.g1) + ' &ndash; ' +
+                                 (r.g2 > r.g1 ? '<strong>' + r.g2 + '</strong>' : r.g2) + ' ' + esc(r.name2) };
+  });
+  var leaders = q('SELECT name AS Runner, G, A, P FROM v_runner_season_stat WHERE season_id = ? AND P > 0 ORDER BY P DESC, G DESC, name LIMIT 5', P)
+    .map(function (r) { r.Runner = esc(r.Runner); return r; });
+  var active = stages.some(function (s) { return s.in_progress === 1; });
+  var champ = champs.filter(function (c) { return c.role === 'Champion'; });
+  var eyebrow = active ? 'In progress &middot; ' + Math.max.apply(null, games.map(function (g) { return g.week; })) + ' weeks played'
+              : champ.length ? 'Champion: ' + esc(champ[0].name) : 'Most recent season';
+  var chips = seasons.slice().reverse().slice(0, 6).map(function (s) {
+    return "<a class='pill' href='#season/" + s.id + "'>" + esc(seasonName(s.season) + ' ' + s.year + (s.session > 1 ? ', S' + s.session : '')) + '</a>';
+  }).join('');
+  var col = function (k, align) { return { key: k, label: k === 'Team' || k === 'Runner' ? k : hdr(k), align: align }; };
+  var html = "<div class='home-hero'><div class='eyebrow'>" + eyebrow + '</div><h1>' + esc(seasonLabel(cur)) + '</h1></div>' +
+    "<div class='home-grid'><section class='card'><h2>Standings</h2>" + htmlTable(standings, [col('Team', 'left'), col('W', 'right'), col('T', 'right'), col('L', 'right'), col('OTL', 'right')]).replace('class="stats"', 'class="stats home-standings"') +
+    (champs.length ? note("The champion comes from the league's official list; the runner-up lost the championship game. Both are listed first whatever their record.") : '') +
+    "</section><section class='card'><h2>Latest results</h2>" + htmlTable(recent, [{ key: 'When', label: 'When', align: 'left' }, { key: 'Result', label: 'Result', align: 'left' }]).replace('class="stats"', 'class="stats home-results"') +
+    "</section><section class='card'><h2>Points leaders</h2>" + htmlTable(leaders, [col('Runner', 'left'), col('G', 'right'), col('A', 'right'), col('P', 'right')]).replace('class="stats"', 'class="stats home-leaders"') +
+    "<p><a href='#season/" + cur.id + "'>Full season stats</a></p></section></div>" +
+    "<section class='chips' aria-label='Browse seasons'><strong>Browse seasons</strong>" + chips + "<a href='#seasons'>All seasons</a></section>";
+
+  // every season with game-by-game records, one row per year
+  var years = {};
+  seasons.slice().sort(function (a, b) { return a.id - b.id; }).forEach(function (s) {
+    var y = years[s.year] = years[s.year] || {};
+    var name = seasonName(s.season);
+    y[name] = (y[name] ? y[name] + '&nbsp;&#124;&nbsp;' : '') + "<a href='#season/" + s.id + "'>Session " + s.session + '</a>';
+  });
+  var ys = Object.keys(years).sort().reverse(), cols = ['year'].concat(SEASON_NAMES), n = ys.length;
+  var cell = function (tag, v, r, c, cls) {
+    var b = [r === 0 ? 0.4 : 0, c === 4 ? 0.4 : 0, (r === 0 || r === n) ? 0.4 : 0, c === 0 ? 0.4 : 0];
+    return '<' + tag + ' class="huxtable-cell' + (cls || '') + '" style="vertical-align: middle; text-align: center; border-style: solid; border-width: ' +
+           b.map(function (x) { return x + 'pt'; }).join(' ') + ';">' + v + '</' + tag + '>';
+  };
+  html += '<div id="seasons" class="section level2"><h2>Seasons</h2><div class="stat-panel"><table class="huxtable" style="width: 100%; margin-left: auto; margin-right: auto;"><thead><tr>' +
+    cols.map(function (c, j) { return cell('th', c, 0, j, ' huxtable-header'); }).join('') + '</tr></thead><tbody>' +
+    ys.map(function (y, i) { return '<tr>' + cols.map(function (c, j) { return cell('td', j === 0 ? y : (years[y][c] || ''), i + 1, j); }).join('') + '</tr>'; }).join('') +
+    '</tbody></table></div></div>' + updatedHtml();
+  document.getElementById('app').innerHTML = html;
+  equalHomeTables();
+}
+
+// The Standings, Latest results and Points leaders tables sit side by side and are drawn the same height: the
+// shorter ones' rows are stretched to match the tallest. Not at 1000px wide or less, where the cards are stacked.
+function equalHomeTables() {
+  var ts = ['standings', 'results', 'leaders'].map(function (k) { return document.querySelector('table.home-' + k); }).filter(Boolean);
+  if (ts.length < 2) return;
+  var rows = function (t) { return Array.prototype.slice.call(t.querySelectorAll('tbody tr')); };
+  ts.forEach(function (t) { rows(t).forEach(function (tr) { tr.style.height = ''; }); });
+  if (window.matchMedia('(max-width: 1000px)').matches) return;
+  var hs = ts.map(function (t) { return t.getBoundingClientRect().height; }), top = Math.max.apply(null, hs);
+  ts.forEach(function (t, i) {
+    var r = rows(t), add = (top - hs[i]) / (r.length || 1);
+    if (add >= 0.5) r.forEach(function (tr) { tr.style.height = (tr.getBoundingClientRect().height + add) + 'px'; });
+  });
+}
+var equalTimer;
+window.addEventListener('resize', function () { clearTimeout(equalTimer); equalTimer = setTimeout(equalHomeTables, 100); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(equalHomeTables);
+
+// ---------------------------------------------------------------- the stats page (port of stats.Rmd)
+// The game-winning table: game-winning (GW) and championship-winning (CW) points side by side
+var WIN_COLS = ['GWP', 'GWG', 'GWA', 'GWA1', 'GWA2', 'CWP', 'CWG', 'CWA', 'CWA1', 'CWA2'];
+function winningHead(first) {
+  var cell = function (k) { return '<th>' + hdr(k) + '</th>'; };
+  return '<tr><th colspan="' + first.length + '">' + 'player' + "</th><th colspan='5'>GAME-WINNING</th><th colspan='5'>CHAMPIONSHIP-WINNING</th></tr>" +
+    '<tr>' + first.map(function (c) { return '<th>' + c + '</th>'; }).join('') + WIN_COLS.map(cell).join('') + '</tr>';
+}
+function winningRows(gw, cw, base) {
+  var by = {}, rows = [];
+  gw.concat(cw).forEach(function (r) { if (!by[r.name]) { by[r.name] = base(r); rows.push(by[r.name]); } });
+  rows.forEach(function (o) { WIN_COLS.forEach(function (k) { o[k] = 0; }); });
+  gw.concat(cw).forEach(function (r) { WIN_COLS.forEach(function (k) { if (k in r) by[r.name][k] = nz(r[k]); }); });
+  return arrange(rows, WIN_COLS.map(function (k) { return [k, 'desc']; }).concat([['name', 'asc']]));
+}
+// The roles table: how often each player was a runner, a goalie and a captain (v_player_role)
+function rolesHtml() {
+  if (!VIEW_SQL.v_player_role) return note('This database has no v_player_role view yet. Run the current stats.sql on it (update.sh) and build again.');
+  materialize(BB.db, ['v_player_role']);
+  var cols = ['name', 'SZN', 'GP', 'GSZN', 'GGP', 'CAP', 'CAPCH', 'COM'];
+  var sub = function (k, label) { return '<th>' + (STAT_HELP[k] ? '<abbr title="' + esc(STAT_HELP[k]) + '">' + label + '</abbr>' : label) + '</th>'; };
+  var head = "<tr><th>player</th><th colspan='2'>RUNNER</th><th colspan='2'>GOALIE</th><th colspan='2'>CAPTAIN</th><th>COMMISSIONER</th></tr><tr><th>name</th>" +
+    sub('SZN', 'SZN') + sub('GP', 'GP') + sub('GSZN', 'SZN') + sub('GGP', 'GP') + sub('CAP', 'SZN') + sub('CAPCH', 'CH') + sub('COM', 'SZN') + '</tr>';
+  var rows = arrange(q('SELECT * FROM v_player_role'), [['SZN', 'desc'], ['GGP', 'desc'], ['CAP', 'desc'], ['name', 'asc']]);
+  var capTeams = q('SELECT COUNT(DISTINCT team) AS n FROM roster WHERE captain = 1')[0].n, teams = q('SELECT COUNT(*) AS n FROM team')[0].n;
+  return dataTable(rows, cols, 2, head).html + note('<strong>Assumptions.</strong>',
+    'Runner seasons count every season with a roster spot, including the older seasons that only have season totals; runner games are games played as in the other tables, so they include any games in net.',
+    'Goalie seasons and games count only games with game-by-game records in which a shot, goal or penalty record names the player as the goalie.',
+    'Captains and co-captains both count. Captains are recorded for ' + capTeams + ' of the ' + teams + ' teams so far, so these counts are a lower bound.',
+    'Captain CH counts the seasons in which the captained team was the official champion.',
+    'Commissioners are not filled in yet (roster.commissioner is 0 for everyone), so that column is 0 for now.');
+}
+// The teams tab: every team season, and the champion of each season
+function teamsHtml() {
+  materialize(BB.db, ['v_standing', 'v_team_stat', 'v_champion', 'v_result', 'v_stage']);
+  var seasons = {}; q('SELECT id, year, season, session FROM season').forEach(function (r) { seasons[r.id] = r; });
+  var label = function (id) { var x = seasons[id]; return x.year + ' ' + seasonName(x.season) + ' ' + x.session; };
+  var stat = {}; q('SELECT * FROM v_team_stat').forEach(function (r) { stat[r.season_id + '\u0001' + r.name] = r; });
+  var rows = q('SELECT * FROM v_standing').map(function (r) {
+    var t = stat[r.season_id + '\u0001' + r.name] || {};
+    return { season_id: r.season_id, Season: "<a href='#season/" + r.season_id + "'>" + label(r.season_id) + '</a>', Team: chip(r.color, esc(r.name)) + roleBadge(r.role),
+             GP: r.GP, W: r.W, T: r.T, L: r.L, OTL: r.OTL, GF: r.GF, GA: r.GA, DIFF: r.DIFF,
+             'WIN%': r.GP > 0 ? rround(100 * (r.W + 0.5 * r.T) / r.GP, 1) : null,
+             'PP%': rround(t['PP%'], 1), 'PK%': rround(t['PK%'], 1), PPG: nz(t.PPG), PPO: nz(t.PPO), PPGA: nz(t.PPGA), PEN: nz(t.PEN) };
+  });
+  rows = arrange(rows, [['W', 'desc'], ['WIN%', 'desc'], ['DIFF', 'desc'], ['season_id', 'desc']]);
+  var seasonsT = dataTable(rows, ['Season', 'Team', 'GP', 'W', 'T', 'L', 'OTL', 'GF', 'GA', 'DIFF', 'WIN%', 'PP%', 'PK%'], 3);
+  var champ = q("SELECT c.season_id, c.name, c.color, s.GP, s.W, s.T, s.L, s.GF, s.GA FROM v_champion c LEFT JOIN v_standing s ON s.season_id = c.season_id AND s.name = c.name WHERE c.role = 'Champion' ORDER BY c.season_id DESC");
+  var ru = {}; q("SELECT season_id, name, color FROM v_champion WHERE role = 'Runner-up'").forEach(function (r) { ru[r.season_id] = r; });
+  var final = {}; q("SELECT m.season, m.id FROM match m WHERE m.championship = 1").forEach(function (r) { final[r.season] = r.id; });
+  var score = {}; q('SELECT match_id, name, GF, GA FROM v_result').forEach(function (r) { score[r.match_id + '\u0001' + r.name] = r.GF + '-' + r.GA; });
+  var champRows = champ.map(function (r) {
+    var o = ru[r.season_id], m = final[r.season_id];
+    return { Season: "<a href='#season/" + r.season_id + "'>" + label(r.season_id) + '</a>', Champion: chip(r.color, esc(r.name)),
+             Record: isNA(r.GP) ? null : r.W + '-' + r.L + '-' + r.T, 'Runner-up': o ? chip(o.color, esc(o.name)) : null,
+             Final: m && score[m + '\u0001' + r.name] ? score[m + '\u0001' + r.name] : null };
+  });
+  var champT = dataTable(champRows, ['Season', 'Champion', 'Record', 'Runner-up', 'Final'], 3, null, { total: false });
+  return tabset([
+    { label: 'TEAM SEASONS', html: seasonsT.html + note('<strong>Assumptions.</strong>',
+      'One row per team per season with game-by-game records; teams get a new name and roster every season, so there is no all-time team total.',
+      'WIN% is the share of possible points: a win counts 1 and a tie half, over games played.',
+      'PP% and PK% use only games with at least one recorded penalty; every penalty is one power play for the other team. N/A means no such games.') },
+    { label: 'CHAMPIONS', html: champT.html + note('Champions come from the league\'s official list, including seasons that only have season totals. ' +
+      'Record is wins-losses-ties where the database has the games; Final is the score of the championship game, champion first, where it is recorded. N/A means not recorded.') }
+  ]);
+}
+function renderStats() {
+  materialize(BB.db, ['v_runner_total', 'v_runner_career', 'v_runner_season', 'v_runner_gw', 'v_runner_cw', 'v_runner_moment', 'v_runner_rate',
+                      'v_goalie_total', 'v_penalty_player_total', 'v_penalty_call_total']);
+  var v = function (view) { var rows = q('SELECT * FROM ' + view), k = Object.keys(rows[0] || {})[0]; return arrange(rows, [[k, 'asc']]); };
+  var total = v('v_runner_total'), career = v('v_runner_career'), gw = v('v_runner_gw'), cw = v('v_runner_cw'), mom = v('v_runner_moment');
+  var rate = v('v_runner_rate'), goa = v('v_goalie_total');
+  var season = q('SELECT * FROM v_runner_season ORDER BY name, season_id');
+  var cwSeasons = q('SELECT DISTINCT season FROM match WHERE championship = 1').length;
+  var pen = q('SELECT * FROM v_penalty_player_total ORDER BY offender, call'), call = q('SELECT * FROM v_penalty_call_total ORDER BY call');
+  var careerBy = {}; career.forEach(function (r) { careerBy[r.name] = r; });
+  var plainHead = function (cols) { return '<tr>' + cols.map(function (c) { return '<th>' + c + '</th>'; }).join('') + '</tr>'; };
+  var panel = function (t) { return t.html; };
+
+  var summary = dataTable(arrange(total.map(function (r) { var c = careerBy[r.name] || {}; return Object.assign({}, r, { SZN: isNA(c.SZN) ? null : c.SZN, CH: isNA(c.CH) ? null : c.CH }); }),
+    [['P', 'desc'], ['G', 'desc'], ['A1', 'desc'], ['A2', 'desc'], ['PIM', 'asc'], ['name', 'asc']]), ['name', 'SZN', 'CH', 'P', 'G', 'A', 'A1', 'A2', 'PEN', 'PIM'], 2);
+  var sitCols = ['name', 'PPP', 'PPG', 'PPA', 'PPA1', 'PPA2', 'SHP', 'SHG', 'SHA', 'SHA1', 'SHA2', 'ENP', 'ENG', 'ENA', 'ENA1', 'ENA2'];
+  var situational = dataTable(arrange(total, [['PPP', 'desc'], ['SHP', 'desc'], ['ENP', 'desc'], ['name', 'asc']]), sitCols, 3,
+    "<tr><th colspan='1'>player</th><th colspan='5'>POWER PLAY</th><th colspan='5'>SHORT-HANDED</th><th colspan='5'>EMPTY NET</th></tr>" +
+    plainHead(['name'].concat(['P', 'G', 'A', 'A1', 'A2'], ['P', 'G', 'A', 'A1', 'A2'], ['P', 'G', 'A', 'A1', 'A2'])));
+  var moments = dataTable(arrange(mom.map(function (r) { return Object.assign({}, r, { 'UNA%': rround(r['UNA%'], 1) }); }),
+    [['P1', 'desc'], ['HAT', 'desc'], ['G2', 'desc'], ['PTG', 'desc'], ['name', 'asc']]), ['name', 'P1', 'OPEN', 'TYG', 'GAG', 'UNA', 'UNA%', 'PTG', 'G2', 'HAT', 'P2'], 2);
+  // game-winning and championship-winning points side by side (a championship-winning goal is also game-winning)
+  var winT = dataTable(winningRows(gw, cw, function (r) { return { name: r.name }; }), ['name'].concat(WIN_COLS), 2, winningHead(['name']));
+  var pgMin = 20;
+  var pg = arrange(rate.map(function (r) { return Object.assign({}, r, { qualified: r.GP >= pgMin }); }), [['qualified', 'desc'], ['P/GP', 'desc'], ['G/GP', 'desc'], ['name', 'asc']]);
+  pg = pg.map(function (r) { var o = Object.assign({}, r); ['G/GP', 'A/GP', 'P/GP', 'P1/GP', 'PIM/GP'].forEach(function (k) { o[k] = rround(o[k], 2); }); o['PT%'] = rround(o['PT%'], 1); return o; });
+  var perGame = dataTable(pg, ['name', 'GP', 'G/GP', 'A/GP', 'P/GP', 'P1/GP', 'PIM/GP', 'PT%'], 2);
+  var psn = arrange(career.filter(function (r) { return r.SZN >= 3; }).map(function (r) {
+    return { name: r.name, SZN: r.SZN, P: r.P, G: r.G, A: r.A, PIM: r.PIM, 'P/SZN': rround(r['P/SZN'], 2), 'G/SZN': rround(r['G/SZN'], 2), 'A/SZN': rround(r['A/SZN'], 2), 'PIM/SZN': rround(r['PIM/SZN'], 2) };
+  }), [['P/SZN', 'desc'], ['G/SZN', 'desc'], ['SZN', 'desc']]);
+  var perSeason = dataTable(psn, ['name', 'SZN', 'P/SZN', 'G/SZN', 'A/SZN', 'PIM/SZN'], 2);
+  var log = dataTable(season.map(function (r) {
+    return { name: r.name, Season: r.year + ' ' + seasonName(r.season) + ' ' + r.session, Team: isNA(r.team) ? 'N/A' : chip(r.color, esc(r.team)) + roleBadge(r.role),
+             GP: r.GP, P: r.P, G: r.G, A: r.A, A1: r.A1, A2: r.A2, PIM: r.PIM };
+  }), ['name', 'Season', 'Team', 'GP', 'P', 'G', 'A', 'A1', 'A2', 'PIM'], 4);
+  var goalies = dataTable(arrange(goa.map(function (r) { return Object.assign({}, r, { 'SV%': rround(r['SV%'], 2), GAA: rround(r.GAA, 2), 'SH/GP': rround(r['SH/GP'], 2) }); }),
+    [['GP', 'desc'], ['SV%', 'desc'], ['goalie', 'asc']]), ['goalie', 'GP', 'SH', 'SV', 'GA', 'SV%', 'GAA', 'SH/GP', 'SHO'], 2);
+  var penP = dataTable(arrange(pen, [['PIM', 'desc']]), ['offender', 'call', 'PEN', 'PIM'], 3, plainHead(['offender', 'call', 'PEN', 'PIM']));
+  var penC = dataTable(arrange(call, [['PIM', 'desc']]), ['call', 'PEN', 'PIM'], 2, plainHead(['call', 'PEN', 'PIM']));
+
+  var html = '<div class="page-head"><h1>Stats</h1><p class="muted">All-time numbers for every runner, goalie and penalty taker, including the older seasons that only have season totals. Click a column heading to sort; hover over it for a definition.</p></div>' +
+    '<div class="section level2 tabset"><h2>All-time stats</h2>' + tabset([
+    { label: 'RUNNERS', html: tabset([
+      { label: 'TOTALS', html: tabset([
+          { label: 'TOTALS', html: panel(summary) },
+          { label: 'PER GAME', html: panel(perGame) + note('<strong>Assumptions.</strong>',
+            'Attendance is not recorded, so a player is assumed to have played every game of their assigned team in each season.',
+            'Games played (GP) also adds every other game in which the player appears in a goal, assist, shot or penalty record, such as substitute games for another team and free-agent games.',
+            'Free agents have no team, so only the games they appear in are counted; their games are likely undercounted, which overstates their rates.',
+            "The older seasons that only have season totals are included: a player with a roster spot in one is assumed to have played every game of the assigned team, with goals, assists, points and penalty minutes taken from the season totals. The team's games are its final record (wins + losses + ties) where the database has it, which is so for each season's champion, and otherwise the 8 games the league confirmed for those seasons. Those totals have no first assists or games with a point, so P1/GP and PT% use only the games with game-by-game records.",
+            'Players with fewer than', pgMin, 'games are listed last. Points per game are goals plus assists; primary points are goals plus first assists.') },
+          { label: 'PER SEASON', html: panel(perSeason) + note('<strong>Assumptions.</strong>',
+            'Each total (including the older season totals in the legacy table) is divided by the seasons played, which counts every season with a roster spot or a recorded appearance, so seasons missed by an absent player still count.',
+            'Only players with at least 3 seasons are listed.',
+            'Per-game rates are on the PER GAME tab under TOTALS.') }
+      ]) },
+      { label: 'SPECIAL TEAMS', html: panel(situational) },
+      { label: 'CLUTCH', html: tabset([
+          { label: 'GAME-WINNING', html: panel(winT) + note('<strong>Assumptions.</strong>',
+            "A game-winning goal is the winning team's goal number (the losing team's final goals + 1); tied games have none.",
+            'GWG includes the game-winning goals in the older season totals (the legacy table).',
+            'Those totals have no game-winning assists, so GWA, GWA1 and GWA2 count game-by-game records only, and GWP = GWG + GWA.') +
+            note('A championship-winning goal is the game-winning goal of a championship game, and CWA1 and CWA2 are the first and second assists on it.',
+            'Only the', cwSeasons, 'seasons with a championship game in the database count; seasons without a champion, decided by the regular-season record, or with missing games have none.',
+            'The older season totals have no championship-winning goals or assists. CWA = CWA1 + CWA2 and CWP = CWG + CWA.') },
+          { label: 'BIG MOMENTS', html: panel(moments) + note('<strong>Assumptions.</strong>',
+            'Only games with game-by-game records are counted, so the older totals kept only as season totals are not included.',
+            'Goals are assumed to have been entered in the order they were scored, which decides opening, tying and go-ahead goals.',
+            'A goal with no assists listed is counted as unassisted.',
+            'N/A means the value cannot be calculated: the share of unassisted goals for a player with no goals.') }
+      ]) },
+      { label: 'HISTORY', html: panel(log) + note('<strong>Assumptions.</strong>',
+        'A player has a row for every season with a roster spot or a recorded appearance (a goal, assist, penalty, shot or goalie record).',
+        "GP is the games of the player's assigned team plus other games they are recorded in; for older seasons that only have season totals, GP is the number of games in the final record of the player's assigned team (wins + losses + ties) where the database has it, which is so for each season's champion, and otherwise the 8 games the league confirmed for those seasons, assuming the player played them all.",
+        'Goals, assists, points and penalty minutes include the older season totals (the legacy table) for that season. First and second assists do not.',
+        "The champion label means the player's assigned team is the league's official champion for that season (older seasons included); the runner-up label means it lost the championship game. Substitutes are not labelled.",
+        'N/A in the Team column means the player had no roster spot that season.') }
+    ]) },
+    { label: 'GOALIES', html: panel(goalies) + note('<strong>Assumptions.</strong>',
+      'Only games with game-by-game records are counted.',
+      'A goalie is counted as playing a game if a shot, goal or penalty record names them as the goalie in it, so games where nobody recorded the goalie are missing.',
+      'Shots, saves and save percentage use only games where shots were recorded; goals against and goals against per game (GAA) use every game played, with goals scored on an empty net not counted.',
+      'A shutout is a game played with no goal recorded against the goalie.',
+      'N/A means the value cannot be calculated: shots, saves and the rates built on them for a goalie with no recorded shots.') },
+    { label: 'TEAMS', html: teamsHtml() },
+    { label: 'PENALTIES', html: tabset([{ label: 'BY PLAYER', html: panel(penP) }, { label: 'BY CALL', html: panel(penC) }]) },
+    { label: 'ROLES', html: rolesHtml() }
+  ]) + '</div>' + updatedHtml();
+  var app = document.getElementById('app');
+  app.innerHTML = html;
+  initTables(app);
+}
+
+// ---------------------------------------------------------------- the reference page and about: written pages kept in the file
+// Reference: the glossary and the design of the database, as tabs
+function renderReference() {
+  var app = document.getElementById('app'), tpl = function (id) { return document.getElementById('page-' + id).innerHTML; };
+  app.innerHTML = "<div class='page-head'><h1>Reference</h1><p class='muted'>What every number on this site means and how it is " +
+    'calculated, and how the data is stored.</p></div>' +
+    tabset([{ label: 'GLOSSARY', html: tpl('glossary') }, { label: 'DESIGN', html: tpl('design') }]) + updatedHtml();
+  fillWritten(app);
+}
+function renderStatic(page) {
+  var app = document.getElementById('app');
+  app.innerHTML = document.getElementById('page-' + page).innerHTML;
+  fillWritten(app);
+}
+// fills the live parts of the written pages: database counts on the design tab, and the files kept in the page (diagrams)
+function fillWritten(app) {
+  if (app.querySelector('[data-count]')) {
+    // the counts in the overview are read from the database, as on the R site
+    var n = function (sql) { return Number(BB.db.exec(sql)[0].values[0][0]).toLocaleString('en-US'); };
+    var counts = {
+      all_seasons: n('SELECT COUNT(*) FROM season'), seasons: n('SELECT COUNT(DISTINCT season) FROM match'), matches: n('SELECT COUNT(*) FROM match'),
+      goals: n('SELECT COUNT(*) FROM point'), shots: n('SELECT COUNT(*) FROM shot'), penalties: n('SELECT COUNT(*) FROM penalty'),
+      players: n('SELECT COUNT(*) FROM player'), views: Object.keys(VIEW_SQL).length.toLocaleString('en-US')
+    };
+    app.querySelectorAll('[data-count]').forEach(function (el) { el.textContent = counts[el.getAttribute('data-count')]; });
+  }
+  // the diagram files are kept in the page; their links download them
+  app.querySelectorAll('[data-asset]').forEach(function (el) {
+    var src = document.getElementById('asset-' + el.getAttribute('data-asset'));
+    var url = URL.createObjectURL(new Blob([src.textContent], { type: src.getAttribute('data-type') }));
+    if (el.tagName === 'IMG') el.src = url; else el.href = url;
+  });
+}
+
+// ---------------------------------------------------------------- the season page (port of season.Rmd)
+function renderSeason(sid, seasons) {
+  materialize(BB.db, SEASON_VIEWS);
+  if (BB.network) { BB.network.destroy(); BB.network = null; }
+  TABLES = []; LAZY = {}; TABSET = 0;
+  var app = document.getElementById('app');
+  var i = seasons.findIndex(function (s) { return s.id === sid; }), sea = seasons[i];
+  document.title = seasonLabel(sea) + ' - BB Dash';
+
+  var P = [sid];
+  var mat = q('SELECT * FROM v_matchup WHERE season_id == ?', P);
+  var sho = q('SELECT * FROM v_shot WHERE season_id == ?', P);
+  var poi = q('SELECT * FROM v_point WHERE season_id == ? ORDER BY rowid', P);
+  var pen = q('SELECT * FROM v_penalty WHERE season_id == ? ORDER BY rowid', P);
+  var ros = q('SELECT team.name AS team, team.color, player.name AS player FROM roster LEFT JOIN team ON roster.team == team.id LEFT JOIN player ON roster.player == player.id WHERE team.season == ?;', P);
+  // free agents: anyone named in a goal, shot or penalty record of the season without a roster spot
+  var onRoster = new Set(ros.map(function (r) { return r.player; })), named = [];
+  ['shooter', 'assist1', 'assist2'].forEach(function (c) { poi.forEach(function (r) { named.push(r[c]); }); });
+  sho.forEach(function (r) { named.push(r.goalie); });
+  ['offender', 'server', 'goalie'].forEach(function (c) { pen.forEach(function (r) { named.push(r[c]); }); });
+  var fa = [];
+  named.forEach(function (n) { if (!isNA(n) && !onRoster.has(n) && fa.indexOf(n) < 0) fa.push(n); });
+  fa.forEach(function (n) { ros.push({ team: 'FREE AGENT', player: n, color: 'azure' }); });
+  var rosBy = {}; ros.forEach(function (r) { if (!(r.player in rosBy)) rosBy[r.player] = r; });
+  BB.rosBy = rosBy;
+
+  var sv = function (view, order) { return q('SELECT * FROM ' + view + ' WHERE season_id = ? ' + (order || ''), P); };
+  var res = sv('v_result', 'ORDER BY week, game, match_id, idx');
+  var stage = sv('v_stage');
+  var champ = sv('v_champion');
+  var stand = sv('v_standing', 'ORDER BY rank, W DESC, L, "T" DESC, DIFF DESC, name');
+  var tstat = sv('v_team_stat');
+  var vSea = sv('v_runner_season_stat'), vRate = sv('v_runner_rate_season'), vMom = sv('v_runner_moment_season');
+  var vGw = sv('v_runner_gw_season'), vCw = sv('v_runner_cw_season'), vGoa = sv('v_goalie_season');
+  var vPen = sv('v_penalty_player'), vCall = sv('v_penalty_call');
+  var hasFinal = stage.some(function (s) { return s.stage === 'Championship'; });
+  var byName = function (rows, key) { var m = {}; rows.forEach(function (r) { m[r[key || 'name']] = r; }); return m; };
+
+  // season bar: breadcrumb, previous and next season, heading (season_nav() of site.R)
+  var prev = i > 0 ? "<a rel='prev' href='#season/" + seasons[i - 1].id + "'>&larr; " + esc(seasonLabel(seasons[i - 1])) + '</a>' : '';
+  var next = i < seasons.length - 1 ? "<a rel='next' href='#season/" + seasons[i + 1].id + "'>" + esc(seasonLabel(seasons[i + 1])) + ' &rarr;</a>' : "<span class='muted'>Latest season</span>";
+  var html = "<div class='season-bar'><nav aria-label='Breadcrumb' class='crumbs'><a href='#seasons'>Seasons</a> / " + sea.year + ' / ' + seasonName(sea.season) + ', Session ' + sea.session +
+             "</nav><div class='season-step'>" + prev + next + '</div></div>' + "<h1 class='season-title'>" + esc(seasonLabel(sea)) + '</h1>';
+
+  // STANDINGS > RECORD
+  var record = staticTable(stand.map(function (r) {
+    return { team: chip(r.color, r.name) + roleBadge(r.role), GP: r.GP, W: r.W, T: r.T, L: r.L, OTL: r.OTL, GF: r.GF, GA: r.GA, DIFF: r.DIFF };
+  }), [{ key: 'team', label: 'team', align: 'left' }].concat(['GP', 'W', 'T', 'L', 'OTL', 'GF', 'GA', 'DIFF'].map(function (k) { return { key: k, label: hdr(k) }; })));
+  record = "<div class='stat-panel'>" + record + '</div>' + standingsNote(stage, champ);
+
+  // STANDINGS > TEAM STATS
+  var ts = {}; tstat.forEach(function (r) { ts[r.name + '\u0001' + r.color] = r; });
+  var tcols = ['1G', 'SFR', 'CB', 'SF', 'SA', 'SF%', 'SH%', 'SV%', 'PDO', 'PPG', 'PPO', 'PP%', 'PK%'];
+  var teamStats = staticTable(stand.map(function (s) {
+    var r = ts[s.name + '\u0001' + s.color] || {};
+    var o = { team: chip(s.color, s.name) + roleBadge(s.role), '1G': r.OGW + '-' + r.OGL, SFR: [r.SFW, r.SFL, r.SFT].join('-'), CB: r.CB,
+              SF: isNA(r.SF) ? 'N/A' : String(r.SF), SA: isNA(r.SA) ? 'N/A' : String(r.SA), PPG: r.PPG, PPO: r.PPO };
+    ['SF%', 'SH%', 'SV%', 'PDO', 'PP%', 'PK%'].forEach(function (k) { o[k] = fmt1(r[k]); });
+    return o;
+  }), [{ key: 'team', label: 'team', align: 'left', width: '15em' }].concat(tcols.map(function (k) { return { key: k, label: hdr(k) }; })),
+     [[' ', 1], ['game flow', 3], ['shots', 6], ['special teams', 4]]);
+  var sum = function (rows, k) { return rows.reduce(function (a, r) { return a + nz(r[k]); }, 0); };
+  teamStats = "<div class='stat-panel'>" + teamStats + '</div>' + note(
+    '<strong>Assumptions.</strong>',
+    'Shot statistics (SF to PDO) use only the games where shots were recorded for both teams:', sum(tstat, 'SGP') / 2, 'of', res.length / 2, 'games.',
+    'Power-play statistics use only the games with at least one recorded penalty:', sum(tstat, 'PGP') / 2, 'of', res.length / 2, 'games.',
+    'Every penalty counts as one power-play opportunity for the other team, whatever its length, and overlapping penalties are not adjusted for.',
+    'PDO is the shooting percentage plus the save percentage, so 100 is average.',
+    'Goals are assumed to have been entered in the order they were scored, which decides who scored first and who came back.',
+    'N/A means the value cannot be calculated: no game with shots recorded, or no power plays to measure.');
+
+  // RESULTS
+  var stageBy = {}; stage.forEach(function (s) { stageBy[s.match_id] = s.stage; });
+  var games = [];
+  groupBy(res, 'match_id').forEach(function (g) {
+    var h = g[1].filter(function (r) { return r.idx === 1; })[0], a = g[1].filter(function (r) { return r.idx === 2; })[0];
+    games.push({ week: h.week, game: h.game, stage: isNA(stageBy[h.match_id]) ? '' : stageBy[h.match_id],
+                 name1: chip(h.color, h.name), G1: h.GF, sign: h.GF < a.GF ? '&lt;' : h.GF > a.GF ? '&gt;' : '=', G2: a.GF, name2: chip(a.color, a.name) });
+  });
+  games = arrange(arrange(games, [['week', 'asc'], ['game', 'asc']]), [['week', 'desc'], ['game', 'desc']]);
+  var results = "<div class='stat-panel'>" + staticTable(games, [
+    { key: 'week', label: 'week' }, { key: 'game', label: 'game' }, { key: 'stage', label: 'stage', align: 'left' }, { key: 'name1', label: 'team', align: 'left' },
+    { key: 'G1', label: ' ' }, { key: 'sign', label: ' ' }, { key: 'G2', label: ' ' }, { key: 'name2', label: 'team', align: 'right' }],
+    [['match', 3], ['home', 1], ['result', 3], ['away', 1]]) + '</div>';
+
+  // MATCHES
+  var matches = tabset(groupBy(mat, 'week').map(function (w) {
+    return { label: 'Week ' + w[0], html: tabset(groupBy(w[1], 'game').map(function (g) {
+      return { label: 'Game ' + g[0], html: matchCard(g[1], g[0], poi, sho, pen) };
+    })) };
+  }));
+
+  // RUNNERS
+  var seaBy = byName(vSea);
+  var tot = ros.map(function (r) {
+    var s = seaBy[r.player] || {}, o = { name: r.player, color: chip(r.color, r.color) };
+    Object.keys(s).forEach(function (k) { if (k !== 'season_id' && k !== 'name') o[k] = nz(s[k]); });
+    return o;
+  });
+  var statCols = ['G', 'A1', 'A2', 'EVG', 'EVA1', 'EVA2', 'PPG', 'PPA1', 'PPA2', 'SHG', 'SHA1', 'SHA2', 'ENG', 'ENA1', 'ENA2', 'PEN', 'PIM', 'A', 'P', 'EVA', 'EVP', 'PPA', 'PPP', 'SHA', 'SHP', 'ENA', 'ENP'];
+  tot.forEach(function (o) { statCols.forEach(function (k) { o[k] = nz(o[k]); }); });
+  var noBench = tot.filter(function (r) { return r.name !== 'BENCH'; });
+  var tSummary = dataTable(arrange(noBench, [['P', 'desc'], ['G', 'desc'], ['A1', 'desc'], ['A2', 'desc'], ['PIM', 'asc'], ['name', 'asc']]),
+                           ['color', 'name', 'P', 'G', 'A', 'A1', 'A2', 'PEN', 'PIM'], 3);
+  var sitCols = ['color', 'name', 'PPP', 'PPG', 'PPA', 'PPA1', 'PPA2', 'SHP', 'SHG', 'SHA', 'SHA1', 'SHA2', 'ENP', 'ENG', 'ENA', 'ENA1', 'ENA2'];
+  var tSit = dataTable(arrange(noBench, [['PPP', 'desc'], ['SHP', 'desc'], ['ENP', 'desc'], ['name', 'asc']]), sitCols, 3,
+    "<tr><th colspan='2'>player</th><th colspan='5'>POWER PLAY</th><th colspan='5'>SHORT-HANDED</th><th colspan='5'>EMPTY NET</th></tr><tr>" +
+    ['color', 'name'].concat(['P', 'G', 'A', 'A1', 'A2'], ['P', 'G', 'A', 'A1', 'A2'], ['P', 'G', 'A', 'A1', 'A2']).map(function (c) { return '<th>' + c + '</th>'; }).join('') + '</tr>');
+  function joinCounts(view, cols) {
+    var by = byName(view);
+    return ros.map(function (r) {
+      var s = by[r.player] || {}, o = { name: r.player, color: chip(r.color, r.color) };
+      cols.forEach(function (k) { o[k] = nz(s[k]); });
+      return o;
+    });
+  }
+  // game-winning and championship-winning points side by side, for everyone on a roster
+  var win = joinCounts(vGw, ['GWP', 'GWG', 'GWA', 'GWA1', 'GWA2']), cwBy = byName(vCw);
+  win.forEach(function (o) { var s = cwBy[o.name] || {}; ['CWP', 'CWG', 'CWA', 'CWA1', 'CWA2'].forEach(function (k) { o[k] = nz(s[k]); }); });
+  var tWin = dataTable(arrange(win, WIN_COLS.map(function (k) { return [k, 'desc']; }).concat([['name', 'asc']])), ['color', 'name'].concat(WIN_COLS), 3,
+                       winningHead(['color', 'name']));
+  var momBy = byName(vMom);
+  var mom = ros.filter(function (r) { return r.player !== 'BENCH'; }).map(function (r) {
+    var s = momBy[r.player] || {}, o = { name: r.player, color: chip(r.color, r.color) };
+    ['P1', 'OPEN', 'TYG', 'GAG', 'UNA', 'PTG', 'G2', 'HAT', 'P2'].forEach(function (k) { o[k] = nz(s[k]); });
+    o['UNA%'] = rround(s['UNA%'], 1); o.G = nz(s.G);
+    return o;
+  });
+  var tMom = dataTable(arrange(mom, [['P1', 'desc'], ['HAT', 'desc'], ['G2', 'desc'], ['PTG', 'desc'], ['name', 'asc']]),
+                       ['color', 'name', 'P1', 'OPEN', 'TYG', 'GAG', 'UNA', 'UNA%', 'PTG', 'G2', 'HAT', 'P2'], 3);
+  var teamGP = {}; res.forEach(function (r) { teamGP[r.name] = (teamGP[r.name] || 0) + 1; });
+  var pgMin = Math.ceil(0.5 * Math.max.apply(null, Object.keys(teamGP).map(function (k) { return teamGP[k]; })));
+  var rateBy = byName(vRate);
+  var pg = ros.filter(function (r) { return r.player !== 'BENCH'; }).map(function (r) {
+    var s = rateBy[r.player] || {}, o = { name: r.player, color: chip(r.color, r.color), GP: nz(s.GP) };
+    ['G/GP', 'A/GP', 'P/GP', 'P1/GP', 'PIM/GP', 'PT%'].forEach(function (k) { o[k] = isNA(s[k]) ? null : s[k]; });
+    ['G', 'A', 'P', 'PIM', 'P1', 'PTG'].forEach(function (k) { o[k] = nz(s[k]); }); o.GPR = o.GP;   // for the total row (a season's games all have records)
+    o.qualified = o.GP >= pgMin;
+    return o;
+  });
+  pg = arrange(pg, [['qualified', 'desc'], ['P/GP', 'desc'], ['G/GP', 'desc'], ['name', 'asc']]);
+  pg.forEach(function (o) { ['G/GP', 'A/GP', 'P/GP', 'P1/GP', 'PIM/GP'].forEach(function (k) { o[k] = rround(o[k], 2); }); o['PT%'] = rround(o['PT%'], 1); });
+  var tPg = dataTable(pg, ['color', 'name', 'GP', 'G/GP', 'A/GP', 'P/GP', 'P1/GP', 'PIM/GP', 'PT%'], 3);
+
+  var runners = tabset([
+    { label: 'TOTALS', html: tabset([
+        { label: 'TOTALS', html: "<div class='stat-panel'>" + tSummary.html + '</div>' },
+        { label: 'PER GAME', html: "<div class='stat-panel'>" + tPg.html + '</div>' + note(
+          '<strong>Assumptions.</strong>',
+          'Attendance is not recorded, so a player is assumed to have played every game of their assigned team.',
+          'Games played (GP) also adds every other game in which the player appears in a goal, assist, shot or penalty record, such as substitute games for another team.',
+          'Free agents have no team, so only the games they appear in are counted; their games are likely undercounted, which overstates their rates.',
+          'Goals and assists in games for any team count toward the rates.',
+          'Players with fewer than', pgMin, 'games (half of the most games played by any team) are listed last.',
+          'Points per game are goals plus assists; primary points are goals plus first assists.',
+          'N/A means the value cannot be calculated: a rate for a player with no games played.') }
+    ]) },
+    { label: 'SPECIAL TEAMS', html: "<div class='stat-panel'>" + tSit.html + '</div>' },
+    { label: 'CLUTCH', html: tabset([
+        { label: 'GAME-WINNING', html: "<div class='stat-panel'>" + tWin.html +
+          (hasFinal ? '' : note('This season has no championship game in the database, so there are no championship-winning goals or assists.')) +
+          '<p>A championship-winning goal is the game-winning goal of the championship game; CWA1 and CWA2 are the first and second assists on it, and CWA = CWA1 + CWA2, CWP = CWG + CWA.</p></div>' },
+        { label: 'BIG MOMENTS', html: "<div class='stat-panel'>" + tMom.html + '</div>' + note(
+          '<strong>Assumptions.</strong>',
+          'Goals are assumed to have been entered in the order they were scored, which decides opening, tying and go-ahead goals.',
+          'A goal with no assists listed is counted as unassisted.',
+          'N/A means the value cannot be calculated: the share of unassisted goals for a player with no goals.') }
+    ]) }
+  ]);
+
+  // GOALIES
+  var goa = vGoa.map(function (r) {
+    var ro = rosBy[r.goalie] || {};
+    return { color: chip(isNA(ro.color) ? null : ro.color, isNA(ro.color) ? null : ro.color), team: chip(isNA(ro.color) ? null : ro.color, isNA(ro.team) ? null : ro.team),
+             goalie: r.goalie, GP: r.GP, SH: r.SH, SV: r.SV, GA: r.GA, 'SV%': rround(r['SV%'], 2), GAA: rround(r.GAA, 2), 'SH/GP': rround(r['SH/GP'], 2), SHO: r.SHO, SGP: r.SGP };
+  });
+  var tGoa = dataTable(arrange(goa, [['GP', 'desc'], ['SV%', 'desc'], ['goalie', 'asc']]), ['color', 'team', 'goalie', 'GP', 'SH', 'SV', 'GA', 'SV%', 'GAA', 'SH/GP', 'SHO'], 4);
+  var goalies = "<div class='stat-panel'>" + tGoa.html + '</div>' + note(
+    '<strong>Assumptions.</strong>',
+    'A goalie is counted as playing a game if a shot, goal or penalty record names them as the goalie in it, so games where nobody recorded the goalie are missing.',
+    'Shots, saves and save percentage use only games where shots were recorded; goals against and goals against per game (GAA) use every game played, with goals scored on an empty net not counted.',
+    'A shutout is a game played with no goal recorded against the goalie.',
+    'N/A means the value cannot be calculated: shots, saves and the rates built on them for a goalie with no recorded shots.');
+
+  // PENALTIES
+  var pp = vPen.map(function (r) { var ro = rosBy[r.offender] || {}; return { rawcolor: isNA(ro.color) ? null : ro.color, offender: r.offender, call: r.call, PEN: r.PEN, PIM: r.PIM }; });
+  pp = arrange(arrange(pp, [['rawcolor', 'asc'], ['offender', 'asc'], ['call', 'asc']]), [['PIM', 'desc']]);
+  pp.forEach(function (o) { o.color = chip(o.rawcolor, o.rawcolor); });
+  var pcols = ['color', 'offender', 'call', 'PEN', 'PIM'];
+  var tPen = dataTable(pp, pcols, 4, '<tr>' + pcols.map(function (c) { return '<th>' + c + '</th>'; }).join('') + '</tr>');
+  var tCall = dataTable(arrange(arrange(vCall, [['call', 'asc']]), [['PIM', 'desc']]), ['call', 'PEN', 'PIM'], 2, '<tr><th>call</th><th>PEN</th><th>PIM</th></tr>');
+  var penalties = tabset([
+    { label: 'BY PLAYER', html: "<div class='stat-panel'>" + tPen.html + '</div>' },
+    { label: 'BY CALL', html: "<div class='stat-panel'>" + tCall.html + '</div>' }
+  ]);
+
+  html += tabset([
+    { label: 'STANDINGS', html: tabset([{ label: 'RECORD', html: record }, { label: 'TEAM STATS', html: teamStats }]) },
+    { label: 'RESULTS', html: results },
+    { label: 'MATCHES', html: matches },
+    { label: 'RUNNERS', html: runners },
+    { label: 'GOALIES', html: goalies },
+    { label: 'PENALTIES', html: penalties },
+    { label: 'ASSIST NETWORK', render: function (el) { assistNetwork(el, poi, rosBy); } }
+  ]);
+  html += updatedHtml();
+  app.innerHTML = html;
+  initTables(app);
+  colourCells(app);
+}
+
+// A match card in the layout of the R site (season.Rmd, style_recap()): one 9-column table. Columns 1-4 hold the
+// match header, the scoring and the penalties by period; columns 5-9 the points of each player and the shots of
+// each goalie. Merged cells, borders, bold, italics and colours follow style_recap() rule by rule.
+var R_COLORS = { gray: '#BEBEBE', grey: '#BEBEBE', green: '#00FF00', maroon: '#B03060', purple: '#A020F0' };   // R (X11) colours that differ from CSS
+function rColor(x) {
+  if (isNA(x)) return null;
+  var m = /^#([A-F0-9]{6})([A-F0-9]{2})?$/.exec(x);
+  if (m) return '#' + m[1];
+  if (R_COLORS.hasOwnProperty(x)) return R_COLORS[x];
+  var g = /^gr[ae]y(\d{1,3})$/.exec(x);
+  if (g && +g[1] <= 100) { var v = Math.round(+g[1] * 2.55).toString(16).padStart(2, '0'); return '#' + v + v + v; }
+  return /^[a-z]+$/.test(x) && window.CSS && CSS.supports('color', x) ? x : null;
+}
+// The colour band of a match card's header cells (app.css): the title, the section heads (game, score, stats,
+// scoring, penalty), the sub-heads (period, point, shot) and the column labels.
+function headerClass(C, r, c) {
+  var v = C[r][c];
+  if (r === 0) return ' hx-title';
+  if ((r === 1 && (c === 0 || c === 3 || c === 4)) || (c === 0 && /^(SCORING|PENALTY)$/.test(v))) return ' hx-sec';
+  if ((c === 0 && /^PERIOD /.test(v)) || (c === 4 && r > 1 && /^(POINT|SHOT)$/.test(v))) return ' hx-sub';
+  if ((c <= 2 && C[r][0] === 'time' && C[r][1] === 'color') || (c >= 4 && C[r][4] === 'color' && C[r][5] === 'player')) return ' hx-cols';
+  return '';
+}
+function matchCard(m, gameNo, allPoi, allSho, allPen) {
+  var mid = m[0].match_id, colors = m.map(function (r) { return r.color; });
+  var poi = allPoi.filter(function (r) { return r.match_id === mid; });
+  var sho = allSho.filter(function (r) { return r.match_id === mid; });
+  var pen = allPen.filter(function (r) { return r.match_id === mid; });
+  var str = function (x) { return isNA(x) ? 'NA' : String(x); };
+  // the scoring: running counts of each player's goals and assists in the match, and the running score
+  var cG = {}, cA1 = {}, cA2 = {}, s1 = 0, s2 = 0;
+  var run = poi.map(function (r) {
+    cG[r.shooter] = (cG[r.shooter] || 0) + 1;
+    var a1 = isNA(r.assist1) ? null : (cA1[r.assist1] = (cA1[r.assist1] || 0) + 1);
+    var a2 = isNA(r.assist2) ? null : (cA2[r.assist2] = (cA2[r.assist2] || 0) + 1);
+    if (r.is_home === 1) s1++; else if (r.is_home === 2) s2++;
+    var type = [r.PP === 1 ? 'PP' : null, r.SH === 1 ? 'SH' : null, r.EN === 1 ? 'EN' : null].filter(Boolean).join(', ');
+    var msg = str(r.shooter) + ' (' + cG[r.shooter] + ')' + (type ? ' [' + type + ']' : '') +
+              (isNA(r.assist1) ? '' : ' ASST: ' + r.assist1 + ' (' + a1 + ')') + (isNA(r.assist2) ? '' : ', ' + r.assist2 + ' (' + a2 + ')');
+    return { period: r.period, time: fmtTime(r.time), color: r.color, message: msg, score: s1 + '-' + s2 };
+  });
+  // points per player: shooters, then first and second assists, in the order the R site lists them
+  var pts = new Map(), order = [];
+  function add(color, player, k) {
+    if (isNA(player)) return;
+    var key = color + '\u0001' + player;
+    if (!pts.has(key)) { pts.set(key, { color: color, player: player, G: 0, A1: 0, A2: 0 }); order.push(key); }
+    pts.get(key)[k]++;
+  }
+  [['shooter', 'G'], ['assist1', 'A1'], ['assist2', 'A2']].forEach(function (p) {
+    arrange(poi, [['color', 'asc'], [p[0], 'asc']]).forEach(function (r) { add(r.color, r[p[0]], p[1]); });
+  });
+  var pRows = order.map(function (k) { var o = pts.get(k); o.A = o.A1 + o.A2; o.P = o.G + o.A; o.ci = colors.indexOf(o.color); return o; })
+                   .filter(function (o) { return o.P > 0; });
+  pRows = arrange(pRows, [['ci', 'asc'], ['P', 'desc'], ['G', 'desc'], ['A', 'desc']]);
+  var gBy = {}; pRows.forEach(function (o) { gBy[o.color] = (gBy[o.color] || 0) + o.G; });
+  // shots per goalie; shots that were not recorded stay N/A
+  var sh = new Map();
+  arrange(sho, [['color', 'asc'], ['goalie', 'asc']]).forEach(function (r) {
+    var k = r.color + '\u0001' + r.goalie;
+    if (!sh.has(k)) sh.set(k, { color: r.color, goalie: r.goalie, SH: null });
+    if (!isNA(r.SH)) sh.get(k).SH = (sh.get(k).SH || 0) + r.SH;
+  });
+  var na = function (x) { return isNA(x) ? 'N/A' : String(x); };
+  var sRows = Array.from(sh.values()).map(function (o) {
+    var G = gBy[o.color] || 0, SH = isNA(o.SH) ? null : Math.max(o.SH, G), SV = isNA(SH) ? null : SH - G;
+    return [o.color, o.goalie, na(SH), na(SV), na((!isNA(SH) && SH > 0) ? rround(SV / SH * 100, 2) : null)];
+  });
+
+  // the two halves, row by row (null = empty)
+  var left = [[matchTitle(m[0].rink, m[0].date, m[0].time)], ['GAME ' + gameNo, m[0].color, m[0].name, 'SCORE'], ['', m[1].color, m[1].name, ''], ['SCORING']];
+  groupBy(run, 'period').forEach(function (g) {
+    left.push(['PERIOD ' + str(g[0])], ['time', 'color', 'play']);
+    g[1].forEach(function (r) { left.push([r.time, r.color, r.message, r.score]); });
+  });
+  if (pen.length) {
+    left.push(['PENALTY']);
+    groupBy(pen, 'period').forEach(function (g) {
+      left.push(['PERIOD ' + str(g[0])], ['time', 'color', 'foul']);
+      g[1].forEach(function (r) { left.push([fmtTime(r.time), r.color, str(r.offender) + ' (' + str(r.call) + ' - ' + str(r.duration) + ' min)']); });
+    });
+  }
+  var right = [['STATS'], ['POINT'], ['color', 'player', 'G', 'A', 'P']]
+    .concat(pRows.map(function (o) { return [o.color, o.player, String(o.G), String(o.A), String(o.P)]; }))
+    .concat([['SHOT'], ['color', 'player', 'SH', 'SV', 'SV%']], sRows);
+  while (left.length < right.length + 1) left.push([]);
+  var N = left.length, C = [];
+  for (var i = 0; i < N; i++) {
+    var row = [];
+    for (var j = 0; j < 4; j++) row.push(isNA(left[i][j]) ? null : left[i][j]);
+    for (j = 0; j < 5; j++) row.push(i >= 1 && i <= right.length && !isNA(right[i - 1][j]) ? right[i - 1][j] : null);
+    C.push(row);
+  }
+
+  // merged cells: span[r][c] = [rowspan, colspan] for the top-left cell, 'x' for covered cells (0-based)
+  var span = C.map(function () { return new Array(9).fill(null); });
+  function merge(r0, r1, c0, c1) {
+    if (r0 === r1 && c0 === c1) return;
+    for (var r = r0; r <= r1; r++) for (var c = c0; c <= c1; c++) span[r][c] = 'x';
+    span[r0][c0] = [r1 - r0 + 1, c1 - c0 + 1];
+  }
+  merge(0, 0, 0, 8);
+  C.forEach(function (row, r) {
+    if (/^(SCORING|PENALTY)$/.test(row[0]) || /^PERIOD [0-9]+$/.test(row[0])) merge(r, r, 0, 2);
+    if (/^(STATS|POINT|SHOT)$/.test(row[4])) merge(r, r, 4, 8);
+    if (/^GAME [0-9]+$/.test(row[0])) merge(r, r + 1, 0, 0);
+    if (row[3] === 'SCORE') merge(r, r + 1, 3, 3);
+  });
+  // runs of empty cells in the score column; the R code merges them only when the runs differ in length
+  var runs = [];
+  C.forEach(function (row, r) {
+    if (r < 2 || row[3] !== null) return;
+    if (runs.length && runs[runs.length - 1][1] === r - 1) runs[runs.length - 1][1] = r; else runs.push([r, r]);
+  });
+  var lens = runs.map(function (x) { return x[1] - x[0]; });
+  if (lens.some(function (l) { return l !== lens[0]; })) runs.forEach(function (x) { merge(x[0], x[1], 3, 3); });
+  var pad = C.map(function (row, r) { return row[0] === null ? r : -1; }).filter(function (r) { return r >= 0; });
+  if (pad.length) merge(pad[0], pad[pad.length - 1], 0, 2);
+  var rest = C.map(function (row, r) { return r > 0 && row[4] === null ? r : -1; }).filter(function (r) { return r >= 0; });
+  if (rest.length) merge(rest[0], rest[rest.length - 1], 4, 8);
+
+  // border lines: H[r][c] is the line above row r, V[r][c] the line left of column c (1 = thin, 2 = thick)
+  var H = [], V = [];
+  for (i = 0; i <= N; i++) H.push(new Array(9).fill(1));
+  for (i = 0; i < N; i++) V.push(new Array(10).fill(1));
+  for (j = 0; j < 9; j++) { H[0][j] = H[1][j] = 2; H[N][j] = 2; }
+  for (j = 0; j <= 9; j++) V[0][j] = 2;
+  for (i = 0; i < N; i++) { V[i][0] = 2; V[i][3] = 2; V[i][4] = 2; V[i][9] = 2; }
+  V[1][1] = 2; H[2][3] = 2; H[2][4] = 2; H[3][3] = 2; H[3][0] = 2; H[4][0] = 2;
+  C.forEach(function (row, r) { if (row[0] === 'PENALTY') { H[r][0] = 2; H[r + 1][0] = 2; } });
+
+  var h = "<table class='huxtable match-recap' style='width: 100%; margin-left: auto; margin-right: auto;'><tbody>";
+  for (var r = 0; r < N; r++) {
+    h += '<tr>';
+    for (var c = 0; c < 9; c++) {
+      var sp = span[r][c];
+      if (sp === 'x') continue;
+      var rs = sp ? sp[0] : 1, cs = sp ? sp[1] : 1, v = C[r][c];
+      var st = 'vertical-align: middle;' + ([3, 6, 7, 8].indexOf(c) >= 0 ? ' text-align: center;' : '') +
+        ' border-style: solid; border-width: ' + H[r][c] + 'pt ' + V[r][c + cs] + 'pt ' + H[r + rs][c] + 'pt ' + V[r][c] + 'pt;';
+      if ((c === 0 && (r <= 1 || /^(SCORING|PENALTY)$/.test(v))) || (r === 1 && (c === 3 || c === 4))) st += ' font-weight: bold;';
+      if (c === 2 && (r === 1 || r === 2)) st += ' font-style: italic;';
+      var bg = (c === 1 || c === 4) ? rColor(v) : null;
+      if (bg) st += ' background-color: ' + bg + ';';
+      h += '<td class="huxtable-cell' + headerClass(C, r, c) + '"' + (cs > 1 ? ' colspan="' + cs + '"' : '') + (rs > 1 ? ' rowspan="' + rs + '"' : '') + ' style="' + st + '">' + (v === null ? '' : esc(v)) + '</td>';
+    }
+    h += '</tr>';
+  }
+  return h + '</tbody></table>';
+}
+
+// The assist network: an arrow from the passer to the scorer for every goal (dashed for second assists);
+// an unassisted goal is a loop on the scorer. Edges carry the goal's number in the season.
+function networkData(poi, rosBy) {
+  var edges = [];
+  poi.forEach(function (r, i) {
+    var label = String(i + 1);
+    edges.push({ label: label, color: r.color, to: r.shooter, from: isNA(r.assist1) ? r.shooter : r.assist1, dashes: false, width: 4 });
+  });
+  poi.forEach(function (r, i) {
+    if (!isNA(r.assist2)) edges.push({ label: String(i + 1), color: r.color, to: r.assist1, from: r.assist2, dashes: true, width: 4 });
+  });
+  edges = edges.map(function (e, i) { e.k = i; return e; }).sort(function (a, b) { return a.label < b.label ? -1 : a.label > b.label ? 1 : a.k - b.k; });
+  var names = [];
+  edges.forEach(function (e) { if (names.indexOf(e.from) < 0) names.push(e.from); });
+  edges.forEach(function (e) { if (names.indexOf(e.to) < 0) names.push(e.to); });
+  var nodes = names.map(function (n) { var r = rosBy[n] || {}; return { id: n, label: n, color: { background: r.color || undefined, border: 'black' }, borderWidth: 8 }; });
+  return { nodes: nodes, edges: edges };
+}
+function assistNetwork(el, poi, rosBy) {
+  var d = networkData(poi, rosBy), nodes = d.nodes, edges = d.edges;
+  el.innerHTML = "<div class='stat-panel'><div id='assist-net' class='visNetwork' style='width:100%;height:750px'></div></div>";
+  if (!edges.length) { el.innerHTML = note('No goals recorded for this season.'); return; }
+  BB.network = new vis.Network(el.querySelector('#assist-net'), { nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges) },
+    { width: '100%', height: '100%', nodes: { shape: 'dot' }, manipulation: { enabled: false },
+      edges: { width: 2, arrows: { to: { enabled: true } }, smooth: true, shadow: true } });
+  BB.network.once('afterDrawing', function () { this.fit(); });
+}
+
+// readable text on every team-coloured cell (footer.html of the R site)
+function colourCells(root) {
+  function lum(c) {
+    var m = c.match(/[\d.]+/g); if (!m) return 1;
+    var a = m.slice(0, 3).map(function (v) { v = v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+  }
+  root.querySelectorAll('td[style*="background"],th[style*="background"]').forEach(function (el) {
+    var bg = getComputedStyle(el).backgroundColor;
+    if (bg && bg !== 'rgba(0, 0, 0, 0)') el.style.color = lum(bg) > 0.4 ? '#14213D' : '#FFFFFF';
+  });
+}
+
+// For checking against the R-built site: every table of the current season as data.
+BB.exportTables = function () {
+  var app = document.getElementById('app');
+  var strip = function (s) { return s.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, '\u00a0').replace(/[ \t\n\r]+/g, ' ').trim(); };
+  var kables = Array.prototype.map.call(app.querySelectorAll('table.kable'), function (t) {
+    return Array.prototype.map.call(t.querySelectorAll('tr'), function (tr) {
+      return Array.prototype.map.call(tr.children, function (c) { return strip(c.innerHTML); });
+    });
+  });
+  var cards = Array.prototype.map.call(app.querySelectorAll('table.match-recap'), function (t) {
+    return Array.prototype.map.call(t.querySelectorAll('tr'), function (tr) {
+      return Array.prototype.map.call(tr.children, function (td) {
+        var st = td.getAttribute('style'), b = /border-width: ([^;]+);/.exec(st)[1].replace(/pt|px/g, '').split(' ');
+        if (b.length === 1) b = [b[0], b[0], b[0], b[0]]; else if (b.length === 2) b = [b[0], b[1], b[0], b[1]]; else if (b.length === 3) b = [b[0], b[1], b[2], b[1]];
+        var bw = b.join(' ');
+        var fl = [['B', /font-weight: bold/], ['I', /font-style: italic/], ['C', /text-align: center/], ['bg', /background-color/]]
+          .filter(function (f) { return f[1].test(st); }).map(function (f) { return f[0]; }).join('');
+        var bgc = /background-color: ([^;]+);/.exec(st);
+        return '[' + td.colSpan + 'x' + td.rowSpan + ' ' + bw + ' ' + fl + ']' + td.textContent.trim() + (bgc ? '{' + getComputedStyle(td).backgroundColor + '}' : '');
+      }).join(' | ');
+    });
+  });
+  return { datatables: TABLES.map(function (t) { return t.data; }), kables: kables, cards: cards };
+};
+BB.exportNetwork = function () {
+  return networkData(q('SELECT * FROM v_point WHERE season_id == ? ORDER BY rowid', [BB.current]), BB.rosBy);
+};
+
+document.addEventListener('DOMContentLoaded', start);

@@ -1,0 +1,867 @@
+<!-- Glossary page. Converted from glossary.Rmd (formulas are MathML); edit this file from now on. -->
+<div id="glossary" class="section level1">
+<p>What the abbreviations and rules on these pages mean, with the
+calculation behind each one. Hover over a column heading on any page for
+a short definition.</p>
+<div id="notation" class="section level2">
+<h2>Notation</h2>
+<p>Calculations are over the records being shown: one season, or every
+season with game-by-game records for the all-time pages.</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+is a player,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
+a match and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
+a goal.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mi>g</mi></msub><annotation encoding="application/x-tex">s_g</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><msub><mn>1</mn><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">a1_g</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><msub><mn>2</mn><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">a2_g</annotation></semantics></math>
+are the shooter, first assist and second assist of goal
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>⌀</mi><annotation encoding="application/x-tex">\varnothing</annotation></semantics></math>
+means no one is listed.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">[</mo><mspace width="0.167em"></mspace><mi>c</mi><mspace width="0.167em"></mspace><mo stretchy="true" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[\,c\,]</annotation></semantics></math>
+is 1 when the condition
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math>
+is true and 0 when it is false, so
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>g</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>s</mi><mi>g</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\sum_g [s_g = p]</annotation></semantics></math>
+counts the goals scored by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mrow><mi mathvariant="normal">E</mi><mi mathvariant="normal">V</mi></mrow><mi>g</mi></msub><annotation encoding="application/x-tex">\mathrm{EV}_g</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">P</mi></mrow><mi>g</mi></msub><annotation encoding="application/x-tex">\mathrm{PP}_g</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">H</mi></mrow><mi>g</mi></msub><annotation encoding="application/x-tex">\mathrm{SH}_g</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mrow><mi mathvariant="normal">E</mi><mi mathvariant="normal">N</mi></mrow><mi>g</mi></msub><annotation encoding="application/x-tex">\mathrm{EN}_g</annotation></semantics></math>
+are 1 when goal
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
+was scored at even strength, on a power play, short-handed or on an
+empty net, and 0 otherwise.</li>
+<li>For a team in match
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><msub><mi>F</mi><mi>m</mi></msub></mrow><annotation encoding="application/x-tex">GF_m</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><msub><mi>A</mi><mi>m</mi></msub></mrow><annotation encoding="application/x-tex">GA_m</annotation></semantics></math>
+are the goals it scored and allowed, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>n</mi><mi>g</mi></msub><annotation encoding="application/x-tex">n_g</annotation></semantics></math>
+is the order of goal
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
+within its match (1 for the first goal).</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>S</mi><mi>g</mi></msub><annotation encoding="application/x-tex">S_g</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>O</mi><mi>g</mi></msub><annotation encoding="application/x-tex">O_g</annotation></semantics></math>
+are the scoring team’s and the other team’s goals after goal
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>m</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">C_m = 1</annotation></semantics></math>
+when match
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
+is the championship game of its season (the match flagged as such in the
+database) and 0 otherwise;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>g</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">m(g)</annotation></semantics></math>
+is the match of goal
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mi>g</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">W_g = 1</annotation></semantics></math>
+when goal
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
+is the winning team’s
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>F</mi><mo>ℓ</mo></msub><mo>+</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(F_\ell + 1)</annotation></semantics></math>-th
+goal of a match that was not tied, where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mo>ℓ</mo></msub><annotation encoding="application/x-tex">F_\ell</annotation></semantics></math>
+is the losing team’s final number of goals. Otherwise
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mi>g</mi></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">W_g = 0</annotation></semantics></math>,
+so tied matches have no game-winning goal.</li>
+</ul>
+</div>
+<div id="scoring" class="section level2">
+<h2>Scoring</h2>
+<table class="table table-condensed">
+<colgroup>
+<col width="33%" />
+<col width="33%" />
+<col width="33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Stat</th>
+<th align="left">Meaning</th>
+<th align="left">Calculation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">G</td>
+<td align="left">Goals</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>g</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>s</mi><mi>g</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\sum_g [s_g = p]</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">A1, A2</td>
+<td align="left">First and second assists</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>A</mi><mn>1</mn></msub><mo>=</mo><msub><mo>∑</mo><mi>g</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><mi>a</mi><msub><mn>1</mn><mi>g</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">A_1 = \sum_g [a1_g = p]</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>A</mi><mn>2</mn></msub><mo>=</mo><msub><mo>∑</mo><mi>g</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><mi>a</mi><msub><mn>2</mn><mi>g</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">A_2 = \sum_g [a2_g = p]</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td align="left">A</td>
+<td align="left">Assists, first and second combined</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>=</mo><msub><mi>A</mi><mn>1</mn></msub><mo>+</mo><msub><mi>A</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">A = A_1 + A_2</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">P</td>
+<td align="left">Points</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mi>G</mi><mo>+</mo><mi>A</mi></mrow><annotation encoding="application/x-tex">P = G + A</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td align="left">P1</td>
+<td align="left">Primary points: goals plus first assists</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mn>1</mn></msub><mo>=</mo><mi>G</mi><mo>+</mo><msub><mi>A</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">P_1 = G + A_1</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">PPG</td>
+<td align="left">Power-play goals</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>g</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>s</mi><mi>g</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.167em"></mspace><msub><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">P</mi></mrow><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">\sum_g [s_g = p]\,\mathrm{PP}_g</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td align="left">PPA, PPP</td>
+<td align="left">Power-play assists and points</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">P</mi><mi mathvariant="normal">A</mi></mrow><mo>=</mo><msub><mo>∑</mo><mi>g</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>a</mi><msub><mn>1</mn><mi>g</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>+</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>a</mi><msub><mn>2</mn><mi>g</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><msub><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">P</mi></mrow><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">\mathrm{PPA} = \sum_g \left([a1_g = p] + [a2_g = p]\right)\mathrm{PP}_g</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">P</mi><mi mathvariant="normal">P</mi></mrow><mo>=</mo><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">P</mi><mi mathvariant="normal">G</mi></mrow><mo>+</mo><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">P</mi><mi mathvariant="normal">A</mi></mrow></mrow><annotation encoding="application/x-tex">\ \mathrm{PPP} = \mathrm{PPG} + \mathrm{PPA}</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">SHG</td>
+<td align="left">Short-handed goals</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>g</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>s</mi><mi>g</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.167em"></mspace><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">H</mi></mrow><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">\sum_g [s_g = p]\,\mathrm{SH}_g</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td align="left">SHA, SHP</td>
+<td align="left">Short-handed assists and points</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">A</mi></mrow><mo>=</mo><msub><mo>∑</mo><mi>g</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>a</mi><msub><mn>1</mn><mi>g</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>+</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>a</mi><msub><mn>2</mn><mi>g</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">H</mi></mrow><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">\mathrm{SHA} = \sum_g \left([a1_g = p] + [a2_g = p]\right)\mathrm{SH}_g</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">P</mi></mrow><mo>=</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">G</mi></mrow><mo>+</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">A</mi></mrow></mrow><annotation encoding="application/x-tex">\ \mathrm{SHP} = \mathrm{SHG} + \mathrm{SHA}</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">EVG, ENG</td>
+<td align="left">Even-strength and empty-net goals</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>g</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>s</mi><mi>g</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.167em"></mspace><msub><mrow><mi mathvariant="normal">E</mi><mi mathvariant="normal">V</mi></mrow><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">\sum_g [s_g = p]\,\mathrm{EV}_g</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mspace width="0.222em"></mspace><msub><mo>∑</mo><mi>g</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>s</mi><mi>g</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.167em"></mspace><msub><mrow><mi mathvariant="normal">E</mi><mi mathvariant="normal">N</mi></mrow><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">\ \sum_g [s_g = p]\,\mathrm{EN}_g</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td align="left">GWG</td>
+<td align="left">Game-winning goals</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>g</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>s</mi><mi>g</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.167em"></mspace><msub><mi>W</mi><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">\sum_g [s_g = p]\,W_g</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">GWA, GWP</td>
+<td align="left">Game-winning assists and points</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">G</mi><mi mathvariant="normal">W</mi><mi mathvariant="normal">A</mi></mrow><mo>=</mo><msub><mo>∑</mo><mi>g</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>a</mi><msub><mn>1</mn><mi>g</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>+</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>a</mi><msub><mn>2</mn><mi>g</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>W</mi><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">\mathrm{GWA} = \sum_g \left([a1_g = p] + [a2_g = p]\right)W_g</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">G</mi><mi mathvariant="normal">W</mi><mi mathvariant="normal">P</mi></mrow><mo>=</mo><mrow><mi mathvariant="normal">G</mi><mi mathvariant="normal">W</mi><mi mathvariant="normal">G</mi></mrow><mo>+</mo><mrow><mi mathvariant="normal">G</mi><mi mathvariant="normal">W</mi><mi mathvariant="normal">A</mi></mrow></mrow><annotation encoding="application/x-tex">\ \mathrm{GWP} = \mathrm{GWG} + \mathrm{GWA}</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td align="left">CWG</td>
+<td align="left">Championship-winning goals: the game-winning goal of a
+championship game</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>g</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>s</mi><mi>g</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.167em"></mspace><msub><mi>W</mi><mi>g</mi></msub><mspace width="0.167em"></mspace><msub><mi>C</mi><mrow><mi>m</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>g</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">\sum_g [s_g = p]\,W_g\,C_{m(g)}</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">CWA1, CWA2</td>
+<td align="left">First and second assists on a championship-winning
+goal</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">W</mi><mi mathvariant="normal">A</mi></mrow><mn>1</mn></msub><mo>=</mo><msub><mo>∑</mo><mi>g</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><mi>a</mi><msub><mn>1</mn><mi>g</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.167em"></mspace><msub><mi>W</mi><mi>g</mi></msub><mspace width="0.167em"></mspace><msub><mi>C</mi><mrow><mi>m</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>g</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">\mathrm{CWA}_1 = \sum_g [a1_g = p]\,W_g\,C_{m(g)}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mspace width="0.222em"></mspace><msub><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">W</mi><mi mathvariant="normal">A</mi></mrow><mn>2</mn></msub><mo>=</mo><msub><mo>∑</mo><mi>g</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><mi>a</mi><msub><mn>2</mn><mi>g</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.167em"></mspace><msub><mi>W</mi><mi>g</mi></msub><mspace width="0.167em"></mspace><msub><mi>C</mi><mrow><mi>m</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>g</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">\ \mathrm{CWA}_2 = \sum_g [a2_g = p]\,W_g\,C_{m(g)}</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td align="left">CWA, CWP</td>
+<td align="left">Championship-winning assists and points</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">W</mi><mi mathvariant="normal">A</mi></mrow><mo>=</mo><msub><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">W</mi><mi mathvariant="normal">A</mi></mrow><mn>1</mn></msub><mo>+</mo><msub><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">W</mi><mi mathvariant="normal">A</mi></mrow><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\mathrm{CWA} = \mathrm{CWA}_1 + \mathrm{CWA}_2</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">W</mi><mi mathvariant="normal">P</mi></mrow><mo>=</mo><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">W</mi><mi mathvariant="normal">G</mi></mrow><mo>+</mo><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">W</mi><mi mathvariant="normal">A</mi></mrow></mrow><annotation encoding="application/x-tex">\ \mathrm{CWP} = \mathrm{CWG} + \mathrm{CWA}</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">PEN, PIM</td>
+<td align="left">Penalties and penalty minutes</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">N</mi></mrow><mo>=</mo><msub><mo>∑</mo><mi>k</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>o</mi><mi>k</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\mathrm{PEN} = \sum_k [o_k = p]</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">M</mi></mrow><mo>=</mo><msub><mo>∑</mo><mi>k</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>o</mi><mi>k</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.167em"></mspace><msub><mi>d</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\ \mathrm{PIM} = \sum_k [o_k = p]\,d_k</annotation></semantics></math>,
+where penalty
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+was taken by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>o</mi><mi>k</mi></msub><annotation encoding="application/x-tex">o_k</annotation></semantics></math>
+and lasts
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>d</mi><mi>k</mi></msub><annotation encoding="application/x-tex">d_k</annotation></semantics></math>
+minutes</td>
+</tr>
+</tbody>
+</table>
+<p>The career pages add the older season totals (the legacy statistics)
+to G, A, P, PPG, PPA, SHG, SHA, PIM and GWG. Those totals do not split
+first and second assists, so
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math>
+can be larger than
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>A</mi><mn>1</mn></msub><mo>+</mo><msub><mi>A</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">A_1 + A_2</annotation></semantics></math>.
+They have no game-winning assists, so in the all-time GAME-WINNING table
+only GWG (and so GWP) includes the older totals; GWA, GWA1 and GWA2
+count game-by-game records only. The older totals have no
+championship-winning goals or assists, so the CHAMPIONSHIP-WINNING
+tables count game-by-game records only.</p>
+</div>
+<div id="seasons-and-championships" class="section level2">
+<h2>Seasons and championships</h2>
+<p>Here
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>p</mi></msub><annotation encoding="application/x-tex">R_p</annotation></semantics></math>
+is the set of seasons in which player
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+has a roster spot,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>O</mi><mi>p</mi><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">a</mi></mrow></msubsup><annotation encoding="application/x-tex">O_p^{\mathrm{sea}}</annotation></semantics></math>
+the set of seasons with a game in which
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+appears in a record, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mrow><mi>p</mi><mo>,</mo><mi>k</mi></mrow></msub><annotation encoding="application/x-tex">t_{p,k}</annotation></semantics></math>
+the team assigned to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+in season
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>.</p>
+<table class="table table-condensed">
+<colgroup>
+<col width="33%" />
+<col width="33%" />
+<col width="33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Stat</th>
+<th align="left">Meaning</th>
+<th align="left">Calculation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">SZN</td>
+<td align="left">Seasons played: seasons (sessions) with a roster spot
+or a recorded appearance</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><msub><mi>R</mi><mi>p</mi></msub><mo>∪</mo><msubsup><mi>O</mi><mi>p</mi><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">a</mi></mrow></msubsup><mo stretchy="false" form="postfix">|</mo></mrow><annotation encoding="application/x-tex">\lvert R_p \cup O_p^{\mathrm{sea}} \rvert</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">CH</td>
+<td align="left">Championships won: seasons in which the player’s
+assigned team was the league’s official champion</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>k</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><mspace width="0.167em"></mspace><msub><mi>t</mi><mrow><mi>p</mi><mo>,</mo><mi>k</mi></mrow></msub><mspace width="0.222em"></mspace><mtext mathvariant="normal">is the official champion of season</mtext><mspace width="0.222em"></mspace><mi>k</mi><mspace width="0.167em"></mspace><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\sum_{k} [\,t_{p,k}\ \text{is the official champion of season}\ k\,]</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td align="left">P/SZN, G/SZN, A/SZN, PIM/SZN</td>
+<td align="left">Points, goals, assists and penalty minutes per season
+played; only players with at least 3 seasons</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>p</mi></msub><mi>/</mi><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">Z</mi><mi mathvariant="normal">N</mi></mrow></mrow><annotation encoding="application/x-tex">P_p / \mathrm{SZN}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mi>p</mi></msub><mi>/</mi><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">Z</mi><mi mathvariant="normal">N</mi></mrow></mrow><annotation encoding="application/x-tex">G_p / \mathrm{SZN}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>A</mi><mi>p</mi></msub><mi>/</mi><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">Z</mi><mi mathvariant="normal">N</mi></mrow></mrow><annotation encoding="application/x-tex">A_p / \mathrm{SZN}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">M</mi></mrow><mi>p</mi></msub><mi>/</mi><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">Z</mi><mi mathvariant="normal">N</mi></mrow></mrow><annotation encoding="application/x-tex">\mathrm{PIM}_p / \mathrm{SZN}</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>p</mi></msub><mo>=</mo><msub><mo>∑</mo><mi>k</mi></msub><msub><mi>P</mi><mrow><mi>p</mi><mo>,</mo><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">P_p = \sum_{k} P_{p,k}</annotation></semantics></math>
+and so on</td>
+</tr>
+<tr class="even">
+<td align="left">HISTORY</td>
+<td align="left">One row per player and season, using the same
+definitions as the all-time tables</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mrow><mi>p</mi><mo>,</mo><mi>k</mi></mrow></msub><mo>,</mo><mspace width="0.222em"></mspace><msub><mi>A</mi><mrow><mi>p</mi><mo>,</mo><mi>k</mi></mrow></msub><mo>,</mo><mspace width="0.222em"></mspace><msub><mi>P</mi><mrow><mi>p</mi><mo>,</mo><mi>k</mi></mrow></msub><mo>=</mo><msub><mi>G</mi><mrow><mi>p</mi><mo>,</mo><mi>k</mi></mrow></msub><mo>+</mo><msub><mi>A</mi><mrow><mi>p</mi><mo>,</mo><mi>k</mi></mrow></msub><mo>,</mo><mspace width="0.222em"></mspace><msub><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">M</mi></mrow><mrow><mi>p</mi><mo>,</mo><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">G_{p,k},\ A_{p,k},\ P_{p,k} = G_{p,k} + A_{p,k},\ \mathrm{PIM}_{p,k}</annotation></semantics></math>
+for each season
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>∈</mo><msub><mi>R</mi><mi>p</mi></msub><mo>∪</mo><msubsup><mi>O</mi><mi>p</mi><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">a</mi></mrow></msubsup></mrow><annotation encoding="application/x-tex">k \in R_p \cup O_p^{\mathrm{sea}}</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table>
+<p>Each session counts as its own season, so two sessions in one year
+count as two. Substitutes for a finalist do not receive the
+championship. The champions are those of the league’s official list, so
+CH also counts the older seasons and the seasons decided by the
+regular-season record. A season the list gives no champion (no
+championship was played), and the season in progress, has no champion,
+no runner-up and no championship game; its matches are neither marked
+nor unmarked as a championship (the field is empty).</p>
+</div>
+<div id="runner-moments" class="section level2">
+<h2>Big moments</h2>
+<table class="table table-condensed">
+<colgroup>
+<col width="33%" />
+<col width="33%" />
+<col width="33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Stat</th>
+<th align="left">Meaning</th>
+<th align="left">Calculation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">OPEN</td>
+<td align="left">Opening goals: the first goal of a game</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>g</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>s</mi><mi>g</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>n</mi><mi>g</mi></msub><mo>=</mo><mn>1</mn><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\sum_g [s_g = p]\,[n_g = 1]</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">TYG</td>
+<td align="left">Game-tying goals</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>g</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>s</mi><mi>g</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>S</mi><mi>g</mi></msub><mo>=</mo><msub><mi>O</mi><mi>g</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\sum_g [s_g = p]\,[S_g = O_g]</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td align="left">GAG</td>
+<td align="left">Go-ahead goals: goals that broke a tie</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>g</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>s</mi><mi>g</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>S</mi><mi>g</mi></msub><mo>−</mo><msub><mi>O</mi><mi>g</mi></msub><mo>=</mo><mn>1</mn><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\sum_g [s_g = p]\,[S_g - O_g = 1]</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">UNA</td>
+<td align="left">Unassisted goals: no assists listed</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>g</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>s</mi><mi>g</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mi>a</mi><msub><mn>1</mn><mi>g</mi></msub><mo>=</mo><mi>⌀</mi><mo>∧</mo><mi>a</mi><msub><mn>2</mn><mi>g</mi></msub><mo>=</mo><mi>⌀</mi><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\sum_g [s_g = p]\,[a1_g = \varnothing \wedge a2_g = \varnothing]</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td align="left">UNA%</td>
+<td align="left">Share of the player’s goals that were unassisted</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mo>⋅</mo><mrow><mi mathvariant="normal">U</mi><mi mathvariant="normal">N</mi><mi mathvariant="normal">A</mi></mrow><mi>/</mi><mi>G</mi></mrow><annotation encoding="application/x-tex">100 \cdot \mathrm{UNA} / G</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">PTG</td>
+<td align="left">Games with at least one point</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>m</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>P</mi><mrow><mi>p</mi><mo>,</mo><mi>m</mi></mrow></msub><mo>≥</mo><mn>1</mn><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\sum_m [P_{p,m} \ge 1]</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>p</mi><mo>,</mo><mi>m</mi></mrow></msub><annotation encoding="application/x-tex">P_{p,m}</annotation></semantics></math>
+is the player’s points in match
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td align="left">G2</td>
+<td align="left">Games with two or more goals</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>m</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>G</mi><mrow><mi>p</mi><mo>,</mo><mi>m</mi></mrow></msub><mo>≥</mo><mn>2</mn><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\sum_m [G_{p,m} \ge 2]</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">HAT</td>
+<td align="left">Hat tricks: games with three or more goals</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>m</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>G</mi><mrow><mi>p</mi><mo>,</mo><mi>m</mi></mrow></msub><mo>≥</mo><mn>3</mn><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\sum_m [G_{p,m} \ge 3]</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td align="left">P2</td>
+<td align="left">Games with two or more points</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>m</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>P</mi><mrow><mi>p</mi><mo>,</mo><mi>m</mi></mrow></msub><mo>≥</mo><mn>2</mn><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\sum_m [P_{p,m} \ge 2]</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="per-game" class="section level2">
+<h2>Per game</h2>
+<table class="table table-condensed">
+<colgroup>
+<col width="33%" />
+<col width="33%" />
+<col width="33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Stat</th>
+<th align="left">Meaning</th>
+<th align="left">Calculation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">GP</td>
+<td align="left">Games played (season pages: recorded games only;
+all-time page: also the older seasons)</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><msub><mi>T</mi><mi>p</mi></msub><mo>∪</mo><msub><mi>O</mi><mi>p</mi></msub><mo stretchy="false" form="postfix">|</mo></mrow><annotation encoding="application/x-tex">\lvert T_p \cup O_p \rvert</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>p</mi></msub><annotation encoding="application/x-tex">T_p</annotation></semantics></math>
+is the set of games played by the player’s assigned team and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>O</mi><mi>p</mi></msub><annotation encoding="application/x-tex">O_p</annotation></semantics></math>
+the set of games in which the player appears in a goal, assist, shot or
+penalty record. On the all-time page add
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mrow><mi>k</mi><mo>∈</mo><msub><mi>L</mi><mi>p</mi></msub></mrow></msub><msub><mi>n</mi><msub><mi>t</mi><mrow><mi>p</mi><mo>,</mo><mi>k</mi></mrow></msub></msub></mrow><annotation encoding="application/x-tex">\sum_{k \in L_p} n_{t_{p,k}}</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>L</mi><mi>p</mi></msub><annotation encoding="application/x-tex">L_p</annotation></semantics></math>
+is the set of older (season-totals-only) seasons in which
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+has a roster spot and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>t</mi></msub><mo>=</mo><msub><mi>W</mi><mi>t</mi></msub><mo>+</mo><msub><mi>L</mi><mi>t</mi></msub><mo>+</mo><msub><mi>T</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">n_t = W_t + L_t + T_t</annotation></semantics></math>
+is the number of games in the final record of team
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>
+(8 when the team’s record is not in the database)</td>
+</tr>
+<tr class="even">
+<td align="left">G/GP, A/GP, P/GP</td>
+<td align="left">Goals, assists and points per game</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mi>/</mi><mi>G</mi><mi>P</mi></mrow><annotation encoding="application/x-tex">G / GP</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mspace width="0.222em"></mspace><mi>A</mi><mi>/</mi><mi>G</mi><mi>P</mi></mrow><annotation encoding="application/x-tex">\ A / GP</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mspace width="0.222em"></mspace><mi>P</mi><mi>/</mi><mi>G</mi><mi>P</mi></mrow><annotation encoding="application/x-tex">\ P / GP</annotation></semantics></math>;
+on the all-time page
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>G</mi><annotation encoding="application/x-tex">G</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math>
+include the older season totals</td>
+</tr>
+<tr class="odd">
+<td align="left">P1/GP</td>
+<td align="left">Primary points per game</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mn>1</mn></msub><mi>/</mi><mi>G</mi><msub><mi>P</mi><mi>r</mi></msub></mrow><annotation encoding="application/x-tex">P_1 / GP_r</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><msub><mi>P</mi><mi>r</mi></msub></mrow><annotation encoding="application/x-tex">GP_r</annotation></semantics></math>
+counts only games with game-by-game records</td>
+</tr>
+<tr class="even">
+<td align="left">PIM/GP</td>
+<td align="left">Penalty minutes per game</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">M</mi></mrow><mi>/</mi><mi>G</mi><mi>P</mi></mrow><annotation encoding="application/x-tex">\mathrm{PIM} / GP</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td align="left">PT%</td>
+<td align="left">Share of games played with at least one point</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mo>⋅</mo><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">T</mi><mi mathvariant="normal">G</mi></mrow><mi>/</mi><mi>G</mi><msub><mi>P</mi><mi>r</mi></msub></mrow><annotation encoding="application/x-tex">100 \cdot \mathrm{PTG} / GP_r</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="teams-and-games" class="section level2">
+<h2>Teams and games</h2>
+<p>For a team, sums run over its matches
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>π</mi><mi>m</mi></msub><annotation encoding="application/x-tex">\pi_m</annotation></semantics></math>
+is the period of the game-winning goal of match
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>m</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">f_m = 1</annotation></semantics></math>
+when the team scored the first goal.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>M</mi><mi>s</mi></msub><annotation encoding="application/x-tex">M_s</annotation></semantics></math>
+is the set of matches with shots recorded for both teams, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>M</mi><mi>p</mi></msub><annotation encoding="application/x-tex">M_p</annotation></semantics></math>
+the set of matches with at least one recorded penalty.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>F</mi></mrow><annotation encoding="application/x-tex">SF</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">SA</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><msub><mi>F</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">GF_s</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><msub><mi>A</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">GA_s</annotation></semantics></math>
+are the team’s shots for and against and goals for and against over
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>M</mi><mi>s</mi></msub><annotation encoding="application/x-tex">M_s</annotation></semantics></math>.</p>
+<table class="table table-condensed">
+<colgroup>
+<col width="33%" />
+<col width="33%" />
+<col width="33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Stat</th>
+<th align="left">Meaning</th>
+<th align="left">Calculation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">GP</td>
+<td align="left">Games played</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>m</mi></msub><mn>1</mn></mrow><annotation encoding="application/x-tex">\sum_m 1</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">W, T, L</td>
+<td align="left">Wins, ties and losses. Any game can end in any of
+these.</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">W</mi><mo>=</mo><msub><mo>∑</mo><mi>m</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><mi>G</mi><msub><mi>F</mi><mi>m</mi></msub><mo>&gt;</mo><mi>G</mi><msub><mi>A</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\mathrm{W} = \sum_m [GF_m &gt; GA_m]</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mspace width="0.222em"></mspace><mi mathvariant="normal">T</mi><mo>=</mo><msub><mo>∑</mo><mi>m</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><mi>G</mi><msub><mi>F</mi><mi>m</mi></msub><mo>=</mo><mi>G</mi><msub><mi>A</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\ \mathrm{T} = \sum_m [GF_m = GA_m]</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mspace width="0.222em"></mspace><mi mathvariant="normal">L</mi><mo>=</mo><msub><mo>∑</mo><mi>m</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><mi>G</mi><msub><mi>F</mi><mi>m</mi></msub><mo>&lt;</mo><mi>G</mi><msub><mi>A</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\ \mathrm{L} = \sum_m [GF_m &lt; GA_m]</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td align="left">OTL</td>
+<td align="left">Overtime losses: losses in games whose game-winning
+goal came after the second period. Each one is also counted in L.</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>m</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><mi>G</mi><msub><mi>F</mi><mi>m</mi></msub><mo>&lt;</mo><mi>G</mi><msub><mi>A</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>π</mi><mi>m</mi></msub><mo>≥</mo><mn>3</mn><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\sum_m [GF_m &lt; GA_m]\,[\pi_m \ge 3]</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">GF, GA, DIFF</td>
+<td align="left">Goals for, goals against and the difference</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mi>F</mi><mo>=</mo><msub><mo>∑</mo><mi>m</mi></msub><mi>G</mi><msub><mi>F</mi><mi>m</mi></msub></mrow><annotation encoding="application/x-tex">GF = \sum_m GF_m</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mspace width="0.222em"></mspace><mi>G</mi><mi>A</mi><mo>=</mo><msub><mo>∑</mo><mi>m</mi></msub><mi>G</mi><msub><mi>A</mi><mi>m</mi></msub></mrow><annotation encoding="application/x-tex">\ GA = \sum_m GA_m</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">D</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">F</mi><mi mathvariant="normal">F</mi></mrow><mo>=</mo><mi>G</mi><mi>F</mi><mo>−</mo><mi>G</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">\ \mathrm{DIFF} = GF - GA</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td align="left">1G</td>
+<td align="left">Record in games decided by one goal (wins-losses)</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mo>∑</mo><mi>m</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><mi>G</mi><msub><mi>F</mi><mi>m</mi></msub><mo>−</mo><mi>G</mi><msub><mi>A</mi><mi>m</mi></msub><mo>=</mo><mn>1</mn><mo stretchy="true" form="postfix">]</mo></mrow><mo>,</mo><mspace width="0.222em"></mspace><msub><mo>∑</mo><mi>m</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><mi>G</mi><msub><mi>A</mi><mi>m</mi></msub><mo>−</mo><mi>G</mi><msub><mi>F</mi><mi>m</mi></msub><mo>=</mo><mn>1</mn><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\left(\sum_m [GF_m - GA_m = 1],\ \sum_m [GA_m - GF_m = 1]\right)</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">SFR</td>
+<td align="left">Record when scoring first (wins-losses-ties)</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mo>∑</mo><mi>m</mi></msub><msub><mi>f</mi><mi>m</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><mi>G</mi><msub><mi>F</mi><mi>m</mi></msub><mo>&gt;</mo><mi>G</mi><msub><mi>A</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo>,</mo><mspace width="0.222em"></mspace><msub><mo>∑</mo><mi>m</mi></msub><msub><mi>f</mi><mi>m</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><mi>G</mi><msub><mi>F</mi><mi>m</mi></msub><mo>&lt;</mo><mi>G</mi><msub><mi>A</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo>,</mo><mspace width="0.222em"></mspace><msub><mo>∑</mo><mi>m</mi></msub><msub><mi>f</mi><mi>m</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><mi>G</mi><msub><mi>F</mi><mi>m</mi></msub><mo>=</mo><mi>G</mi><msub><mi>A</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\left(\sum_m f_m [GF_m &gt; GA_m],\ \sum_m f_m [GF_m &lt; GA_m],\ \sum_m f_m [GF_m = GA_m]\right)</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td align="left">CB</td>
+<td align="left">Comeback wins: wins after trailing at some point</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>m</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><mi>G</mi><msub><mi>F</mi><mi>m</mi></msub><mo>&gt;</mo><mi>G</mi><msub><mi>A</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mo>min</mo><mi>g</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>S</mi><mi>g</mi></msub><mo>−</mo><msub><mi>O</mi><mi>g</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>&lt;</mo><mn>0</mn><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\sum_m [GF_m &gt; GA_m]\,[\min_g (S_g - O_g) &lt; 0]</annotation></semantics></math>,
+over the goals
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
+of match
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">SF, SA</td>
+<td align="left">Shots for and against</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mrow><mi>m</mi><mo>∈</mo><msub><mi>M</mi><mi>s</mi></msub></mrow></msub><mi>S</mi><msub><mi>F</mi><mi>m</mi></msub></mrow><annotation encoding="application/x-tex">\sum_{m \in M_s} SF_m</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mspace width="0.222em"></mspace><msub><mo>∑</mo><mrow><mi>m</mi><mo>∈</mo><msub><mi>M</mi><mi>s</mi></msub></mrow></msub><mi>S</mi><msub><mi>A</mi><mi>m</mi></msub></mrow><annotation encoding="application/x-tex">\ \sum_{m \in M_s} SA_m</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td align="left">SF%</td>
+<td align="left">Share of all shots taken by the team</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mo>⋅</mo><mi>S</mi><mi>F</mi><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>S</mi><mi>F</mi><mo>+</mo><mi>S</mi><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">100 \cdot SF / (SF + SA)</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">SH%</td>
+<td align="left">Shooting percentage</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mo>⋅</mo><mi>G</mi><msub><mi>F</mi><mi>s</mi></msub><mi>/</mi><mi>S</mi><mi>F</mi></mrow><annotation encoding="application/x-tex">100 \cdot GF_s / SF</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td align="left">SV%</td>
+<td align="left">Save percentage</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mo>⋅</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>G</mi><msub><mi>A</mi><mi>s</mi></msub><mi>/</mi><mi>S</mi><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">100 \cdot (1 - GA_s / SA)</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">PDO</td>
+<td align="left">Shooting percentage plus save percentage; 100 is
+average</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">H</mi><mi mathvariant="normal">%</mi></mrow><mo>+</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">V</mi><mi mathvariant="normal">%</mi></mrow></mrow><annotation encoding="application/x-tex">\mathrm{SH\%} + \mathrm{SV\%}</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td align="left">PPG</td>
+<td align="left">Power-play goals</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mrow><mi>m</mi><mo>∈</mo><msub><mi>M</mi><mi>p</mi></msub></mrow></msub><msub><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">P</mi><mi mathvariant="normal">G</mi></mrow><mi>m</mi></msub></mrow><annotation encoding="application/x-tex">\sum_{m \in M_p} \mathrm{PPG}_m</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">PPO</td>
+<td align="left">Power-play opportunities: penalties taken by the other
+team</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mrow><mi>m</mi><mo>∈</mo><msub><mi>M</mi><mi>p</mi></msub></mrow></msub><msubsup><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">N</mi></mrow><mi>m</mi><mrow><mi mathvariant="normal">o</mi><mi mathvariant="normal">p</mi><mi mathvariant="normal">p</mi></mrow></msubsup></mrow><annotation encoding="application/x-tex">\sum_{m \in M_p} \mathrm{PEN}^{\mathrm{opp}}_m</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td align="left">PP%</td>
+<td align="left">Share of opportunities with a power-play goal</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mo>⋅</mo><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">P</mi><mi mathvariant="normal">G</mi></mrow><mi>/</mi><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">P</mi><mi mathvariant="normal">O</mi></mrow></mrow><annotation encoding="application/x-tex">100 \cdot \mathrm{PPG} / \mathrm{PPO}</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">PK%</td>
+<td align="left">Share of the team’s own penalties that did not lead to
+a power-play goal against</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mo>⋅</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">P</mi><mi mathvariant="normal">G</mi><mi mathvariant="normal">A</mi></mrow><mi>/</mi><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">N</mi></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">100 \cdot (1 - \mathrm{PPGA} / \mathrm{PEN})</annotation></semantics></math>,
+where PEN is the team’s penalties in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>M</mi><mi>p</mi></msub><annotation encoding="application/x-tex">M_p</annotation></semantics></math>
+and PPGA the power-play goals against</td>
+</tr>
+<tr class="odd">
+<td align="left">Champion, runner-up</td>
+<td align="left">The official champion and the loser of the championship
+game, listed first in the standings whatever their record</td>
+<td align="left">champion: the team flagged as champion in the league’s
+official list; runner-up: the loser of the game flagged as the
+championship</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="goalies" class="section level2">
+<h2>Goalies</h2>
+<p>For a goalie,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
+runs over the games they played,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><msub><mi>H</mi><mi>m</mi></msub></mrow><annotation encoding="application/x-tex">SH_m</annotation></semantics></math>
+is the shots against in game
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><msub><mi>A</mi><mi>m</mi></msub></mrow><annotation encoding="application/x-tex">GA_m</annotation></semantics></math>
+the goals against.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><msub><mi>P</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">GP_s</annotation></semantics></math>
+is the number of games with shots recorded.</p>
+<table class="table table-condensed">
+<colgroup>
+<col width="33%" />
+<col width="33%" />
+<col width="33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Stat</th>
+<th align="left">Meaning</th>
+<th align="left">Calculation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">GP</td>
+<td align="left">Games played</td>
+<td align="left">number of games with a shot, goal or penalty record
+that names the goalie</td>
+</tr>
+<tr class="even">
+<td align="left">SH</td>
+<td align="left">Shots against</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>m</mi></msub><mi>S</mi><msub><mi>H</mi><mi>m</mi></msub></mrow><annotation encoding="application/x-tex">\sum_m SH_m</annotation></semantics></math>,
+over games with shots recorded</td>
+</tr>
+<tr class="odd">
+<td align="left">GA</td>
+<td align="left">Goals against</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>m</mi></msub><mi>G</mi><msub><mi>A</mi><mi>m</mi></msub></mrow><annotation encoding="application/x-tex">\sum_m GA_m</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">SV</td>
+<td align="left">Saves</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>m</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>S</mi><msub><mi>H</mi><mi>m</mi></msub><mo>−</mo><mi>G</mi><msub><mi>A</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\sum_m (SH_m - GA_m)</annotation></semantics></math>,
+over games with shots recorded</td>
+</tr>
+<tr class="odd">
+<td align="left">SV%</td>
+<td align="left">Save percentage</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mo>⋅</mo><mi>S</mi><mi>V</mi><mi>/</mi><mi>S</mi><mi>H</mi></mrow><annotation encoding="application/x-tex">100 \cdot SV / SH</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">GAA</td>
+<td align="left">Goals against per game played</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mi>A</mi><mi>/</mi><mi>G</mi><mi>P</mi></mrow><annotation encoding="application/x-tex">GA / GP</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td align="left">SH/GP</td>
+<td align="left">Shots against per game with shots recorded</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>H</mi><mi>/</mi><mi>G</mi><msub><mi>P</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">SH / GP_s</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">SHO</td>
+<td align="left">Shutouts: games with no goals against</td>
+<td
+align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>m</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><mi>G</mi><msub><mi>A</mi><mi>m</mi></msub><mo>=</mo><mn>0</mn><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\sum_m [GA_m = 0]</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="roles" class="section level2">
+<h2>Roles</h2>
+<p>The ROLES tab of the Stats page counts how often each player was a
+runner, a goalie and a captain. Captains are not recorded for every
+team, so captain counts are a lower bound.</p>
+<table class="table table-condensed">
+<colgroup>
+<col width="33%" />
+<col width="33%" />
+<col width="33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Stat</th>
+<th align="left">Meaning</th>
+<th align="left">Calculation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">SZN (runner)</td>
+<td align="left">Seasons with a roster spot</td>
+<td align="left">number of seasons in which the player is on a team roster, including seasons that only have season totals</td>
+</tr>
+<tr class="even">
+<td align="left">GP (runner)</td>
+<td align="left">Games played</td>
+<td align="left">as in the other runner tables; includes any games in net, because attendance is not recorded</td>
+</tr>
+<tr class="odd">
+<td align="left">SZN (goalie)</td>
+<td align="left">Seasons in net</td>
+<td align="left">number of seasons with at least one game in net</td>
+</tr>
+<tr class="even">
+<td align="left">GP (goalie)</td>
+<td align="left">Games in net</td>
+<td align="left">as GP in the goalie table</td>
+</tr>
+<tr class="odd">
+<td align="left">SZN (captain)</td>
+<td align="left">Seasons as captain</td>
+<td align="left">number of teams the player captained or co-captained</td>
+</tr>
+<tr class="even">
+<td align="left">CH (captain)</td>
+<td align="left">Titles as captain</td>
+<td align="left">number of those teams that were the official champion</td>
+</tr>
+<tr class="odd">
+<td align="left">SZN (commissioner)</td>
+<td align="left">Seasons as commissioner</td>
+<td align="left">number of seasons in which the player's roster row marks them as league commissioner (all 0 until filled in)</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="signatures" class="section level2">
+<h2>Signatures</h2>
+<!-- The Signatures and Badges tables are written by build.py from cards.json. -->
+<p>The chip above the player's name on a card is their signature: the
+trait of the style chart where they stand out most, highlighted in
+orange on the chart. Each trait is placed against a typical player
+(<!--CARDS:runner-pool-->, <!--CARDS:goalie-pool-->) only to find the strongest one; the card shows no ranks.</p>
+<table class="table table-condensed">
+<colgroup>
+<col width="26%" />
+<col width="10%" />
+<col width="64%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Signature</th>
+<th align="left">Card</th>
+<th align="left">Strongest trait</th>
+</tr>
+</thead>
+<tbody>
+<!--CARDS:signatures-->
+</tbody>
+</table>
+</div>
+<div id="badges" class="section level2">
+<h2>Badges</h2>
+<p>The player cards on the <a href="#cards">Cards</a> page show the badges a player has earned, at most eight,
+in the order of this table. Where a player has earned several steps of one kind, such as 50 and 100
+games, the card shows only the biggest. Career counts include the older seasons that only have season totals;
+badges about a single game count only games with game-by-game records.</p>
+<table class="table table-condensed">
+<colgroup>
+<col width="26%" />
+<col width="10%" />
+<col width="64%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Badge</th>
+<th align="left">Card</th>
+<th align="left">How it is earned</th>
+</tr>
+</thead>
+<tbody>
+<!--CARDS:badges-->
+</tbody>
+</table>
+</div>
+<div id="assumptions" class="section level2">
+<h2>Assumptions</h2>
+<ul>
+<li><strong>Total rows.</strong> The last row of each table adds up the
+rows that match the search box. Counts are summed; rates and
+percentages are worked out from the summed counts, for example the
+total G/GP is all goals over all games played and SV% is all saves over
+all shots. Columns that cannot be added up, such as a team or a season,
+are left blank.</li>
+<li><strong>WIN%.</strong> In the TEAMS tab, WIN% is the share of
+possible points: wins plus half of ties, over games played.</li>
+<li><strong>Champions.</strong> Champions come from the list the
+league’s officials provided, not from the scores. The database marks the
+champion team of each season and, where it has the game, the
+championship game; the runner-up is the loser of that game. A few
+seasons were decided by the regular-season record (no championship game
+was played) and four seasons had no championship at all. For a few
+seasons some games have not been recovered yet, so they show a champion
+but no runner-up. The consolation game is the other game of the
+championship week, if there is one. A season counts as in progress until
+21 days after its last game, and has no champion until then.</li>
+<li><strong>Older seasons.</strong> Seasons from before game-by-game
+records have only season totals. The number of games a team played comes
+from its final record (wins, losses and ties), which the database has
+for the champion of each such season, taken from the league’s official
+list. A player with a roster spot on such a team is assumed to have
+played all of its games, in the HISTORY tab and in the all-time
+per-game rates. The records of the other teams are not in the database
+yet, so for them the 8 games that league officials confirmed for those
+seasons are assumed. Their individual results and ties are not known.
+Their champions are known from the official list.</li>
+<li><strong>Games played.</strong> Attendance is not recorded, so a
+player is assumed to have played every game of their assigned team.
+Every other game in which the player appears in a goal, assist, shot or
+penalty record is added, so substitute games for other teams count. Free
+agents have no team, so only the games they appear in are counted, which
+likely undercounts them and overstates their per-game rates. Career
+per-game rates add up the seasons with game-by-game records.</li>
+<li><strong>Order of goals.</strong> Goals are assumed to have been
+entered in the order they were scored. That decides who scored first,
+tying goals, go-ahead goals and comeback wins.</li>
+<li><strong>Assists.</strong> A goal with no assists listed is treated
+as unassisted.</li>
+<li><strong>Shots.</strong> Team shot statistics (SF, SA, SF%, SH%, SV%,
+PDO) use only games where shots were recorded for both teams. Goalie
+saves use only games where shots were recorded.</li>
+<li><strong>Power plays.</strong> Power-play statistics use only games
+with at least one recorded penalty. Every penalty counts as one
+opportunity for the other team, whatever its length, and overlapping
+penalties are not adjusted for.</li>
+<li><strong>Goalies.</strong> A goalie played a game if a shot, goal or
+penalty record names them as the goalie in it.</li>
+<li><strong>Goalie wins.</strong> The records do not say which team a
+goalie played for. A goalie who allowed a goal defended the other side
+from the scorer, and a shot record names the goalie's own side up to
+Winter 2018 and the shooting side from Summer 2019 on. A game counts
+toward a goalie's wins and ties on the player cards only when these
+records agree; games without such a record, or where they disagree,
+count toward neither.</li>
+<li><strong>Zero and N/A.</strong> A count with nothing to count is 0. A
+value that cannot be calculated, such as a percentage of nothing or
+shots that were never recorded, shows N/A.</li>
+<li><strong>Legacy totals.</strong> Before detailed scoring was
+recorded, only season totals were kept. They are added to career goals,
+assists, points and the power-play and short-handed counts, but they are
+not part of game-by-game statistics such as moments, per-game rates,
+goalie statistics or team statistics.</li>
+<li><strong>Seasons</strong> are named by the year they start in. A
+season named Winter 2027 starts in late 2026 and continues into
+2027.</li>
+</ul>
+</div>
+</div>

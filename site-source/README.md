@@ -1,0 +1,63 @@
+# BB Dash in one file
+
+`out/bbdash.html` is the whole site in one file: double-click it, no server or internet connection needed.
+It holds stats.sdb, the SQLite engine (sql.js 1.17, SQLite 3.54), the libraries (jQuery 3.6.1, DataTables 1.13.6,
+vis-network 9.1, Bootstrap 3.3.5 CSS) and every page, and it computes every statistic in the browser from the views in
+stats.sql, which are stored in stats.sdb.
+
+Pages are addresses after the `#`, so the back button and bookmarks work:
+`bbdash.html` (home), `#seasons` (home, scrolled to the seasons grid), `#stats`, `#cards`, `#profile`, `#reference`, `#about`,
+`#season/53` (a season by its id in stats.sdb), `#cards/Tim%20Kamphaus,Patrick%20Joyce` (the cards of the players named),
+`#profile/Tim%20Kamphaus` (one player), `#reference/design` (a tab of the Reference page) and `#reference/glossary/badges`
+(a section of a tab). The Reference page holds the Glossary and Design tabs; old `#glossary` and `#design` addresses
+still work and go to their tab.
+
+The Lab page, team chemistry (CHEM), its model evaluation and the bibliography were taken off the site on December 18,
+2026 and kept for later in the project files under `experimental/lab/` (its README says how to put them back).
+
+## Rebuild after a database update
+    python3 build.py path/to/stats.sdb out/bbdash.html
+    python3 build.py --cards path/to/player-cards/cards.json path/to/stats.sdb out/bbdash.html   # cards.json kept elsewhere
+That is the whole publishing step. The version shown on the site comes from `VERSION` (MAJOR.MINOR.PATCH); raise it
+with each published change and log it in docs/CHANGES.md. update.R (R) loaded the season workbooks into stats.sdb until December 2026; the
+database is now edited directly, and its checks and triggers are described in db/README.md of the package.
+The build needs only Python 3 (standard library).
+
+## Files
+- `src/app.js`: the site. A port of site.R, index.Rmd, stats.Rmd and season.Rmd: home, stats and season pages,
+  the match cards (the huxtable layout of style_recap(), rule by rule) and the assist network (the visNetwork settings
+  of the R site). Views are turned into indexed tables the first time a page needs them.
+- `src/cards.json`: the signatures, style chart axes and badges of the player cards, as SQL expressions over one row of
+  stats per player (its "about" entry explains the format). The same file drives the card scripts in player-cards
+  (they look for cards.json beside them, or take `--config`). build.py checks every expression against the database
+  and stops with a message naming the badge or axis if one is wrong, and writes the glossary's Signatures and Badges
+  tables from the descriptions in the file. To add a badge, add an entry where it should appear on the cards.
+- `src/cards.js`: the Cards page. Reads cards.json; the card layout is the scripts' layout, character for character.
+  If a card script's layout changes, change this file to match and run the card check below.
+- `src/profile.js`, `src/profile.css`: the Profile page (`#profile/Tim%20Kamphaus`): one player's roles, teams, career
+  numbers, personal bests and card badges; charts of their numbers season by season (the stats to plot are picked on the
+  page, goals, assists and points to begin with, or save %, goals against average and games in net for a goalie; each
+  season or career to date, with their own career average dashed; as separate charts or as series on one chart); who they set up and who sets them up (goals in recorded
+  games, filterable by season); and every season in a table. Own numbers only, no ranks.
+- `src/pages/`: the glossary, design and about pages as HTML. These were R Markdown; edit the HTML from now on.
+  In design.html, `data-count` spans are filled with live counts from the database.
+- `src/assets/`: the entity-relationship diagram (light and dark SVG, Mermaid source).
+- `src/site.css`: the R site's stylesheet (the home page puts Standings, Latest results and Points leaders on one row). `src/app.css`: the few styles R Markdown, DT and huxtable added, the match card header bands and the Cards page.
+- `src/head.html`, `src/footer.html`: the theme script (light by default, remembered per browser).
+- `src/template.html`: the page skeleton the build fills in.
+- `lib/`: the libraries, copied from the R site's lib folder, sql.js, and the Space Grotesk font of the cards
+  (latin subset, SIL Open Font License in `SpaceGrotesk-OFL.txt`).
+- `tools/`: the checks against the R-built site.
+
+## Checking against the R-built site
+    node tools/export_tables.js /abs/path/out/bbdash.html tables.json      # needs Playwright and Chrome
+    python3 tools/compare_season_tables.py path/to/site tables.json         # standings, results, runners, goalies, penalties
+    python3 tools/compare_cards.py path/to/site tables.json                 # match cards: spans, borders, styles, colours, text
+    python3 tools/compare_networks.py path/to/site tables.json              # assist networks: nodes and edges in order
+    python3 tools/compare_other_pages.py path/to/site tables.json           # stats page, home page, design counts
+    node tools/export_player_cards.js /abs/path/out/bbdash.html cards.json
+    python3 tools/compare_player_cards.py stats.sdb path/to/player-cards cards.json   # every card against the card scripts
+The GAME-WINNING tab now holds the R site's GAME-WINNING and CHAMPIONSHIP-WINNING tables side by side, so the table
+counts differ from the R site by one per page (the values were checked to match). Match cards now have coloured header bands (classes hx-title, hx-sec, hx-sub and hx-cols in app.css); the card
+check compares structure, borders and team colours, so the bands don't count as differences. The compare scripts fold away the R build's own text defects (curly apostrophes, dropped accents, emoji and
+non-breaking spaces) so they don't count as differences.

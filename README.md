@@ -1,0 +1,28 @@
+# BB Dash 0.0.1, December 19, 2026
+
+- `bbdash.html`: the whole site in one file. Double-click it; no server or internet connection needed.
+- `db/`: the database (`stats.sdb`) and the SQL that defines it: tables and checks, views, statistics and triggers.
+  `db/README.md` says what the database refuses and how to enter a game.
+- `tools/`: checks to run on the database (trigger tests, audit, strength report) and the rebuild script.
+- `site-source/`: what builds the site. `python3 site-source/build.py db/stats.sdb bbdash.html` (see site-source/README.md).
+- `player-cards/`: the card scripts. The prototype-2 runner and goalie scripts read `cards.json` beside them
+  (signatures, chart axes and badges); `cards_config.py` is their shared helper. prototype-1-runner is unchanged.
+- `docs/`: CHANGES.md (every change to the data and schema) and DATA_ISSUES.md (what is still open).
+- `history/`: the row-by-row record of the December 2026 cleanup.
+
+The database is now the record: update.R and the season workbooks are no longer used. After editing it:
+
+    python3 tools/test_triggers.py db/stats.sdb          # the checks and triggers still work
+    python3 tools/audit_findings.py db/stats.sdb audit.csv
+    python3 site-source/build.py db/stats.sdb bbdash.html
+
+The version is in `site-source/VERSION` and shows in the site's footer. Raise it with each published change
+(see "Versioning" at the top of docs/CHANGES.md).
+
+`site-source/src/cards.json` and `player-cards/cards.json` are the same file today. To build the site from the
+scripts' copy, so there is only one to edit: `python3 site-source/build.py --cards player-cards/cards.json db/stats.sdb bbdash.html`.
+
+## Publishing on GitHub Pages
+`.github/workflows/pages.yml` rebuilds the site from `db/stats.sdb` and publishes it at every push to `main`
+(it runs the trigger tests first and stops if one fails). Once, in the repository: Settings > Pages >
+Build and deployment > Source: GitHub Actions. The site is then at `https://<user>.github.io/<repository>/`.

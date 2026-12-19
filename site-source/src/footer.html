@@ -1,0 +1,15 @@
+<script>
+// light / dark button; the choice is kept in the browser (head.html), as on the R site
+(function () {
+  var btn = document.getElementById('theme-toggle');
+  function label() {
+    var dark = bbTheme.current() === 'dark';
+    btn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+    btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+    btn.querySelector('.tt-text').textContent = dark ? 'Light' : 'Dark';
+    btn.querySelector('.tt-icon').textContent = dark ? '\u2600' : '\u263E';
+  }
+  btn.addEventListener('click', function () { bbTheme.set(bbTheme.current() === 'dark' ? 'light' : 'dark'); label(); });
+  label();
+})();
+</script>

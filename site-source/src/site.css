@@ -1,0 +1,154 @@
+:root {
+  --ink:#14213D; --muted:#4B5563; --accent:#1D4ED8; --accent-hover:#1E3A8A; --bg:#F6F7F9; --line:#E5E7EB; --card:#fff;
+  --bar:#14213D; --nav-link:#C7D2FE; --tab:#374151; --tab-line:#D1D5DB; --tab-hover:#9CA3AF;
+  --note-bg:#EEF2FF; --note-ink:#1F2937; --badge-runner:#E5E7EB; --code-bg:#F3F4F6;
+  --hux-stripe:#f2f2f2; --dt-row:#fff; --dt-odd:#f9f9f9; --dt-hover:#f6f6f6; --dt-sort:#fafafa; --dt-odd-sort:#f1f1f1; --dt-input:#fff; --dt-border:#ddd; --dt-rule:#111;
+  color-scheme: light;
+}
+body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); font-size: 16px; line-height: 1.5; margin: 0; }
+a { color: var(--accent); } a:hover { color: var(--accent-hover); }
+.muted { color: var(--muted); }
+/* the generated title block is replaced by the header bar and page headings */
+#header, .title, .author, .date { display: none; }
+h2:empty { display: none; }
+div.container-fluid.main-container { max-width: none; padding: 0; margin: 0; }
+div.container-fluid.main-container > *:not(.site-header) { max-width: 1120px; margin-left: auto; margin-right: auto; padding-left: 32px; padding-right: 32px; box-sizing: border-box; }
+div.container-fluid.main-container > .home-hero, div.container-fluid.main-container > .season-bar { margin-top: 24px; }
+/* header bar */
+.site-header { background: var(--bar); color: #fff; }
+.site-header-in { max-width: 1120px; margin: 0 auto; padding: 0 32px; min-height: 64px; display: flex; align-items: center; gap: 32px; }
+.site-header .brand { color: #fff; font-size: 20px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.site-header nav { display: flex; gap: 8px; flex-wrap: nowrap; white-space: nowrap; }
+.site-header nav a:hover { color: #fff; }
+.site-header nav a { color: var(--nav-link); text-decoration: none; padding: 12px; min-height: 44px; box-sizing: border-box; }
+.site-header nav a[aria-current="page"] { color: #fff; font-weight: 600; }
+.site-footer { max-width: 1120px; margin: 24px auto 0; padding: 20px 32px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); }
+.updated { font-size: 13px; color: var(--muted); }
+/* season page */
+.season-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14px; }
+.season-step { display: flex; gap: 20px; }
+.season-title { margin: 8px 0 16px; font-size: 36px; line-height: 1.15; }
+/* home page */
+.home-hero .eyebrow { font-size: 13px; font-weight: 600; color: #B45309; text-transform: uppercase; letter-spacing: .06em; }
+.home-hero h1 { margin: 4px 0 20px; font-size: 40px; line-height: 1.1; }
+.home-grid { display: grid; grid-template-columns: auto auto auto; gap: 24px; align-items: stretch; }
+.home-grid table.stats td:first-child { white-space: nowrap; }
+@media (max-width: 1000px) { .home-grid { grid-template-columns: 1fr; } }
+.card, .stat-panel { background: var(--card); border-radius: 12px; padding: 20px 24px; overflow-x: auto; }
+.stat-panel { padding: 12px 16px; margin-bottom: 16px; }
+.card h2 { margin: 0 0 8px; font-size: 20px; } .card h2:not(:first-child) { margin-top: 24px; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 24px 0; }
+.pill { padding: 10px 16px; background: var(--card); border-radius: 999px; text-decoration: none; min-height: 44px; box-sizing: border-box; }
+/* tables */
+table.stats { border-collapse: collapse; width: 100%; font-size: 15px; }
+table.stats th { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); padding: 8px 10px; border-bottom: 2px solid var(--ink); }
+table.stats td { padding: 10px; border-bottom: 1px solid var(--line); }
+table.stats td[style*="right"] { font-variant-numeric: tabular-nums; }
+table.huxtable, table.dataTable, .kable-table, table.table { font-family: inherit; }
+.dataTables_wrapper { font-family: inherit; }
+.chip { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-style: normal; }
+.chip i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--ink); display: inline-block; flex: none; }
+abbr[title] { text-decoration: underline dotted; cursor: help; }
+/* tabs */
+.nav-tabs { border-bottom: 1px solid var(--tab-line); }
+.nav-tabs > li > a { border: 0; border-bottom: 3px solid transparent; border-radius: 0; color: var(--tab); padding: 12px 16px; min-height: 44px; box-sizing: border-box; margin-right: 0; }
+.nav-tabs > li > a:hover { background: transparent; border-bottom-color: var(--tab-hover); }
+.nav-tabs > li.active > a, .nav-tabs > li.active > a:hover, .nav-tabs > li.active > a:focus { border: 0; border-bottom: 3px solid var(--accent); background: transparent; color: var(--ink); font-weight: 700; }
+.tab-content { padding-top: 16px; }
+@media (max-width: 760px) {
+  div.container-fluid.main-container > *:not(.site-header) { padding-left: 16px; padding-right: 16px; }
+  .site-header-in { padding: 0 16px; gap: 8px; }
+  .site-header nav { gap: 0; overflow-x: auto; max-width: 100%; scrollbar-width: none; } .site-header nav a { padding: 12px 10px; } .site-footer { padding: 16px; }
+  .home-grid { grid-template-columns: 1fr; }
+  .home-hero h1, .season-title { font-size: 28px; }
+  .nav-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; }
+  .nav-tabs > li { float: none; }
+  table.huxtable { display: block; overflow-x: auto; max-width: 100%; }
+}
+
+table.huxtable { background: var(--card); }
+.stat-panel table.huxtable tbody tr:nth-child(odd) td { background: var(--hux-stripe); }
+/* champion and runner-up labels, assumption notes */
+.badge { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; margin-left: 8px; font-weight: 700; line-height: 1.2; vertical-align: middle; }
+.badge.champ { background: #F97316; color: #14213D; }
+.badge.runner { background: var(--badge-runner); color: #14213D; }
+.note { background: var(--note-bg); border-radius: 8px; padding: 12px 14px; font-size: 14px; color: var(--note-ink); margin: 12px 0 4px; }
+/* glossary: narrow stat column, formulas in the last column */
+.main-container table td:first-child, .main-container table th:first-child { width: 16%; font-weight: 600; }
+.main-container table math { font-size: 1.05em; }
+
+/* page headings (Stats, Design, About) */
+.page-head { margin-top: 24px; }
+.page-head h1 { margin: 0 0 8px; font-size: 40px; line-height: 1.1; }
+.page-head p { margin: 0 0 16px; max-width: 70ch; }
+/* design page */
+.prose { max-width: 78ch; }
+.er-figure { background: var(--card); border-radius: 12px; padding: 16px; margin: 16px 0; overflow-x: auto; text-align: center; }
+.er-figure img { max-width: 100%; height: auto; }
+.er-dark { display: none; }
+.design-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 12px 0 24px; }
+.design-grid .card { margin: 0; }
+.design-grid .card h3 { margin: 0 0 6px; font-size: 16px; }
+.design-grid .card p { margin: 0; font-size: 14px; }
+.schema table td:first-child, .schema table th:first-child { width: 11%; font-weight: 400; }
+.schema table td:first-child code { font-weight: 600; }
+.schema table td:nth-child(2), .schema table th:nth-child(2) { width: 24%; }
+.schema table { table-layout: fixed; width: 100%; }
+.schema table td { overflow-wrap: anywhere; }
+/* theme button (right end of the header bar) */
+.theme-toggle { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid rgba(199,210,254,.45); border-radius: 999px; background: transparent; color: #fff; font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.theme-toggle:hover { background: rgba(255,255,255,.12); }
+.theme-toggle:focus-visible, .site-header a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.tt-icon { font-size: 16px; line-height: 1; }
+@media (max-width: 760px) { .theme-toggle { padding: 0 10px; } .tt-text { display: none; } .page-head h1 { font-size: 28px; } }
+
+/* ---- dark theme: the page sets data-theme="dark" on <html> (head.html) ---- */
+:root[data-theme="dark"] {
+  --ink:#E5E9F0; --muted:#A3ADBD; --accent:#8FB4FF; --accent-hover:#BBD2FF; --bg:#0E1420; --line:#2A3649; --card:#172033;
+  --bar:#0A0F19; --nav-link:#AAB8E0; --tab:#B6C0D0; --tab-line:#2A3649; --tab-hover:#6B7A93;
+  --note-bg:#1E2B47; --note-ink:#D7DEEA; --badge-runner:#334158; --code-bg:#1E293B;
+  --hux-stripe:#1B263B; --dt-row:#172033; --dt-odd:#1B263B; --dt-hover:#223049; --dt-sort:#1A2438; --dt-odd-sort:#1F2B42; --dt-input:#0E1420; --dt-border:#2A3649; --dt-rule:#3A4A63;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .badge.champ { color: #14213D; }
+:root[data-theme="dark"] .badge.runner { color: #E5E9F0; }
+:root[data-theme="dark"] .home-hero .eyebrow { color: #FBBF77; }
+:root[data-theme="dark"] .chip i { border-color: rgba(255,255,255,.55); }
+:root[data-theme="dark"] .er-light { display: none; }
+:root[data-theme="dark"] .er-dark { display: inline; }
+:root[data-theme="dark"] code, :root[data-theme="dark"] pre { background: var(--code-bg); color: var(--ink); border-color: var(--line); }
+:root[data-theme="dark"] hr { border-top-color: var(--line); }
+/* bootstrap tables and the generated kable/huxtable tables */
+:root[data-theme="dark"] table.huxtable { color: var(--ink); }
+:root[data-theme="dark"] table.huxtable td:not([style*="background"]), :root[data-theme="dark"] table.huxtable th:not([style*="background"]) { background: transparent; }
+:root[data-theme="dark"] .table > thead > tr > th, :root[data-theme="dark"] .table > tbody > tr > td { border-color: var(--line); }
+:root[data-theme="dark"] .table-striped > tbody > tr:nth-of-type(odd) { background-color: var(--dt-odd); }
+/* DataTables: its own stylesheet hard-codes white rows, so the colours are replaced here */
+:root[data-theme="dark"] .dataTables_wrapper, :root[data-theme="dark"] .dataTables_wrapper .dataTables_length, :root[data-theme="dark"] .dataTables_wrapper .dataTables_filter,
+:root[data-theme="dark"] .dataTables_wrapper .dataTables_info, :root[data-theme="dark"] .dataTables_wrapper .dataTables_processing, :root[data-theme="dark"] .dataTables_wrapper .dataTables_paginate { color: var(--ink); }
+:root[data-theme="dark"] table.dataTable thead th, :root[data-theme="dark"] table.dataTable thead td { border-bottom-color: var(--dt-rule); }
+:root[data-theme="dark"] table.dataTable.no-footer, :root[data-theme="dark"] .dataTables_wrapper.no-footer .dataTables_scrollBody { border-bottom-color: var(--dt-rule); }
+:root[data-theme="dark"] table.dataTable tbody tr { background-color: var(--dt-row); }
+:root[data-theme="dark"] table.dataTable.display tbody tr.odd, :root[data-theme="dark"] table.dataTable.stripe tbody tr.odd { background-color: var(--dt-odd); }
+:root[data-theme="dark"] table.dataTable.display tbody tr:hover, :root[data-theme="dark"] table.dataTable.hover tbody tr:hover { background-color: var(--dt-hover); }
+:root[data-theme="dark"] table.dataTable.display tbody th, :root[data-theme="dark"] table.dataTable.display tbody td { border-top-color: var(--dt-border); }
+:root[data-theme="dark"] table.dataTable.display tbody tr > .sorting_1, :root[data-theme="dark"] table.dataTable.display tbody tr > .sorting_2, :root[data-theme="dark"] table.dataTable.display tbody tr > .sorting_3,
+:root[data-theme="dark"] table.dataTable.display tbody tr.even > .sorting_1, :root[data-theme="dark"] table.dataTable.display tbody tr.even > .sorting_2, :root[data-theme="dark"] table.dataTable.display tbody tr.even > .sorting_3 { background-color: var(--dt-sort); }
+:root[data-theme="dark"] table.dataTable.display tbody tr.odd > .sorting_1, :root[data-theme="dark"] table.dataTable.display tbody tr.odd > .sorting_2, :root[data-theme="dark"] table.dataTable.display tbody tr.odd > .sorting_3 { background-color: var(--dt-odd-sort); }
+:root[data-theme="dark"] table.dataTable.display tbody tr:hover > .sorting_1, :root[data-theme="dark"] table.dataTable.display tbody tr:hover > .sorting_2, :root[data-theme="dark"] table.dataTable.display tbody tr:hover > .sorting_3 { background-color: var(--dt-hover); }
+:root[data-theme="dark"] .dataTables_wrapper .dataTables_length select, :root[data-theme="dark"] .dataTables_wrapper .dataTables_filter input { background-color: var(--dt-input); color: var(--ink); border: 1px solid var(--dt-border); }
+:root[data-theme="dark"] .dataTables_wrapper .dataTables_paginate .paginate_button { color: var(--ink) !important; }
+:root[data-theme="dark"] .dataTables_wrapper .dataTables_paginate .paginate_button.current, :root[data-theme="dark"] .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover { color: var(--ink) !important; background: var(--dt-hover); border-color: var(--dt-rule); }
+:root[data-theme="dark"] .dataTables_wrapper .dataTables_paginate .paginate_button.disabled, :root[data-theme="dark"] .dataTables_wrapper .dataTables_paginate .paginate_button.disabled:hover { color: var(--muted) !important; background: transparent; border-color: transparent; }
+:root[data-theme="dark"] .dataTables_wrapper .dataTables_paginate .paginate_button:hover { color: #fff !important; background: #2C3C5A; border-color: var(--dt-rule); }
+/* the assist network is drawn for a light background, so it keeps a light panel */
+:root[data-theme="dark"] .visNetwork, :root[data-theme="dark"] div.vis-network { background: #F6F7F9; border-radius: 8px; }
+/* phone: brand and theme button on the first row, the six page links on a row of their own that scrolls sideways if needed */
+@media (max-width: 760px) {
+  .site-header-in { flex-wrap: wrap; min-height: 0; padding-top: 8px; padding-bottom: 0; row-gap: 0; }
+  .site-header .brand { order: 1; }
+  .theme-toggle { order: 2; }
+  .site-header nav { order: 3; flex: 1 0 100%; overflow-x: auto; margin: 0 -16px; padding: 0 8px; -webkit-overflow-scrolling: touch; }
+}
+/* wide statistics tables scroll inside their own box instead of widening the page */
+.dataTables_wrapper { overflow-x: auto; }

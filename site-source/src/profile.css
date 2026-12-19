@@ -1,0 +1,86 @@
+/* the Profile page (src/profile.js) */
+.pf-top { display: flex; gap: 24px; align-items: flex-end; }
+.pf-id h1 { margin: 8px 0 6px; }
+.pf-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.pf-tag, .pf-sig { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; border-radius: 999px; padding: 3px 10px; border: 1px solid var(--line); color: var(--ink); background: var(--card); }
+.pf-tag.runner { border-color: #0F9F8F; } .pf-tag.goalie { border-color: #6366F1; }
+.pf-sig { background: #FB923C; border-color: #FB923C; color: #14213D; }
+.pf-line { margin: 0 0 4px; }
+.pf-muted { color: var(--muted); font-size: 14px; margin: 0 0 8px; max-width: 80ch; }
+.pf-links { display: flex; gap: 16px; margin: 8px 0 0; font-weight: 600; }
+.pf-card { margin-bottom: 16px; }
+.pf-card h3 { font-size: 15px; font-weight: 700; margin: 20px 0 8px; }
+.pf-head-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-bottom: 8px; }
+.pf-head-row h2 { margin: 0; }
+.pf-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 8px 0 4px; }
+.pf-tile { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.pf-tile .k { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.pf-tile .v { font-size: 26px; font-weight: 700; line-height: 1.2; margin: 4px 0 2px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pf-tile .s { font-size: 13px; color: var(--muted); }
+.pf-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.pf-badge { font-size: 13px; font-weight: 600; border-radius: 999px; padding: 3px 12px; background: var(--note-bg); border: 1px solid var(--line); }
+.pf-mode { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.pf-mode button { border: 0; background: transparent; color: var(--ink); padding: 6px 14px; font-size: 14px; font-weight: 600; }
+.pf-mode button + button { border-left: 1px solid var(--line); }
+.pf-mode button[aria-checked="true"] { background: var(--accent); color: #fff; }
+:root[data-theme="dark"] .pf-mode button[aria-checked="true"] { color: #0E1420; }
+.pf-picks { border: 0; padding: 0; margin: 8px 0 16px; min-width: 0; }
+.pf-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.pf-group-k { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); width: 64px; }
+.pf-pick { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 500; margin: 0; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; user-select: none; }
+.pf-pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pf-pick.on { background: var(--note-bg); border-color: var(--accent); }
+.pf-pick.on::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.pf-pick:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pf-charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px 24px; }
+.pf-chart { margin: 0; min-width: 0; }
+.pf-chart figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 14px; margin-bottom: 4px; }
+.pf-sub { color: var(--muted); font-size: 13px; flex-basis: 100%; }
+.pf-rec { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; }
+.pf-svg { width: 100%; height: auto; display: block; font-family: inherit; touch-action: pan-y; }
+.pf-svg:focus { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.pf-svg .grid { stroke: var(--line); stroke-width: 1; }
+.pf-svg .axis { stroke: var(--muted); stroke-width: 1; }
+.pf-svg .ax { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.pf-svg .avg { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.pf-svg .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.pf-svg .pt { fill: var(--accent); stroke: var(--card); stroke-width: 1.5; }
+.pf-svg .hot { fill: var(--accent); stroke: var(--card); stroke-width: 2.5; }
+.pf-svg .hair { stroke: var(--muted); stroke-width: 1; }
+.pf-svg .hit { fill: transparent; }
+.pf-table { margin-top: 12px; } .pf-table summary { cursor: pointer; color: var(--accent); font-weight: 600; margin-bottom: 8px; }
+.pf-table table, .pf-seasons { width: 100%; }
+.pf-tip { position: fixed; z-index: 50; max-width: 280px; background: var(--ink); color: var(--bg); font-size: 13px; line-height: 1.35; padding: 6px 10px; border-radius: 6px; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+.pf-tip b { font-size: 15px; }
+.pf-season-pick { font-size: 14px; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 8px; }
+.pf-season-pick select { height: 34px; border: 1px solid var(--dt-border); border-radius: 6px; background: var(--dt-input); color: var(--ink); padding: 0 8px; font-weight: 400; }
+.pf-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 32px; }
+.pf-bars { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.pf-bars li { display: grid; grid-template-columns: minmax(110px, 190px) 1fr 36px; align-items: center; gap: 10px; font-size: 14px; }
+.pf-bars li[hidden] { display: none; }
+.pf-bar-k { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-bar-t { height: 12px; background: var(--line); border-radius: 4px; overflow: hidden; display: block; }
+.pf-bar-t i { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; }
+.pf-bar-v { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+.card-profile { font-size: 14px; font-weight: 600; margin-left: 10px; vertical-align: middle; }
+/* one chart with several stats: eight categorical colours, light and dark steps (validated set, adjacent pairs) */
+:root { --pf-s1: #257de0; --pf-s2: #f47230; --pf-s3: #00b894; --pf-s4: #f2a600; --pf-s5: #ee7fac; --pf-s6: #008a17; --pf-s7: #6a4ce2; --pf-s8: #ec4647; }
+:root[data-theme="dark"] { --pf-s1: #338ced; --pf-s2: #e76624; --pf-s3: #00a888; --pf-s4: #d28e05; --pf-s5: #e24d8b; --pf-s6: #0aac23; --pf-s7: #9887ef; --pf-s8: #eb6263; }
+.pf-switches { display: flex; flex-wrap: wrap; gap: 8px; }
+.pf-wide { grid-column: 1 / -1; }
+.pf-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 0; margin: 4px 0 6px; font-size: 13.5px; }
+.pf-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.pf-legend i, .pf-tip-row i { display: inline-block; width: 16px; height: 0; border-top: 3px solid; border-radius: 2px; }
+.pf-svg .end { fill: var(--ink); font-size: 12.5px; }
+.pf-tip-h { font-size: 12.5px; opacity: .8; margin-bottom: 4px; }
+.pf-tip-row { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.pf-tip-row b { font-size: 14px; }
+.pf-svg .line.s1, .pf-svg .pt.s1, .pf-svg .hot.s1 { stroke: var(--pf-s1); } .pf-svg .pt.s1, .pf-svg .hot.s1 { fill: var(--pf-s1); stroke: var(--card); } .pf-legend i.s1, .pf-tip-row i.s1 { border-color: var(--pf-s1); }
+.pf-svg .line.s2, .pf-svg .pt.s2, .pf-svg .hot.s2 { stroke: var(--pf-s2); } .pf-svg .pt.s2, .pf-svg .hot.s2 { fill: var(--pf-s2); stroke: var(--card); } .pf-legend i.s2, .pf-tip-row i.s2 { border-color: var(--pf-s2); }
+.pf-svg .line.s3, .pf-svg .pt.s3, .pf-svg .hot.s3 { stroke: var(--pf-s3); } .pf-svg .pt.s3, .pf-svg .hot.s3 { fill: var(--pf-s3); stroke: var(--card); } .pf-legend i.s3, .pf-tip-row i.s3 { border-color: var(--pf-s3); }
+.pf-svg .line.s4, .pf-svg .pt.s4, .pf-svg .hot.s4 { stroke: var(--pf-s4); } .pf-svg .pt.s4, .pf-svg .hot.s4 { fill: var(--pf-s4); stroke: var(--card); } .pf-legend i.s4, .pf-tip-row i.s4 { border-color: var(--pf-s4); }
+.pf-svg .line.s5, .pf-svg .pt.s5, .pf-svg .hot.s5 { stroke: var(--pf-s5); } .pf-svg .pt.s5, .pf-svg .hot.s5 { fill: var(--pf-s5); stroke: var(--card); } .pf-legend i.s5, .pf-tip-row i.s5 { border-color: var(--pf-s5); }
+.pf-svg .line.s6, .pf-svg .pt.s6, .pf-svg .hot.s6 { stroke: var(--pf-s6); } .pf-svg .pt.s6, .pf-svg .hot.s6 { fill: var(--pf-s6); stroke: var(--card); } .pf-legend i.s6, .pf-tip-row i.s6 { border-color: var(--pf-s6); }
+.pf-svg .line.s7, .pf-svg .pt.s7, .pf-svg .hot.s7 { stroke: var(--pf-s7); } .pf-svg .pt.s7, .pf-svg .hot.s7 { fill: var(--pf-s7); stroke: var(--card); } .pf-legend i.s7, .pf-tip-row i.s7 { border-color: var(--pf-s7); }
+.pf-svg .line.s8, .pf-svg .pt.s8, .pf-svg .hot.s8 { stroke: var(--pf-s8); } .pf-svg .pt.s8, .pf-svg .hot.s8 { fill: var(--pf-s8); stroke: var(--card); } .pf-legend i.s8, .pf-tip-row i.s8 { border-color: var(--pf-s8); }

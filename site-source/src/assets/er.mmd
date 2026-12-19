@@ -1,0 +1,135 @@
+---
+title: bbdash database (stats.sdb)
+config:
+  layout: elk
+  theme: neutral
+  themeVariables:
+    fontFamily: Inter, Helvetica, Arial, sans-serif
+---
+erDiagram
+    season ||--o{ team : "has"
+    season ||--o{ match : "has"
+    team ||--o{ roster : "has"
+    player ||--o{ roster : "is on"
+    roster ||--o| legacy : "older totals"
+    team ||--o| legacy_record : "older record"
+    team ||--o{ match : "home"
+    team ||--o{ match : "away"
+    rink |o--o{ match : "played at"
+    match ||--o{ point : "goals"
+    match ||--o{ shot : "shots"
+    match ||--o{ penalty : "penalties"
+    player ||--o{ point : "shooter"
+    player |o--o{ point : "assist1"
+    player |o--o{ point : "assist2"
+    player |o--o{ point : "goalie"
+    player |o--o{ shot : "goalie"
+    player ||--o{ penalty : "offender"
+    player |o--o{ penalty : "server"
+    player |o--o{ penalty : "goalie"
+    foul ||--o{ penalty : "call"
+
+    season {
+        int id PK
+        int year "UK with season, session"
+        int season "21 spring, 22 summer, 23 fall, 24 winter"
+        int session "UK with year, season"
+    }
+    player {
+        int id PK
+        text name UK
+    }
+    team {
+        int id PK
+        int season FK "UK with name, UK with color"
+        text name
+        text color
+        int champion "0 or 1; one per season"
+    }
+    roster {
+        int id PK
+        int team FK "UK with player"
+        int player FK
+        int captain "0 or 1"
+    }
+    rink {
+        int id PK
+        text name UK
+        text address
+    }
+    match {
+        int id PK
+        int season FK "UK with week, game"
+        int home FK
+        int away FK
+        int rink FK "optional"
+        int week "UK with season, game"
+        int game "UK with season, week"
+        text date "optional"
+        text time "optional"
+        text meta "optional"
+        int championship "1 final, 0 other, NULL none"
+    }
+    point {
+        int id PK
+        int match FK
+        int team "1 home, 2 away"
+        int shooter FK
+        int assist1 FK "optional"
+        int assist2 FK "optional"
+        int goalie FK "optional"
+        int period "optional"
+        text time "optional"
+        int EV "0 or 1"
+        int PP "0 or 1"
+        int SH "0 or 1"
+        int EN "0 or 1; goalie NULL"
+    }
+    shot {
+        int id PK
+        int match FK
+        int team "1 home, 2 away"
+        int goalie FK "optional"
+        int SH "optional"
+        int period "optional"
+    }
+    penalty {
+        int id PK
+        int match FK
+        int team "1 home, 2 away"
+        int offender FK
+        int server FK "optional"
+        int goalie FK "optional"
+        int foul FK
+        int duration
+        int period "optional"
+        text time "optional"
+        int scored "optional"
+    }
+    foul {
+        int id PK
+        text call UK
+    }
+    legacy {
+        int roster PK, FK
+        int G
+        int A
+        int PIM
+        int PPG
+        int PPA
+        int SHG
+        int SHA
+        int GWG
+        int W
+        int L
+        int OTL
+        int SH
+        int GA
+        int SHO
+    }
+    legacy_record {
+        int team PK, FK
+        int W
+        int L
+        int T
+    }
