@@ -92,7 +92,8 @@ def compute(c, cfg, kind):
     rows = [dict(zip(cols, r)) for r in cur.fetchall()]
     for r in rows: r['traits'] = {a: r['a_' + a] for a in keys}
     pool = [r for r in rows if r['in_pool']]
-    # the chart's scale: per stage, the ring percentiles of the pool players at that stage
+    # the chart's scale: per stage, the ring percentiles of the pool players' careers at that stage (replaced below
+    # by their single seasons wherever there are some)
     ring = {}
     for si in range(len(ch['stages'])):
         grp = [r for r in pool if r['stage'] == si] or pool
@@ -151,6 +152,13 @@ def compute(c, cfg, kind):
     seasons = {}
     for row in c.execute(season_query(k)):
         if row[0] in out: seasons.setdefault(row[0], []).append(row)
+    # the ring from single seasons: percentiles of the counted seasons of the pool players at each stage, so the career
+    # shape and the best season both fit under it (career values are the fallback for a stage with no such seasons)
+    for si in range(len(ch['stages'])):
+        ss = [s for r in pool if r['stage'] == si for s in seasons.get(r['name'], [])]
+        for j, a in enumerate(keys):
+            xs = [s[2 + j] for s in ss if s[2 + j] is not None]
+            if xs: ring[si][a] = (quantile(xs, ch['ring'][0]), quantile(xs, ch['ring'][1]))
     for name, ss in seasons.items():
         if len(ss) < 2: continue
         value, when = {}, {}

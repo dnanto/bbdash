@@ -683,6 +683,10 @@ Each axis of the card chart now shows its formula under its name, in mathematica
   under STEADY), then the player's number or the "first ... ahead" note, then the best season. Hovering over a
   formula shows the axis description in words. To make room for the extra line, the chart's radius is 102 instead
   of 108 and its centre moved 6 units right; the card's size is unchanged.
+- **Ring from single seasons.** The outer ring is now the 95th percentile of single seasons (those with 4+ games)
+  of the pool players at the same stage, not of their careers, at SD's request. Before, half of all best-season
+  points were cut off at the ring and for 33 runners the whole best-season line was the ring; now 15 runners, and
+  most of the points left on the ring are 100% clean seasons, which are the top. Career shapes get a little smaller.
 - **cards.json.** Each axis has a `formula` field. `_x` or `_{xy}` writes a subscript, and HTML entities are allowed
   (`&#8721;` for the sum sign, `&#8804;` for "at most"). It is optional: an axis without one shows no formula line.
   `build.py` checks that it is text. The Workload description now says "per game with shots recorded", as SH / GP<sub>s</sub> does.

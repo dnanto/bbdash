@@ -747,8 +747,9 @@ team, so captain counts are a lower bound.</p>
 <h2>Card chart</h2>
 <!-- The Card chart, Styles and Badges tables are written by build.py from cards.json. -->
 <p>The chart on the front of a player card shows the player's own career numbers on five axes. Each axis
-runs from zero on the inner circle to the outer ring, which is the level that only the top 5% of players at the
-same stage of their career reach (the 95th percentile). This follows the radars of StatsBomb, which set each
+runs from zero on the inner circle to the outer ring, which is the level that only the top 5% of single seasons
+reach, among the seasons with 4 or more games of the players at the same stage of their career (the 95th
+percentile). Using seasons rather than careers lets the best season fit under the ring too. This follows the radars of StatsBomb, which set each
 axis from the 5th to the 95th percentile of players in the same position [@knutson2017].
 For goals against, fewer is better: the inner circle is the 95th percentile and the outer ring the 5th.
 Each label gives the axis name, its formula and the player's real number. The formulas use the symbols of the tables above: GP<sub>r</sub> counts games with game-by-game records, GP<sub>s</sub> games with shots recorded, the sums run over the player's games <em>m</em>, and a bracket is 1 when its condition holds. Hovering over a formula on a card says it in words. The card shows no ranks.</p>

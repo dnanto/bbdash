@@ -73,7 +73,8 @@ function cardKind(kind) {
   rows.forEach(function (r) { r.traits = {}; keys.forEach(function (a) { r.traits[a] = r['a_' + a]; }); });
   var pool = rows.filter(function (r) { return r.in_pool; });
   var vals = function (grp, a) { return grp.map(function (r) { return r.traits[a]; }).filter(function (v) { return v !== null; }); };
-  // the chart's scale: per stage, the ring percentiles of the pool players at that stage
+  // the chart's scale: per stage, the ring percentiles of the pool players' careers at that stage (replaced below
+  // by their single seasons wherever there are some)
   var ring = {};
   ch.stages.forEach(function (s, si) {
     var grp = pool.filter(function (r) { return r.stage === si; });
@@ -138,6 +139,16 @@ function cardKind(kind) {
   });
   var seasons = {};
   q(seasonQuery(k)).forEach(function (s) { if (out[s.name]) (seasons[s.name] = seasons[s.name] || []).push(s); });
+  // the ring from single seasons: percentiles of the counted seasons of the pool players at each stage, so the career
+  // shape and the best season both fit under it (career values are the fallback for a stage with no such seasons)
+  ch.stages.forEach(function (st, si) {
+    var ss = [];
+    pool.forEach(function (r) { if (r.stage === si) ss = ss.concat(seasons[r.name] || []); });
+    keys.forEach(function (a) {
+      var xs = ss.map(function (s) { return s['a_' + a]; }).filter(function (v) { return v !== null; });
+      if (xs.length) ring[si][a] = [quantile(xs, ch.ring[0]), quantile(xs, ch.ring[1])];
+    });
+  });
   Object.keys(seasons).forEach(function (name) {
     var ss = seasons[name];
     if (ss.length < 2) return;

@@ -1446,8 +1446,9 @@ team, so captain counts are a lower bound.</p>
 <h2>Card chart</h2>
 <!-- The Card chart, Styles and Badges tables are written by build.py from cards.json. -->
 <p>The chart on the front of a player card shows the player's own career numbers on five axes. Each axis
-runs from zero on the inner circle to the outer ring, which is the level that only the top 5% of players at the
-same stage of their career reach (the 95th percentile). This follows the radars of StatsBomb, which set each
+runs from zero on the inner circle to the outer ring, which is the level that only the top 5% of single seasons
+reach, among the seasons with 4 or more games of the players at the same stage of their career (the 95th
+percentile). Using seasons rather than careers lets the best season fit under the ring too. This follows the radars of StatsBomb, which set each
 axis from the 5th to the 95th percentile of players in the same position (<a class="cite" href="#reference/bibliography/ref-knutson2017">Knutson, 2017</a>).
 For goals against, fewer is better: the inner circle is the 95th percentile and the outer ring the 5th.
 Each label gives the axis name, its formula and the player's real number. The formulas use the symbols of the tables above: GP<sub>r</sub> counts games with game-by-game records, GP<sub>s</sub> games with shots recorded, the sums run over the player's games <em>m</em>, and a bracket is 1 when its condition holds. Hovering over a formula on a card says it in words. The card shows no ranks.</p>
@@ -2216,7 +2217,7 @@ player with themselves and with players like them, never with a ranking. The cha
 <code>cards.json</code>; the <a href="#reference/glossary/card-chart">glossary</a> gives the rules.</p>
 <ul>
 <li><strong>Real numbers, a fixed scale.</strong> The chart draws the player's actual values against the 5th to
-95th percentile of players at the same stage, as StatsBomb's radars do (<a class="cite" href="#reference/bibliography/ref-durgapal_mplsoccer">Durgapal &amp; Rowlinson, n.d.</a>; <a class="cite" href="#reference/bibliography/ref-knutson2017">Knutson, 2017</a>); Opta's radars likewise benchmark
+95th percentile of single seasons by players at the same stage (so the best-season line fits too), as StatsBomb's radars do (<a class="cite" href="#reference/bibliography/ref-durgapal_mplsoccer">Durgapal &amp; Rowlinson, n.d.</a>; <a class="cite" href="#reference/bibliography/ref-knutson2017">Knutson, 2017</a>); Opta's radars likewise benchmark
 against similar players and print the raw numbers (<a class="cite" href="#reference/bibliography/ref-whitmore2023">Whitmore, 2023</a>). Experience is no longer an axis, since a newcomer could
 never fill it; seasons and games are in the card's header.</li>
 <li><strong>A centre circle.</strong> Zero sits on an inner circle, not at the centre point, so a player with
@@ -4063,7 +4064,8 @@ function cardKind(kind) {
   rows.forEach(function (r) { r.traits = {}; keys.forEach(function (a) { r.traits[a] = r['a_' + a]; }); });
   var pool = rows.filter(function (r) { return r.in_pool; });
   var vals = function (grp, a) { return grp.map(function (r) { return r.traits[a]; }).filter(function (v) { return v !== null; }); };
-  // the chart's scale: per stage, the ring percentiles of the pool players at that stage
+  // the chart's scale: per stage, the ring percentiles of the pool players' careers at that stage (replaced below
+  // by their single seasons wherever there are some)
   var ring = {};
   ch.stages.forEach(function (s, si) {
     var grp = pool.filter(function (r) { return r.stage === si; });
@@ -4128,6 +4130,16 @@ function cardKind(kind) {
   });
   var seasons = {};
   q(seasonQuery(k)).forEach(function (s) { if (out[s.name]) (seasons[s.name] = seasons[s.name] || []).push(s); });
+  // the ring from single seasons: percentiles of the counted seasons of the pool players at each stage, so the career
+  // shape and the best season both fit under it (career values are the fallback for a stage with no such seasons)
+  ch.stages.forEach(function (st, si) {
+    var ss = [];
+    pool.forEach(function (r) { if (r.stage === si) ss = ss.concat(seasons[r.name] || []); });
+    keys.forEach(function (a) {
+      var xs = ss.map(function (s) { return s['a_' + a]; }).filter(function (v) { return v !== null; });
+      if (xs.length) ring[si][a] = [quantile(xs, ch.ring[0]), quantile(xs, ch.ring[1])];
+    });
+  });
   Object.keys(seasons).forEach(function (name) {
     var ss = seasons[name];
     if (ss.length < 2) return;
