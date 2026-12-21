@@ -248,6 +248,36 @@ as the moments, situational and assist statistics.</li>
 </ul>
 </div>
 </div>
+<div id="player-cards" class="section level2">
+<h2>Player cards</h2>
+<div class="prose">
+<p>The cards are meant to welcome new and occasional players as much as the league's stars, so they compare a
+player with themselves and with players like them, never with a ranking. The chart, styles and badges are set in
+<code>cards.json</code>; the <a href="#reference/glossary/card-chart">glossary</a> gives the rules.</p>
+<ul>
+<li><strong>Real numbers, a fixed scale.</strong> The chart draws the player's actual values against the 5th to
+95th percentile of players at the same stage, as StatsBomb's radars do [@knutson2017; @durgapal_mplsoccer]; Opta's radars likewise benchmark
+against similar players and print the raw numbers [@whitmore2023]. Experience is no longer an axis, since a newcomer could
+never fill it; seasons and games are in the card's header.</li>
+<li><strong>A centre circle.</strong> Zero sits on an inner circle, not at the centre point, so a player with
+little on the board still gets a visible shape [@durgapal_mplsoccer]. Only the career is filled; the other series are outlines, as
+filled series hide each other [@knutson2017; @odds2011].</li>
+<li><strong>Self-comparison first.</strong> Best seasons are shown at first and the typical player only when
+asked for. Feedback that points at the task and at one's own progress tends to help more than comparison with
+others, for weaker performers too [@kluger1996; @butler1987], and being measured against a stronger group lowers how people rate
+themselves [@marsh2008]. Hence also newcomers measured against newcomers.</li>
+<li><strong>Radar or flower.</strong> In a comparison of radial charts, people read a flower chart better and
+liked it more than a radar [@albo2016]; radial charts in general are slower to read than Cartesian ones but suit
+a focus on one axis [@diehl2010]. The Cards page offers both.</li>
+<li><strong>Styles say how, not only how much.</strong> Most styles are shares of the player's own points
+(goals or assists, the moment, the situation, the teammates), so a low scorer can earn them; describing a
+player's style apart from their volume follows player-vector work in football [@decroos2020]. Every style needs a minimum
+sample, since a few games say little about a player [@efron1975], and the moment styles describe when points came
+without claiming a clutch skill [@solomonov2015; @schweickle2021]. The sources are listed under
+<a href="#reference/bibliography">Bibliography</a>.</li>
+</ul>
+</div>
+</div>
 <div id="from-workbook-to-page" class="section level2">
 <h2>From workbook to page</h2>
 <div class="prose">

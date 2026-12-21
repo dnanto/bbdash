@@ -4,8 +4,8 @@
 // progress, never league ranks or percentiles. The card markup is the scripts' markup, character for character;
 // tools/compare_player_cards.py checks that.
 
-// The signatures, style chart axes and badges are defined in cards.json (built into the page as CARDS_CFG); the
-// same file drives the card scripts. Each card kind has a 'stats' query with one row per player, and every axis value,
+// The style chart, styles and badges are defined in cards.json (built into the page as CARDS_CFG); the same file
+// drives the card scripts. Each card kind has a 'stats' query with one row per player, and every axis value, style,
 // badge condition and the pool are SQL expressions over that row.
 var CSEAS = { 21: 'Spring', 22: 'Summer', 23: 'Autumn', 24: 'Winter' };
 
@@ -37,32 +37,121 @@ function argmax(list, key) {   // Python's max(): the first of the largest
   return best;
 }
 
-// Everything the cards read, computed once: per kind, each eligible player's stats row, traits, pool shares,
-// signature and badges
+// Everything the cards read, computed once: per kind, each eligible player's stats row, axis values, styles, chart
+// scale, season highs, typical player and badges. A port of compute() in cards_config.py (player-cards).
+var CSHORT = { 21: 'Spr', 22: 'Sum', 23: 'Aut', 24: 'Win' };
+var C_HIGH = '#FDE68A', C_TYPICAL = '#F9A8D4', C_ORANGE = '#FB923C';   // season highs, typical player, the first style
+var CCX = 228, CCY = 170, CRR = 102;                                    // chart centre and radius (viewBox units)
 function cfgText(x) { return Array.isArray(x) ? x.join('\n') : x; }
 function cardQuery(k) {
+  var ch = k.chart, st = k.styles;
   var sel = k.axes.map(function (a) { return '(' + a.value + ') AS "a_' + a.key + '"'; })
-    .concat(k.badges.map(function (b, i) { return '(' + b.earned + ') AS "b' + i + '"'; }), ['(' + k.pool + ') AS "in_pool"']);
+    .concat(k.badges.map(function (b, i) { return '(' + b.earned + ') AS "b' + i + '"'; }), ['(' + k.pool + ') AS "in_pool"', '(' + ch.games + ') AS "chart_games"']);
+  sel.push('(CASE ' + ch.stages.map(function (s, i) { return 'WHEN (' + s.when + ') THEN ' + i; }).join(' ') + ' ELSE ' + (ch.stages.length - 1) + ' END) AS "stage"');
+  st.list.forEach(function (s, i) {
+    sel.push('(' + (s.value === undefined ? '1' : s.value) + ') AS "sv' + i + '"', '(' + s.eligible + ') AS "se' + i + '"', '(' + s.reason + ') AS "sr' + i + '"');
+  });
+  st.fallbacks.forEach(function (f, i) { sel.push('(' + f.when + ') AS "fw' + i + '"', '(' + f.reason + ') AS "fr' + i + '"'); });
   return 'SELECT s.*, ' + sel.join(', ') + ' FROM (\n' + cfgText(k.stats) + '\n) AS s WHERE ' + k.eligible;
 }
+function seasonQuery(k) {   // one row per player and season that counts for season highs, oldest season first
+  var ch = k.chart, sel = k.axes.map(function (a) { return '(' + a.value + ') AS "a_' + a.key + '"'; });
+  return 'SELECT s.name, s.season_id, ' + sel.join(', ') + ' FROM (\n' + cfgText(ch.season_stats) + '\n) AS s WHERE (' + ch.season_games + ') >= ' +
+    ch.season_min_games + ' ORDER BY s.name, s.season_id';
+}
+function quantile(xs, p) {   // interpolating between the two nearest values; null for no values
+  xs = xs.slice().sort(function (a, b) { return a - b; });
+  if (!xs.length) return null;
+  var i = (xs.length - 1) * p, lo = Math.floor(i), hi = Math.min(lo + 1, xs.length - 1);
+  return xs[lo] + (xs[hi] - xs[lo]) * (i - lo);
+}
 function cardKind(kind) {
-  var k = CARDS_CFG[kind], keys = k.axes.map(function (a) { return a.key; });
-  var used = Object.keys(VIEW_SQL).filter(function (v) { return new RegExp('\\b' + v + '\\b').test(cardQuery(k)); });
+  var k = CARDS_CFG[kind], ch = k.chart, st = k.styles, L = st.list, keys = k.axes.map(function (a) { return a.key; });
+  var used = Object.keys(VIEW_SQL).filter(function (v) { return new RegExp('\\b' + v + '\\b').test(cardQuery(k) + seasonQuery(k)); });
   materialize(BB.db, used);
   var rows = q(cardQuery(k)), out = {};
   rows.forEach(function (r) { r.traits = {}; keys.forEach(function (a) { r.traits[a] = r['a_' + a]; }); });
-  var pool = rows.filter(function (r) { return r.in_pool; }).map(function (r) { return r.traits; });
-  var lower = {}, weight = {};
-  k.axes.forEach(function (a) { lower[a.key] = !!a.lower_is_better; weight[a.key] = a.weight === undefined ? 1 : a.weight; });
+  var pool = rows.filter(function (r) { return r.in_pool; });
+  var vals = function (grp, a) { return grp.map(function (r) { return r.traits[a]; }).filter(function (v) { return v !== null; }); };
+  // the chart's scale: per stage, the ring percentiles of the pool players at that stage
+  var ring = {};
+  ch.stages.forEach(function (s, si) {
+    var grp = pool.filter(function (r) { return r.stage === si; });
+    if (!grp.length) grp = pool;
+    ring[si] = {};
+    keys.forEach(function (a) { ring[si][a] = [quantile(vals(grp, a), ch.ring[0]), quantile(vals(grp, a), ch.ring[1])]; });
+  });
+  // styles: each one's percentile among the eligible pool players
+  var pct = {};
+  L.forEach(function (s, i) {
+    if (s.always) return;
+    var low = !!s.lower_is_better;
+    var vs = pool.filter(function (r) { return r['se' + i] && r['sv' + i] !== null; }).map(function (r) { return r['sv' + i]; });
+    rows.forEach(function (r) {
+      var v = r['sv' + i];
+      if (!vs.length || !r['se' + i] || v === null || (!low && v <= 0)) return;
+      var n = vs.filter(function (x) { return low ? x > v : x < v; }).length;
+      (pct[r.name] = pct[r.name] || {})[i] = n / vs.length;
+    });
+  });
   rows.forEach(function (r) {
-    var share = keys.map(function (a) { return poolScore(pool, a, r.traits[a], lower[a]); });
-    var sg = k.signature, fb = sg.fallback;
-    var skill = argmax(sg.candidates, function (a) { return share[keys.indexOf(a)] * weight[a]; }), best = keys.indexOf(skill);
-    if (fb && share[keys.indexOf(fb.axis)] >= fb.min_share && share[best] * weight[skill] < fb.max_best) best = keys.indexOf(fb.axis);
+    var p = pct[r.name] || {}, chips = [], fams = {}, ok = [];
+    Object.keys(p).forEach(function (j) {
+      var i = +j, v = p[j], s = L[i];
+      if (v < s.min_pct) return;
+      if (s.only_if_others_below !== undefined && Object.keys(p).some(function (o) { return +o !== i && p[o] >= s.only_if_others_below; })) return;
+      ok.push([v, i]);
+    });
+    ok.sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; }).forEach(function (x) {
+      if (chips.length >= st.max_chips || fams[L[x[1]].family]) return;
+      chips.push(x[1]); fams[L[x[1]].family] = true;
+    });
+    L.forEach(function (s, i) {
+      if (s.always && r['se' + i]) { if (chips.length >= st.max_chips) chips[chips.length - 1] = i; else chips.push(i); }
+    });
+    var styles = chips.map(function (i) { return [L[i].name, r['sr' + i]]; });
+    if (!styles.length) {
+      for (var j = 0; j < st.fallbacks.length; j++) if (r['fw' + j]) { styles = [[st.fallbacks[j].name, r['fr' + j]]]; break; }
+    }
+    var ax = chips.length ? L[chips[0]].axis : undefined;
     var earned = k.badges.filter(function (b, i) { return r['b' + i]; }).map(function (b) { return b.name; }), hidden = {};
     k.badges.forEach(function (b) { if (earned.indexOf(b.name) >= 0) (b.replaces || []).forEach(function (x) { hidden[x] = true; }); });
     earned = earned.filter(function (b) { return !hidden[b]; }).slice(0, k.max_badges || 8);
-    out[r.name] = { row: r, traits: r.traits, share: share, best: best, signature: k.axes[best].signature, badges: earned };
+    out[r.name] = { row: r, traits: r.traits, styles: styles, best: keys.indexOf(ax), stage: r.stage, ring: ring[r.stage], highs: null,
+                    typical: null, typical_n: 0, typical_stage: true, badges: earned, signature: styles.length ? styles[0][0] : '' };
+  });
+  // the typical player of each first style: median of the pool players with it, at the same stage if there are enough
+  Object.keys(out).forEach(function (name) {
+    var o = out[name], sname = o.styles.length ? o.styles[0][0] : null;
+    var same = pool.map(function (r) { return out[r.name]; }).filter(function (x) { return x.styles.length && x.styles[0][0] === sname; });
+    var grp = same.filter(function (x) { return x.stage === o.stage; });
+    if (grp.length < ch.typical_min) { grp = same; o.typical_stage = false; }
+    if (sname === null || !grp.length) return;
+    o.typical = {};
+    keys.forEach(function (a) { o.typical[a] = quantile(vals(grp, a), 0.5); });
+    o.typical_n = grp.length;
+  });
+  // season highs: the best season on each axis, among seasons with enough games, when there are two or more
+  var labels = {};
+  q('SELECT id, year, season, session FROM season').forEach(function (s) {
+    labels[s.id] = (CSHORT[s.season] || s.season) + ' ' + s.year + (s.session && s.session > 1 ? ' (' + s.session + ')' : '');
+  });
+  var seasons = {};
+  q(seasonQuery(k)).forEach(function (s) { if (out[s.name]) (seasons[s.name] = seasons[s.name] || []).push(s); });
+  Object.keys(seasons).forEach(function (name) {
+    var ss = seasons[name];
+    if (ss.length < 2) return;
+    var value = {}, when = {};
+    k.axes.forEach(function (a) {
+      var low = !!a.lower_is_better, best = null;
+      ss.forEach(function (s) {
+        var v = s['a_' + a.key];
+        if (v === null) return;
+        if (best === null || (low ? v < best[0] : v > best[0])) best = [v, s.season_id];
+      });
+      value[a.key] = best ? best[0] : null; when[a.key] = best ? (labels[best[1]] || '') : '';
+    });
+    out[name].highs = { value: value, season: when };
   });
   return out;
 }
@@ -71,11 +160,6 @@ function cardData() {
   BB.cards = { runner: cardKind('runner'), goalie: cardKind('goalie') };
   materialize(BB.db, ['v_runner_season', 'v_runner_game', 'v_goalie_season', 'v_goalie_game', 'v_goalie_total', 'v_runner_rate', 'v_runner_career']);
   return BB.cards;
-}
-function poolScore(pool, k, v, lowerBetter) {   // mid-rank share of the pool below v; shapes the chart, never shown
-  var lo = 0, eq = 0;
-  pool.forEach(function (t) { var x = t[k]; if (lowerBetter ? x > v : x < v) lo++; if (x === v) eq++; });
-  return (lo + 0.5 * eq) / pool.length;
 }
 // An axis value as the chart shows it: {v}, {v:.2f}, {v:%} (times 100, rounded) and {s} (plural s)
 function axisFmt(axis, v) {
@@ -89,32 +173,149 @@ function axisFmt(axis, v) {
     return pyF(v, +d[1]);
   });
 }
-// The style chart: six axes, each the player's mid-rank in the pool, scaled so the strongest trait reaches the rim
-function radarSvg(t, axes, idx, best, accent, fill) {
-  var top = Math.max.apply(null, idx) || 1, sc = idx.map(function (i) { return Math.max(i / top, 0.06); });
-  var cx = 222, cy = 166, R = 108, o = [];
-  var pt = function (i, r) { var a = (-90 + 60 * i) * (Math.PI / 180); return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
-  var xy = function (p) { return pyF(p[0], 1) + ',' + pyF(p[1], 1); };
-  var i;
+function noZero(a) { var o = {}; Object.keys(a).forEach(function (x) { o[x] = a[x]; }); o.zero = null; return o; }
+function axisPlain(a, v) { return axisFmt(noZero(a), v).split(' ')[0]; }   // the value alone: '0.62', '45%'
+function chartScale(K, res, values) {   // 0 (inner circle) to 1 (outer ring) for each axis
+  return K.axes.map(function (a) {
+    var lo = res.ring[a.key][0], hi = res.ring[a.key][1], v = values[a.key], s;
+    if (v === null || v === undefined || lo === null) s = 0;
+    else if (a.lower_is_better) s = hi !== lo ? (hi - v) / (hi - lo) : 0;
+    else s = hi ? v / hi : 0;
+    return Math.min(Math.max(s, 0), 1);
+  });
+}
+// The style chart: a radar (chart-radar) and a flower (chart-flower) of the same series, career (s-you), season highs
+// (s-high) and the typical player of the first style (s-sig), then the labels. The page hides what it doesn't show.
+function chartSvg(K, res, accent) {
+  var axes = K.axes, N = axes.length, R0 = K.chart.centre, best = res.best, F = function (x) { return pyF(x, 1); };
+  var ang = function (i) { return (-90 + 360 / N * i) * (Math.PI / 180); };
+  var rad = function (v) { return CRR * (R0 + (1 - R0) * v); };
+  var pt = function (i, v) { var a = ang(i); return [CCX + rad(v) * Math.cos(a), CCY + rad(v) * Math.sin(a)]; };
+  var xy = function (p) { return F(p[0]) + ',' + F(p[1]); };
+  var style = res.styles.length ? res.styles[0][0] : '', hi = res.highs, i;
+  var series = [['s-sig', res.typical ? chartScale(K, res, res.typical) : null, C_TYPICAL],
+                ['s-high', hi ? chartScale(K, res, hi.value) : null, C_HIGH],
+                ['s-you', chartScale(K, res, res.traits), accent]];
+  var tip = function (cls, i) {
+    var a = axes[i];
+    if (cls === 's-you') return 'Career: ' + axisFmt(a, res.traits[a.key]);
+    if (cls === 's-high') return hi.value[a.key] !== null ? 'Best season: ' + axisFmt(noZero(a), hi.value[a.key]) + ' (' + hi.season[a.key] + ')' : 'Best season: none';
+    return 'Typical ' + style + ': ' + axisFmt(noZero(a), res.typical[a.key]);
+  };
+  var spokes = [];
+  for (i = 0; i < N; i++) {
+    var p0 = pt(i, 0), p1 = pt(i, 1);
+    spokes.push('<line x1="' + F(p0[0]) + '" y1="' + F(p0[1]) + '" x2="' + F(p1[0]) + '" y2="' + F(p1[1]) + '" stroke="rgba(255,255,255,.14)" stroke-width="1"></line>');
+  }
+  var all = function (f) { var o = []; for (var j = 0; j < N; j++) o.push(f(j)); return o; };
+  var o = ['<g class="chart-radar">'];
   [1 / 3, 2 / 3, 1].forEach(function (f) {
-    var qq = [0, 1, 2, 3, 4, 5].map(function (i) { return xy(pt(i, R * f)); }).join(' ');
-    o.push('<polygon points="' + qq + '" fill="' + (f === 1 ? 'rgba(255,255,255,.03)' : 'none') + '" stroke="rgba(255,255,255,.14)" stroke-width="1"></polygon>');
+    o.push('<polygon points="' + all(function (j) { return xy(pt(j, f)); }).join(' ') + '" fill="' + (f === 1 ? 'rgba(255,255,255,.03)' : 'none') + '" stroke="rgba(255,255,255,.14)" stroke-width="1"></polygon>');
   });
-  for (i = 0; i < 6; i++) { var p = pt(i, R); o.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + pyF(p[0], 1) + '" y2="' + pyF(p[1], 1) + '" stroke="rgba(255,255,255,.14)" stroke-width="1"></line>'); }
-  o.push('<polygon points="' + sc.map(function (v, i) { return xy(pt(i, R * v)); }).join(' ') + '" fill="' + fill + '" stroke="' + accent + '" stroke-width="2.5" stroke-linejoin="round"></polygon>');
-  sc.forEach(function (v, i) {
-    var p = pt(i, R * v);
-    o.push('<circle cx="' + pyF(p[0], 1) + '" cy="' + pyF(p[1], 1) + '" r="' + (i === best ? 6 : 4) + '" fill="' + (i === best ? '#FB923C' : accent) + '" stroke="#14213D" stroke-width="2"></circle>');
+  o.push('<circle cx="' + CCX + '" cy="' + CCY + '" r="' + F(rad(0)) + '" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.22)" stroke-width="1"></circle>');
+  o = o.concat(spokes);
+  series.forEach(function (se) {
+    var cls = se[0], sc = se[1], col = se[2];
+    if (!sc) return;
+    var you = cls === 's-you';
+    var g = '<g class="' + cls + '"><polygon points="' + sc.map(function (v, j) { return xy(pt(j, v)); }).join(' ') + '" fill="' + (you ? col : 'none') + '" fill-opacity="' + (you ? '.24' : '0') +
+      '" stroke="' + col + '" stroke-width="' + (you ? '2.5' : '2') + '"' + (cls === 's-sig' ? ' stroke-dasharray="2 3"' : '') + ' stroke-linejoin="round"></polygon>';
+    sc.forEach(function (v, j) {
+      var big = you && j === best, p = pt(j, v);
+      g += '<circle cx="' + F(p[0]) + '" cy="' + F(p[1]) + '" r="' + (big ? 6 : 4) + '" fill="' + (big ? C_ORANGE : col) + '" fill-opacity=".45" stroke="' + col + '" stroke-opacity=".5" stroke-width="1"><title>' + tip(cls, j) + '</title></circle>';
+    });
+    o.push(g + '</g>');
   });
-  axes.forEach(function (ax, i) {
-    var p = pt(i, R + 18), a = (i === 0 || i === 3) ? 'middle' : ((i === 1 || i === 2) ? 'start' : 'end');
-    var y = p[1] + { 0: -22, 3: 12, 1: -4, 5: -4, 2: 4, 4: 4 }[i], col = i === best ? '#FB923C' : '#DCE3F2';
-    o.push('<text x="' + pyF(p[0], 1) + '" y="' + pyF(y, 1) + '" text-anchor="' + a + '" font-size="11" font-weight="700" letter-spacing="1" fill="' + col + '">' + ax.label + '</text>');
-    o.push('<text x="' + pyF(p[0], 1) + '" y="' + pyF(y + 14, 1) + '" text-anchor="' + a + '" font-size="10.5" fill="#A9B6D3">' + axisFmt(ax, t[ax.key]) + '</text>');
+  o.push('</g>');
+  o.push('<g class="chart-flower">');
+  [0, 1 / 3, 2 / 3, 1].forEach(function (f) {
+    o.push('<circle cx="' + CCX + '" cy="' + CCY + '" r="' + F(rad(f)) + '" fill="' + (f === 0 ? 'rgba(255,255,255,.04)' : (f === 1 ? 'rgba(255,255,255,.03)' : 'none')) +
+      '" stroke="rgba(255,255,255,' + (f === 0 ? '.22' : '.14') + ')" stroke-width="1"></circle>');
+  });
+  o = o.concat(spokes);
+  var w = (360 / N * 0.62) * (Math.PI / 180);
+  series.forEach(function (se) {
+    var cls = se[0], sc = se[1], col = se[2];
+    if (!sc) return;
+    var g = '<g class="' + cls + '">';
+    sc.forEach(function (v, j) {
+      var a = ang(j), a0 = a - w / 2, a1 = a + w / 2, r1, d;
+      if (cls === 's-you') {
+        var r0 = rad(0), c2 = j === best ? C_ORANGE : col;
+        r1 = rad(Math.max(v, 0.03));
+        d = 'M' + F(CCX + r0 * Math.cos(a0)) + ',' + F(CCY + r0 * Math.sin(a0)) + ' L' + F(CCX + r1 * Math.cos(a0)) + ',' + F(CCY + r1 * Math.sin(a0)) +
+          ' A' + F(r1) + ',' + F(r1) + ' 0 0 1 ' + F(CCX + r1 * Math.cos(a1)) + ',' + F(CCY + r1 * Math.sin(a1)) +
+          ' L' + F(CCX + r0 * Math.cos(a1)) + ',' + F(CCY + r0 * Math.sin(a1)) + ' A' + F(r0) + ',' + F(r0) + ' 0 0 0 ' + F(CCX + r0 * Math.cos(a0)) + ',' + F(CCY + r0 * Math.sin(a0)) + ' Z';
+        g += '<path d="' + d + '" fill="' + c2 + '" fill-opacity="' + (j === best ? '.55' : '.35') + '" stroke="' + c2 + '" stroke-opacity=".8" stroke-width="1.5"><title>' + tip(cls, j) + '</title></path>';
+      } else {
+        var b0 = a0 - 0.06, b1 = a1 + 0.06;
+        r1 = rad(v);
+        d = 'M' + F(CCX + r1 * Math.cos(b0)) + ',' + F(CCY + r1 * Math.sin(b0)) + ' A' + F(r1) + ',' + F(r1) + ' 0 0 1 ' + F(CCX + r1 * Math.cos(b1)) + ',' + F(CCY + r1 * Math.sin(b1));
+        g += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="3" stroke-linecap="round"' + (cls === 's-sig' ? ' stroke-dasharray="1 5"' : '') + '><title>' + tip(cls, j) + '</title></path>';
+      }
+    });
+    o.push(g + '</g>');
+  });
+  o.push('</g>');
+  axes.forEach(function (a, j) {
+    var an = ang(j), cs = Math.cos(an), sn = Math.sin(an);
+    var x = CCX + (CRR + 18) * cs, y = CCY + (CRR + 18) * sn;
+    var anchor = Math.abs(cs) < 0.2 ? 'middle' : (cs > 0 ? 'start' : 'end');
+    y += sn < -0.9 ? -42 : (sn > 0.5 ? 8 : -6);
+    o.push('<text x="' + F(x) + '" y="' + F(y) + '" text-anchor="' + anchor + '" font-size="11" font-weight="700" letter-spacing="1" fill="' + (j === best ? C_ORANGE : '#DCE3F2') + '">' + a.label + '</text>');
+    if (a.formula) o.push('<text x="' + F(x) + '" y="' + F(y + 12) + '" text-anchor="' + anchor + '" font-size="9.5" fill="#8C99B8"><title>' + pyE(a.description.replace(/<[^>]*>/g, '')) + '</title>' + formulaSvg(a.formula) + '</text>');
+    o.push('<text x="' + F(x) + '" y="' + F(y + 24) + '" text-anchor="' + anchor + '" font-size="10.5" fill="#A9B6D3">' + axisFmt(a, res.traits[a.key]) + '</text>');
+    var v = hi ? hi.value[a.key] : null;
+    if (v !== null && (v !== 0 || a.lower_is_better)) {
+      o.push('<text class="s-high" x="' + F(x) + '" y="' + F(y + 36) + '" text-anchor="' + anchor + '" font-size="9.5" fill="' + C_HIGH + '">best ' + axisPlain(a, v) + ' &#183; ' + hi.season[a.key] + '</text>');
+    }
   });
   return o.join('\n');
 }
-function axesAria(axes, t) { return axes.map(function (a) { return pyTitle(a.label) + ' ' + axisFmt(a, t[a.key]); }).join(', '); }
+var FORMULA_SUB = /_(\{[^}]*\}|[A-Za-z0-9])/g;   // a subscript in an axis formula: _r or _{abc}
+function formulaSvg(f) {   // an axis formula as SVG text: each subscript a smaller tspan set 2.5 units down, the text after it set back up
+  var o = '', pos = 0, down = false, m;
+  FORMULA_SUB.lastIndex = 0;
+  while ((m = FORMULA_SUB.exec(f))) {
+    var pre = f.slice(pos, m.index);
+    if (pre) { o += down ? '<tspan dy="-2.5">' + pre + '</tspan>' : pre; down = false; }
+    o += '<tspan' + (down ? '' : ' dy="2.5"') + ' font-size="7">' + m[1].replace(/^\{|\}$/g, '') + '</tspan>'; down = true; pos = m.index + m[0].length;
+  }
+  var rest = f.slice(pos);
+  return o + (down && rest ? '<tspan dy="-2.5">' + rest + '</tspan>' : rest);
+}
+function ringNote(K, res) { return 'outer ring: top ' + K.label.toLowerCase() + 's with ' + K.chart.stages[res.stage].label; }
+function chartLegend(K, res, accent, fill) {   // the key under the chart, and the early-read note for few games
+  var ch = K.chart, sw = 'display:inline-block;width:14px;vertical-align:3px;margin-right:5px;';
+  var items = ['<span><i style="' + sw + 'height:7px;border-radius:2px;background:' + fill + ';border:1px solid ' + accent + ';vertical-align:0"></i>career</span>'];
+  if (res.highs) items.push('<span class="s-high"><i style="' + sw + 'border-top:2px solid ' + C_HIGH + '"></i>best season</span>');
+  else items.push('<span class="s-high">best seasons: after two seasons of ' + ch.season_min_games + '+ games</span>');
+  if (res.typical) {
+    var n = res.typical_n;
+    items.push('<span class="s-sig" title="The median of ' + n + ' ' + K.label.toLowerCase() + (n === 1 ? '' : 's') + ' whose first style is ' + pyE(res.styles[0][0]) + ' (' +
+      (res.typical_stage ? ch.stages[res.stage].label : 'all stages') + ')"><i style="' + sw + 'border-top:2px dotted ' + C_TYPICAL + '"></i>typical ' + pyE(res.styles[0][0]) + '</span>');
+  }
+  var o = '<div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;color:#A9B6D3;padding-left:4px">' + items.join('') + '</div>', g = res.row.chart_games;
+  if (g < ch.early_games) {
+    o += '\n<div style="font-size:11px;font-style:italic;color:#DCE3F2;padding-left:4px">Early read: ' + g + ' ' +
+      (K.label === 'Runner' ? (g === 1 ? 'recorded game' : 'recorded games') : (g === 1 ? 'game in net' : 'games in net')) + ' so far. The shape settles as they play more.</div>';
+  }
+  return o;
+}
+function styleChips(res) {   // beside the photo: the first style filled, the others outlined
+  return '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">' + res.styles.map(function (s, i) {
+    return i === 0
+      ? '<span title="' + pyE(s[1]) + '" style="font-size:11px;font-weight:800;letter-spacing:.1em;color:#14213D;background:#FB923C;border-radius:999px;padding:4px 10px">' + pyE(s[0].toUpperCase()) + '</span>'
+      : '<span title="' + pyE(s[1]) + '" style="font-size:10px;font-weight:700;letter-spacing:.08em;color:#FB923C;border:1px solid rgba(251,146,60,.6);border-radius:999px;padding:3px 8px">' + pyE(s[0].toUpperCase()) + '</span>';
+  }).join('') + '</div>';
+}
+function styleLines(res) {   // the styles and their reasons, for the back of the card
+  return res.styles.map(function (s, i) { return '<b style="color:' + (i === 0 ? C_ORANGE : '#DCE3F2') + ';font-weight:700">' + pyE(s[0]) + '</b> ' + pyE(s[1]); }).join(' &middot; ');
+}
+function chartAria(K, res) {
+  return (res.styles.length ? 'Styles: ' + res.styles.map(function (s) { return s[0]; }).join(', ') : 'No style yet') + '. ' +
+    K.axes.map(function (a) { return pyTitle(a.label) + ' ' + axisFmt(a, res.traits[a.key]); }).join(', ');
+}
 
 var R_CHECK = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="#5EEAD4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
 var G_CHECK = R_CHECK.replace('#5EEAD4', '#A5B4FC');
@@ -130,8 +331,7 @@ function runnerCard(name) {
   var t = res.traits, rt = q('SELECT * FROM v_runner_rate WHERE name = ?', [name])[0], k = q('SELECT * FROM v_runner_career WHERE name = ?', [name])[0];
   var seas = q('SELECT * FROM v_runner_season WHERE name = ? ORDER BY season_id DESC', [name]);
   var y0 = Math.min.apply(null, seas.map(function (s) { return s.year; })), cur = seas.filter(function (s) { return s.team; })[0] || seas[0];
-  var svg = radarSvg(t, K.axes, res.share, res.best, '#5EEAD4', 'rgba(94,234,212,.24)'), sigName = res.signature, fl = firstLast(name);
-  var aria = axesAria(K.axes, t);
+  var svg = chartSvg(K, res, '#5EEAD4'), fl = firstLast(name);
   var stat = function (v, lab) { return '<div><div class="num" style="font-size:28px;font-weight:700;line-height:1.05">' + v + '</div><div class="k">' + lab + '</div></div>'; };
   var front = '<div style="width:500px;height:700px;box-sizing:border-box;border-radius:24px;background:#14213D;color:#fff;border:1px solid rgba(255,255,255,.12);overflow:hidden">\n' +
     '<div style="height:5px;background:#5EEAD4"></div>\n' +
@@ -143,7 +343,7 @@ function runnerCard(name) {
     '<div style="display:flex;gap:18px;height:160px">\n' +
     '<div data-picture-slot style="width:128px;height:160px;flex:none;border-radius:14px;background:#1E2F55;border:1px solid rgba(255,255,255,.14);display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;box-sizing:border-box;font-size:11px;color:#A9B6D3">Player photo</div>\n' +
     '<div style="display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-width:0">\n' +
-    '<span style="align-self:flex-start;font-size:11px;font-weight:800;letter-spacing:.1em;color:#14213D;background:#FB923C;border-radius:999px;padding:4px 10px">' + sigName.toUpperCase() + '</span>\n' +
+    styleChips(res) + '\n' +
     '<h1 style="margin:0;font-family:\'Space Grotesk\',Inter,sans-serif;font-size:36px;line-height:1;font-weight:700;letter-spacing:-.01em">' + pyE(fl[0]) + '<br>' + pyE(fl[1]) + '</h1>\n' +
     '<div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#DCE3F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><i class="dot" style="background:' + pyE(cur.color || '#666') + ';margin-right:0;flex:none"></i>' + pyE(cur.team || 'Substitute') + ' &middot; ' + CSEAS[cur.season] + ' ' + cur.year + '</div>\n' +
     '<div style="font-size:13px;color:#A9B6D3">Playing since ' + y0 + '</div>\n' +
@@ -155,11 +355,12 @@ function runnerCard(name) {
     '<div style="display:flex;flex-direction:column;gap:4px">\n' +
     '<div style="display:flex;justify-content:space-between;align-items:center;height:16px">\n' +
     '<span class="k" style="color:#DCE3F2">PLAYING STYLE</span>\n' +
-    '<span style="font-size:11px;color:#A9B6D3">scaled to their own strongest trait</span>\n' +
+    '<span style="font-size:11px;color:#A9B6D3">' + ringNote(K, res) + '</span>\n' +
     '</div>\n' +
-    '<svg viewBox="-4 0 452 324" width="452" height="324" role="img" aria-label="Playing style chart. Strongest trait: ' + sigName + '. ' + aria + '" style="display:block;font-family:Inter,system-ui,sans-serif">\n' +
+    '<svg viewBox="-28 -4 484 320" width="452" height="299" role="img" aria-label="Playing style chart. ' + chartAria(K, res) + '" style="display:block;font-family:Inter,system-ui,sans-serif">\n' +
     svg + '\n' +
     '</svg>\n' +
+    chartLegend(K, res, '#5EEAD4', 'rgba(94,234,212,.24)') + '\n' +
     '</div>\n' +
     '</div>\n' +
     '</div>\n';
@@ -218,10 +419,13 @@ function runnerCard(name) {
     rows.join('\n') + '\n' +
     '</tbody></table>\n' +
     '</div>\n' +
-    '<div style="margin-top:auto;font-size:10.5px;line-height:1.5;color:#A9B6D3">The style chart compares each trait with a typical runner, then scales the shape to this player\'s strongest trait, so every card shows a full profile. It is not a ranking. Cleanliness is the share of recorded games without a penalty; consistency is the share with at least one point.</div>\n' +
+    '<div style="margin-top:auto;display:flex;flex-direction:column;gap:6px">\n' +
+    '<div style="font-size:11.5px;line-height:1.45;color:#A9B6D3">' + styleLines(res) + '</div>\n' +
+    '<div style="font-size:10.5px;line-height:1.5;color:#A9B6D3">The chart shows this player\'s own numbers. Its outer ring is the top level among runners at the same stage; it is not a ranking.</div>\n' +
+    '</div>\n' +
     '</div>\n' +
     '</div>\n';
-  return { front: front, back: back, signature: sigName, badges: earned };
+  return { front: front, back: back, signature: res.signature, styles: res.styles, badges: earned };
 }
 
 // The goalie card
@@ -234,9 +438,8 @@ function goalieCard(name) {
              "ORDER BY g.season_id DESC, (r.team LIKE 'FREE AGENT%' OR r.team IS NULL)", [name]);
   var seen = {}; gs = gs.filter(function (s) { if (seen[s.season_id]) return false; seen[s.season_id] = true; return true; });   // one row per season, a named team first
   var y0 = Math.min.apply(null, gs.map(function (s) { return s.year; })), cur = gs[0];
-  var svg = radarSvg(t, K.axes, res.share, res.best, '#A5B4FC', 'rgba(165,180,252,.24)'), sigName = res.signature, fl = firstLast(name), team = cur.team || 'Substitute';
+  var svg = chartSvg(K, res, '#A5B4FC'), fl = firstLast(name), team = cur.team || 'Substitute';
   var pct = function (sv, sh) { return sh ? pyRound(100 * sv / sh) + '%' : 'N/A'; };
-  var aria = 'Goaltending style chart. Strongest trait: ' + sigName + '. ' + axesAria(K.axes, t);
   var stat = function (v, lab) { return '<div><div class="num" style="font-size:28px;font-weight:700;line-height:1.05">' + v + '</div><div class="k">' + lab + '</div></div>'; };
   var front = '<div style="width:500px;height:700px;box-sizing:border-box;border-radius:24px;background:#14213D;color:#fff;border:1px solid rgba(255,255,255,.12);overflow:hidden">\n' +
     '<div style="height:5px;background:#A5B4FC"></div>\n' +
@@ -248,7 +451,7 @@ function goalieCard(name) {
     '<div style="display:flex;gap:18px;height:160px">\n' +
     '<div data-picture-slot style="width:128px;height:160px;flex:none;border-radius:14px;background:#1E2F55;border:1px solid rgba(255,255,255,.14);display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;box-sizing:border-box;font-size:11px;color:#A9B6D3">Player photo</div>\n' +
     '<div style="display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-width:0">\n' +
-    '<span style="align-self:flex-start;font-size:11px;font-weight:800;letter-spacing:.1em;color:#14213D;background:#FB923C;border-radius:999px;padding:4px 10px">' + sigName.toUpperCase() + '</span>\n' +
+    styleChips(res) + '\n' +
     '<h1 style="margin:0;font-family:\'Space Grotesk\',Inter,sans-serif;font-size:36px;line-height:1;font-weight:700;letter-spacing:-.01em">' + pyE(fl[0]) + '<br>' + pyE(fl[1]) + '</h1>\n' +
     '<div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#DCE3F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><i class="dot" style="background:' + pyE(cur.color || '#666') + ';margin-right:0;flex:none"></i>' + pyE(team) + ' &middot; ' + CSEAS[cur.season] + ' ' + cur.year + '</div>\n' +
     '<div style="font-size:13px;color:#A9B6D3">In net since ' + y0 + '</div>\n' +
@@ -260,11 +463,12 @@ function goalieCard(name) {
     '<div style="display:flex;flex-direction:column;gap:4px">\n' +
     '<div style="display:flex;justify-content:space-between;align-items:center;height:16px">\n' +
     '<span class="k" style="color:#DCE3F2">GOALTENDING STYLE</span>\n' +
-    '<span style="font-size:11px;color:#A9B6D3">scaled to their own strongest trait</span>\n' +
+    '<span style="font-size:11px;color:#A9B6D3">' + ringNote(K, res) + '</span>\n' +
     '</div>\n' +
-    '<svg viewBox="-4 0 452 324" width="452" height="324" role="img" aria-label="' + aria + '" style="display:block;font-family:Inter,system-ui,sans-serif">\n' +
+    '<svg viewBox="-28 -4 484 320" width="452" height="299" role="img" aria-label="Goaltending style chart. ' + chartAria(K, res) + '" style="display:block;font-family:Inter,system-ui,sans-serif">\n' +
     svg + '\n' +
     '</svg>\n' +
+    chartLegend(K, res, '#A5B4FC', 'rgba(165,180,252,.24)') + '\n' +
     '</div>\n' +
     '</div>\n' +
     '</div>\n';
@@ -296,7 +500,7 @@ function goalieCard(name) {
     : '<span class="num" style="font-size:15px;line-height:1.2;font-weight:700;color:#FB923C">First win ahead</span><span class="k">WINS</span><span style="font-size:11px;color:#A9B6D3">every save counts</span>';
   var back = '<div style="width:500px;height:700px;box-sizing:border-box;border-radius:24px;background:#14213D;color:#fff;border:1px solid rgba(255,255,255,.12);overflow:hidden">\n' +
     '<div style="height:5px;background:#A5B4FC"></div>\n' +
-    '<div style="height:695px;box-sizing:border-box;padding:20px 24px 22px;display:flex;flex-direction:column;gap:16px">\n' +
+    '<div style="height:695px;box-sizing:border-box;padding:20px 24px 22px;display:flex;flex-direction:column;gap:12px">\n' +
     '<div style="display:flex;justify-content:space-between;align-items:baseline">\n' +
     '<h1 style="margin:0;font-family:\'Space Grotesk\',Inter,sans-serif;font-size:24px;font-weight:700">' + pyE(name) + '</h1>\n' +
     '<span class="k" style="color:#A5B4FC">GOALIE</span>\n' +
@@ -327,10 +531,13 @@ function goalieCard(name) {
     rows.join('\n') + '\n' +
     '</tbody></table>\n' +
     '</div>\n' +
-    '<div style="margin-top:auto;font-size:10.5px;line-height:1.5;color:#A9B6D3">The style chart compares each trait with a typical goalie and is scaled to this goalie\'s strongest trait; it is not a ranking. Save % uses games with shots recorded. Wins and ties count games where the goalie\'s side is known.</div>\n' +
+    '<div style="margin-top:auto;display:flex;flex-direction:column;gap:6px">\n' +
+    '<div style="font-size:11.5px;line-height:1.45;color:#A9B6D3">' + styleLines(res) + '</div>\n' +
+    '<div style="font-size:10.5px;line-height:1.5;color:#A9B6D3">Save % counts games with shots recorded; wins and ties, games with a known side.</div>\n' +
+    '</div>\n' +
     '</div>\n' +
     '</div>\n';
-  return { front: front, back: back, signature: sigName, badges: earned };
+  return { front: front, back: back, signature: res.signature, styles: res.styles, badges: earned };
 }
 
 // ---------------------------------------------------------------- the page: a player picker and the picked players' cards
@@ -347,20 +554,29 @@ function renderCards(arg) {
   players.forEach(function (p) { byName[p.name] = p; });
   var picked = (arg || '').split(',').map(function (s) { try { return decodeURIComponent(s); } catch (e) { return ''; } })
     .filter(function (n, i, a) { return byName[n] && a.indexOf(n) === i; });
-  // suggestions: the career points leader, the goalie with most games and the latest season's points leader
-  var top = function (rows) { return rows.length ? rows[0].name : null; };
-  var tries = [top(q('SELECT name FROM v_runner_career ORDER BY P DESC LIMIT 1')),
-               top(q('SELECT goalie AS name FROM v_goalie_total ORDER BY GP DESC LIMIT 1')),
-               top(q('SELECT name FROM v_runner_season WHERE season_id = (SELECT MAX(season_id) FROM v_runner_season) ORDER BY P DESC, G DESC LIMIT 1'))]
-    .filter(function (n, i, a) { return n && byName[n] && a.indexOf(n) === i; });
+  // suggestions: three players picked at random, new ones each time the empty list is shown
+  function randomTries() {
+    var pool = players.map(function (p) { return p.name; }), out = [];
+    while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    return out;
+  }
   var app = document.getElementById('app');
   app.innerHTML = "<div class='page-head'><h1>Cards</h1><p class='lede'>Trading cards made from each player's own numbers: a style chart, " +
-    'personal bests, badges and the next milestones. They show no ranks, so a newcomer gets a full card too. ' +
-    "Pick players to make their cards; the <a href='#reference/glossary/badges'>glossary</a> explains the badges.</p></div>" +
+    'their playing styles, personal bests, badges and the next milestones. They show no ranks: the chart measures a player against players ' +
+    "at the same stage of their career, and marks their own best seasons. Pick players to make their cards; the glossary explains the " +
+    "<a href='#reference/glossary/card-chart'>chart</a>, the <a href='#reference/glossary/styles'>styles</a> and the <a href='#reference/glossary/badges'>badges</a>.</p></div>" +
     "<div><div class='card-picker'><label for='card-pick'>Add a player</label><div class='card-pick-row'>" +
     "<input id='card-pick' type='text' placeholder='Type a name' autocomplete='off' spellcheck='false'>" +
     "<button type='button' class='card-btn' id='card-add'>Add</button><button type='button' class='card-btn ghost' id='card-random'>Random player</button></div>" +
     "<p class='card-msg' id='card-msg' aria-live='polite'></p><div class='card-picked' id='card-picked'></div></div></div>" +
+    "<div class='card-view' id='card-view'>" +
+    "<div class='pf-mode' role='radiogroup' aria-label='Chart'>" + [['radar', 'Radar'], ['flower', 'Flower']].map(function (x) {
+      return "<button type='button' role='radio' aria-checked='" + ((CARD_VIEW.chart === x[0]) + '') + "' data-chart='" + x[0] + "'>" + x[1] + '</button>';
+    }).join('') + '</div>' +
+    "<label class='pf-pick" + (CARD_VIEW.highs ? ' on' : '') + "'><input type='checkbox' id='card-highs'" + (CARD_VIEW.highs ? ' checked' : '') + '>' +
+    "<i class='cv-key high'></i>Best seasons</label>" +
+    "<label class='pf-pick" + (CARD_VIEW.typical ? ' on' : '') + "'><input type='checkbox' id='card-typical'" + (CARD_VIEW.typical ? ' checked' : '') + '>' +
+    "<i class='cv-key typical'></i>Typical player of their style</label></div>" +
     "<div id='card-list'></div>" + updatedHtml();
 
   var input = document.getElementById('card-pick'), msg = document.getElementById('card-msg');
@@ -368,12 +584,25 @@ function renderCards(arg) {
     var h = '#cards' + (picked.length ? '/' + picked.map(encodeURIComponent).join(',') : '');
     if (location.hash !== h) history.replaceState(null, '', h);
   }
+  function view() {   // which chart and series the cards show (classes on the card list, see app.css)
+    var list = document.getElementById('card-list');
+    list.classList.toggle('cv-flower', CARD_VIEW.chart === 'flower');
+    list.classList.toggle('cv-nohighs', !CARD_VIEW.highs);
+    list.classList.toggle('cv-typical', CARD_VIEW.typical);
+    document.querySelectorAll('#card-view [data-chart]').forEach(function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-chart') === CARD_VIEW.chart)); });
+    document.getElementById('card-highs').parentNode.classList.toggle('on', CARD_VIEW.highs);
+    document.getElementById('card-typical').parentNode.classList.toggle('on', CARD_VIEW.typical);
+    document.getElementById('card-view').hidden = !picked.length;
+    try { localStorage.setItem('bbdash-card-view', JSON.stringify(CARD_VIEW)); } catch (e) { /* storage off: the choice lasts for this visit */ }
+  }
   function draw() {
     document.getElementById('card-picked').innerHTML = picked.length ? picked.map(function (n) {
       return "<button type='button' class='card-chip' data-remove='" + esc(n) + "' aria-label='Remove " + esc(n) + "'>" + esc(n) + " <span aria-hidden='true'>&times;</span></button>";
     }).join('') + (picked.length > 1 ? "<button type='button' class='card-clear' id='card-clear'>Clear all</button>" : '') : '';
     var list = document.getElementById('card-list');
+    view();
     if (!picked.length) {
+      var tries = randomTries();
       list.innerHTML = "<p class='card-empty'>No players picked yet." + (tries.length ? ' Try ' + tries.map(function (n) {
         return "<a href='#cards/" + encodeURIComponent(n) + "' data-pick='" + esc(n) + "'>" + esc(n) + '</a>';
       }).join(', ').replace(/, ([^,]*)$/, ' or $1') + '.' : '') + '</p>';
@@ -384,7 +613,7 @@ function renderCards(arg) {
       [['runner', runnerCard], ['goalie', goalieCard]].forEach(function (kind) {
         if (!p[kind[0]]) return;
         var c = kind[1](n);
-        h += "<h3 class='card-kind'>" + (kind[0] === 'runner' ? 'Runner card' : 'Goalie card') + " <span>&middot; " + esc(c.signature) + '</span></h3>' +
+        h += "<h3 class='card-kind'>" + (kind[0] === 'runner' ? 'Runner card' : 'Goalie card') + " <span>&middot; " + esc(c.styles.map(function (x) { return x[0]; }).join(', ')) + '</span></h3>' +
           "<div class='card-pair'>" + ['front', 'back'].map(function (side) {
             return "<div class='pcard' aria-label='" + esc(n) + ' ' + kind[0] + ' card, ' + side + "'><div class='pcard-in bbcard " + kind[0] + "'>" + c[side] + '</div></div>';
           }).join('') + '</div>';
@@ -414,15 +643,24 @@ function renderCards(arg) {
     var left = players.filter(function (p) { return picked.indexOf(p.name) < 0; });
     if (left.length) pick(left[Math.floor(Math.random() * left.length)].name);
   });
+  document.getElementById('card-highs').addEventListener('change', function (e) { CARD_VIEW.highs = e.target.checked; view(); });
+  document.getElementById('card-typical').addEventListener('change', function (e) { CARD_VIEW.typical = e.target.checked; view(); });
   CARD_CLICK = function (e) {
-    var r = e.target.closest('[data-remove]'), c = e.target.closest('#card-clear'), t = e.target.closest('[data-pick]');
-    if (r) { picked.splice(picked.indexOf(r.getAttribute('data-remove')), 1); save(); draw(); }
+    var r = e.target.closest('[data-remove]'), c = e.target.closest('#card-clear'), t = e.target.closest('[data-pick]'), v = e.target.closest('[data-chart]');
+    if (v) { CARD_VIEW.chart = v.getAttribute('data-chart'); view(); }
+    else if (r) { picked.splice(picked.indexOf(r.getAttribute('data-remove')), 1); save(); draw(); }
     else if (c) { picked = []; save(); draw(); }
     else if (t) { e.preventDefault(); pick(t.getAttribute('data-pick')); }
   };
   draw();
 }
 var CARD_CLICK = null;   // the cards page's click handler, replaced at every visit to the page
+// The chart the cards show (radar or flower) and its overlays, kept for the next visit when the browser allows it
+var CARD_VIEW = (function () {
+  var v = { chart: 'radar', highs: true, typical: false };
+  try { var s = JSON.parse(localStorage.getItem('bbdash-card-view') || '{}'); if (s.chart === 'flower') v.chart = 'flower'; if (s.highs === false) v.highs = false; if (s.typical === true) v.typical = true; } catch (e) { /* use the defaults */ }
+  return v;
+})();
 document.addEventListener('click', function (e) { if (BB.page === 'cards' && CARD_CLICK) CARD_CLICK(e); });
 // Cards are drawn at 500 x 700 and scaled down to fit narrow screens
 function fitCards() {

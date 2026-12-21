@@ -1,12 +1,24 @@
 {
   "about": [
-    "Signatures and badges of the player cards. Read by the Cards page (build.py builds it into bbdash.html) and by",
+    "Player cards: style chart, styles and badges. Read by the Cards page (build.py builds it into bbdash.html) and by",
     "the prototype-2 card scripts. Every expression is SQLite SQL over one row of the card's 'stats' query, so a",
     "column of that query can be used by name. Lists of strings are joined with newlines.",
     "Axis 'format': {v} the value, {v:.2f} with 2 decimals, {v:%} the value times 100 rounded to a whole percent,",
     "{s} an s unless the value is 1. 'zero' is shown instead when the value is 0.",
-    "Signature: the candidate axis with the largest pool share times its weight (the first on a tie). The fallback",
-    "axis is chosen instead when its share is at least min_share and the best candidate's is below max_best.",
+    "Chart: the player's actual values. Each axis runs from 0 (the inner circle, 'centre' of the radius) to the",
+    "'ring' percentiles of the pool players at the same stage: the high one for most axes; lower_is_better axes run",
+    "from the high percentile (inner circle) to the low one (outer ring). Stages: the first 'when' that is true.",
+    "Season highs: the 'season_stats' query has one row per player and season, with the columns the axis values use;",
+    "seasons with at least season_min_games (season_games) count, and the overlay needs two such seasons. The typical",
+    "player: the median of the pool players with the same first style at the same stage (all stages when fewer than",
+    "typical_min). early_games: below this many games (games) the card says the shape is an early read.",
+    "Styles: a style's percentile is the share of eligible pool players with a lower value (higher for",
+    "lower_is_better). A player qualifies with a value above 0 (any value when lower_is_better) and a percentile of",
+    "at least min_pct; only_if_others_below: only when no other style of theirs reaches that percentile. Qualifying",
+    "styles are shown strongest first, one per family, at most max_chips. An 'always' style is added whenever",
+    "'eligible' is true, after the others (in place of the last one when the card is full). With no style, the first",
+    "fallback whose 'when' is true. 'reason' is the line shown with the style; 'axis' is the chart axis it",
+    "highlights when it comes first.",
     "Badges: shown in this order, at most max_badges; an earned badge hides the badges it replaces."
   ],
   "runner": {
@@ -15,11 +27,27 @@
     "pool": "GPR >= 8",
     "pool_description": "runners with 8 or more recorded games",
     "stats": [
+      "WITH inv AS (   -- every point of a recorded goal, with the moment it came in",
+      "  SELECT shooter AS name, 1 AS goal, n_goal, own, opp, period, time, PP, SH FROM v_goal WHERE shooter IS NOT NULL",
+      "  UNION ALL SELECT assist1, 0, n_goal, own, opp, period, time, PP, SH FROM v_goal WHERE assist1 IS NOT NULL",
+      "  UNION ALL SELECT assist2, 0, n_goal, own, opp, period, time, PP, SH FROM v_goal WHERE assist2 IS NOT NULL",
+      "), pair AS (    -- goals two players combined on (scorer and an assister), counted for both",
+      "  SELECT a AS name, b AS partner, COUNT(*) AS n FROM (",
+      "    SELECT shooter AS a, assist1 AS b FROM v_goal WHERE shooter IS NOT NULL AND assist1 IS NOT NULL",
+      "    UNION ALL SELECT shooter, assist2 FROM v_goal WHERE shooter IS NOT NULL AND assist2 IS NOT NULL",
+      "    UNION ALL SELECT assist1, shooter FROM v_goal WHERE shooter IS NOT NULL AND assist1 IS NOT NULL",
+      "    UNION ALL SELECT assist2, shooter FROM v_goal WHERE shooter IS NOT NULL AND assist2 IS NOT NULL",
+      "  ) GROUP BY a, b",
+      ")",
       "SELECT r.name, r.GP, r.GPR, r.G, r.A, r.PTG, k.SZN, k.G AS career_G, k.A AS career_A,",
       "       COALESCE(gw.GWP, 0) AS GWP, COALESCE(gw.GWG, 0) AS GWG, COALESCE(mo.HAT, 0) AS HAT,",
       "       COALESCE(mp.n, 0) AS multi_point_games, COALESCE(pg.n, 0) AS penalty_games,",
       "       COALESCE(rs.champion, 0) AS champion_seasons, COALESCE(rs.finalist, 0) AS finalist_seasons,",
-      "       COALESCE(rs.clean, 0) AS clean_seasons",
+      "       COALESCE(rs.clean, 0) AS clean_seasons,",
+      "       COALESCE(iv.P, 0) AS rec_P, COALESCE(iv.G, 0) AS rec_G, COALESCE(iv.opener, 0) AS opener_P,",
+      "       COALESCE(iv.trailing, 0) AS trailing_P, COALESCE(iv.timed, 0) AS timed_P, COALESCE(iv.late, 0) AS late_P,",
+      "       COALESCE(iv.pp, 0) AS pp_P, COALESCE(iv.sh, 0) AS sh_P,",
+      "       COALESCE(pt.joint, 0) AS joint_P, COALESCE(pt.partners, 0) AS partners, du.partner AS duo_name, COALESCE(du.n, 0) AS duo_P",
       "FROM v_runner_rate AS r",
       "JOIN v_runner_career AS k ON k.name = r.name",
       "LEFT JOIN v_runner_gw AS gw ON gw.name = r.name",
@@ -28,38 +56,320 @@
       "LEFT JOIN (SELECT offender, COUNT(DISTINCT match_id) AS n FROM v_penalty GROUP BY offender) AS pg ON pg.offender = r.name",
       "LEFT JOIN (SELECT name, SUM(role = 'Champion') AS champion, SUM(role = 'Runner-up') AS finalist,",
       "                  SUM(PIM = 0 AND COALESCE(GP, 0) >= 5) AS clean",
-      "           FROM v_runner_season GROUP BY name) AS rs ON rs.name = r.name"
+      "           FROM v_runner_season GROUP BY name) AS rs ON rs.name = r.name",
+      "LEFT JOIN (SELECT name, COUNT(*) AS P, SUM(goal) AS G, SUM(n_goal = 1) AS opener, SUM(own - 1 < opp) AS trailing,",
+      "                  SUM(time NOT LIKE '?%') AS timed,",
+      "                  SUM(period = 2 AND time NOT LIKE '?%' AND CAST(substr(time, 1, 2) AS REAL) * 60 + CAST(substr(time, 4) AS REAL) <= 300) AS late,",
+      "                  SUM(COALESCE(PP, 0)) AS pp, SUM(COALESCE(SH, 0)) AS sh",
+      "           FROM inv GROUP BY name) AS iv ON iv.name = r.name",
+      "LEFT JOIN (SELECT name, SUM(n) AS joint, COUNT(*) AS partners FROM pair GROUP BY name) AS pt ON pt.name = r.name",
+      "LEFT JOIN (SELECT name, partner, n FROM (SELECT name, partner, n, ROW_NUMBER() OVER (PARTITION BY name ORDER BY n DESC, partner) AS rn FROM pair)",
+      "           WHERE rn = 1) AS du ON du.name = r.name"
     ],
     "axes": [
-      {"key": "g", "label": "SCORING", "value": "1.0 * G / GP", "format": "{v:.2f} goals / game", "zero": "first goal ahead",
-       "signature": "Scorer", "weight": 1, "description": "Scoring: goals per game (G / GP)."},
-      {"key": "a", "label": "PLAYMAKING", "value": "1.0 * A / GP", "format": "{v:.2f} assists / game", "zero": "first assist ahead",
-       "signature": "Playmaker", "weight": 1, "description": "Playmaking: assists per game (A / GP)."},
-      {"key": "gw", "label": "CLUTCH", "value": "1.0 * GWP / GP", "format": "{v:.2f} GW pts / game", "zero": "first game-winner ahead",
-       "signature": "Closer", "weight": 1, "description": "Clutch: game-winning points per game (GWP / GP)."},
-      {"key": "clean", "label": "CLEANLINESS", "value": "MAX(0.0, 1 - 1.0 * penalty_games / GPR)", "format": "{v:%} games clean",
-       "signature": "Clean player", "weight": 0.9,
-       "description": "Cleanliness: the share of recorded games without a penalty. Counts for slightly less (0.9 times) when the strongest trait is picked."},
-      {"key": "pts", "label": "CONSISTENCY", "value": "1.0 * PTG / GPR", "format": "{v:%} games with a point", "zero": "first point ahead",
-       "signature": "Reliable", "weight": 1, "description": "Consistency: the share of recorded games with at least one point (PT%)."},
-      {"key": "szn", "label": "EXPERIENCE", "value": "SZN", "format": "{v} season{s}",
-       "signature": "Veteran", "description": "Experience: seasons with a roster spot (SZN). Shown only when experience is in the top tenth of runners and no other trait reaches the top fifth."}
+      {
+        "key": "g",
+        "label": "SCORING",
+        "formula": "G / GP",
+        "value": "1.0 * G / GP",
+        "format": "{v:.2f} goals / game",
+        "zero": "first goal ahead",
+        "description": "Goals per game (G / GP)."
+      },
+      {
+        "key": "a",
+        "label": "PLAYMAKING",
+        "formula": "A / GP",
+        "value": "1.0 * A / GP",
+        "format": "{v:.2f} assists / game",
+        "zero": "first assist ahead",
+        "description": "Assists per game (A / GP)."
+      },
+      {
+        "key": "gw",
+        "label": "CLUTCH",
+        "formula": "GWP / GP",
+        "value": "1.0 * GWP / GP",
+        "format": "{v:.2f} GW pts / game",
+        "zero": "first game-winner ahead",
+        "description": "Game-winning points per game (GWP / GP)."
+      },
+      {
+        "key": "clean",
+        "label": "CLEANLINESS",
+        "formula": "&#8721;_m [PEN_m = 0] / GP_r",
+        "value": "MAX(0.0, 1 - 1.0 * penalty_games / GPR)",
+        "format": "{v:%} games clean",
+        "description": "The share of recorded games without a penalty."
+      },
+      {
+        "key": "pts",
+        "label": "CONSISTENCY",
+        "formula": "PTG / GP_r",
+        "value": "1.0 * PTG / GPR",
+        "format": "{v:%} games with a point",
+        "zero": "first point ahead",
+        "description": "The share of recorded games with at least one point (PT%)."
+      }
     ],
-    "signature": {"candidates": ["g", "a", "gw", "pts", "clean"], "fallback": {"axis": "szn", "min_share": 0.9, "max_best": 0.8}},
+    "chart": {
+      "games": "GPR",
+      "early_games": 10,
+      "stages": [
+        {
+          "label": "1-2 seasons",
+          "when": "SZN <= 2"
+        },
+        {
+          "label": "3-5 seasons",
+          "when": "SZN <= 5"
+        },
+        {
+          "label": "6+ seasons",
+          "when": "1"
+        }
+      ],
+      "stage_noun": "seasons in the league",
+      "ring": [
+        0.05,
+        0.95
+      ],
+      "centre": 0.24,
+      "typical_min": 5,
+      "season_games": "GPR",
+      "season_min_games": 4,
+      "season_stats": [
+        "SELECT r.name, r.season_id, r.GP, r.GP AS GPR, r.G, r.A, r.PTG, COALESCE(gw.GWP, 0) AS GWP, COALESCE(pg.n, 0) AS penalty_games",
+        "FROM v_runner_rate_season AS r",
+        "LEFT JOIN v_runner_gw_season AS gw ON gw.season_id = r.season_id AND gw.name = r.name",
+        "LEFT JOIN (SELECT season_id, offender, COUNT(DISTINCT match_id) AS n FROM v_penalty GROUP BY season_id, offender) AS pg",
+        "       ON pg.season_id = r.season_id AND pg.offender = r.name"
+      ]
+    },
+    "styles": {
+      "max_chips": 3,
+      "list": [
+        {
+          "name": "Veteran",
+          "family": "tenure",
+          "value": "SZN",
+          "eligible": "1",
+          "min_pct": 0.9,
+          "only_if_others_below": 0.8,
+          "reason": "printf('%d seasons in the league', SZN)",
+          "description": "Seasons in the league (SZN) in the top tenth of the pool, when no other style reaches the top fifth."
+        },
+        {
+          "name": "Scorer",
+          "family": "volume",
+          "axis": "g",
+          "value": "1.0 * G / GP",
+          "eligible": "G >= 3",
+          "min_pct": 0.5,
+          "reason": "printf('%.2f goals a game', 1.0 * G / GP)",
+          "description": "Goals per game above the middle of the pool. Needs 3 goals."
+        },
+        {
+          "name": "Playmaker",
+          "family": "volume",
+          "axis": "a",
+          "value": "1.0 * A / GP",
+          "eligible": "A >= 3",
+          "min_pct": 0.5,
+          "reason": "printf('%.2f assists a game', 1.0 * A / GP)",
+          "description": "Assists per game above the middle of the pool. Needs 3 assists."
+        },
+        {
+          "name": "Closer",
+          "family": "volume",
+          "axis": "gw",
+          "value": "1.0 * GWP / GP",
+          "eligible": "GWP >= 2",
+          "min_pct": 0.5,
+          "reason": "printf('%d game-winning points', GWP)",
+          "description": "Game-winning points per game above the middle of the pool. Needs 2 game-winning points."
+        },
+        {
+          "name": "Reliable",
+          "family": "volume",
+          "axis": "pts",
+          "value": "1.0 * PTG / GPR",
+          "eligible": "PTG >= 3",
+          "min_pct": 0.5,
+          "reason": "printf('a point in %d%% of games', round(100.0 * PTG / GPR))",
+          "description": "A point in more of their recorded games than the middle of the pool. Needs 3 games with a point."
+        },
+        {
+          "name": "Finisher",
+          "family": "mix",
+          "value": "1.0 * rec_G / rec_P",
+          "eligible": "rec_P >= 5",
+          "min_pct": 0.75,
+          "reason": "printf('%d of %d points are goals', rec_G, rec_P)",
+          "description": "Goals make up more of their points than for three quarters of the pool. Needs 5 points in recorded games."
+        },
+        {
+          "name": "Setter-up",
+          "family": "mix",
+          "value": "1.0 * (rec_P - rec_G) / rec_P",
+          "eligible": "rec_P >= 5",
+          "min_pct": 0.75,
+          "reason": "printf('%d of %d points are assists', rec_P - rec_G, rec_P)",
+          "description": "Assists make up more of their points than for three quarters of the pool. Needs 5 points in recorded games."
+        },
+        {
+          "name": "Ice breaker",
+          "family": "moment",
+          "value": "1.0 * opener_P / rec_P",
+          "eligible": "rec_P >= 5 AND opener_P >= 2",
+          "min_pct": 0.75,
+          "reason": "printf('%d of %d points opened the scoring', opener_P, rec_P)",
+          "description": "Points on a game's first goal make up more of their points than for three quarters of the pool. Needs 5 points, 2 of them on a first goal."
+        },
+        {
+          "name": "Comeback",
+          "family": "moment",
+          "value": "1.0 * trailing_P / rec_P",
+          "eligible": "rec_P >= 5 AND trailing_P >= 2",
+          "min_pct": 0.75,
+          "reason": "printf('%d of %d points came with the team behind', trailing_P, rec_P)",
+          "description": "Points scored while their team was behind make up more of their points than for three quarters of the pool. Needs 5 points, 2 of them from behind."
+        },
+        {
+          "name": "Crunch time",
+          "family": "moment",
+          "value": "1.0 * late_P / timed_P",
+          "eligible": "timed_P >= 5 AND late_P >= 2",
+          "min_pct": 0.75,
+          "reason": "printf('%d of %d timed points in the last five minutes', late_P, timed_P)",
+          "description": "Points in the last five minutes of the second half make up more of their points with a recorded time than for three quarters of the pool. Needs 5 timed points, 2 of them late. It says when the points came, not that the player rises to the moment."
+        },
+        {
+          "name": "Power play",
+          "family": "special",
+          "value": "1.0 * pp_P / rec_P",
+          "eligible": "pp_P >= 3",
+          "min_pct": 0.75,
+          "reason": "printf('%d power-play points', pp_P)",
+          "description": "Power-play points make up more of their points than for three quarters of the pool. Needs 3 power-play points."
+        },
+        {
+          "name": "Penalty killer",
+          "family": "special",
+          "value": "1.0 * sh_P / GPR",
+          "eligible": "sh_P >= 2",
+          "min_pct": 0.75,
+          "reason": "printf('%d shorthanded points', sh_P)",
+          "description": "Shorthanded points per recorded game above three quarters of the pool. Needs 2 shorthanded points."
+        },
+        {
+          "name": "Connector",
+          "family": "team",
+          "value": "1.0 * partners / joint_P",
+          "eligible": "joint_P >= 8",
+          "min_pct": 0.75,
+          "reason": "printf('combined with %d different teammates', partners)",
+          "description": "Their goals and assists are spread over more different teammates than for three quarters of the pool. Needs 8 points with a teammate."
+        },
+        {
+          "name": "Duo",
+          "family": "team",
+          "value": "1.0 * duo_P / joint_P",
+          "eligible": "joint_P >= 8 AND duo_P >= 5",
+          "min_pct": 0.75,
+          "reason": "printf('%d points together with %s', duo_P, duo_name)",
+          "description": "One teammate takes part in more of their goals and assists than for three quarters of the pool; the card names them. Needs 8 points with a teammate, 5 with that one."
+        },
+        {
+          "name": "Clean player",
+          "family": "discipline",
+          "axis": "clean",
+          "eligible": "penalty_games = 0 AND GPR >= 8",
+          "always": true,
+          "reason": "printf('no penalty in %d recorded games', GPR)",
+          "description": "No penalty in 8 or more recorded games. Always shown when earned, last."
+        }
+      ],
+      "fallbacks": [
+        {
+          "name": "Rookie",
+          "when": "SZN <= 2",
+          "reason": "'first seasons in the league'",
+          "description": "No style yet, in the first two seasons."
+        },
+        {
+          "name": "Team player",
+          "when": "1",
+          "reason": "'a bit of everything, no single stat stands out yet'",
+          "description": "No style yet, later on."
+        }
+      ]
+    },
     "max_badges": 8,
     "badges": [
-      {"name": "Champion", "earned": "champion_seasons >= 1", "description": "Had a roster spot on the champion team of a season."},
-      {"name": "Finalist", "earned": "finalist_seasons >= 1", "description": "Had a roster spot on the runner-up team of a season (the loser of the championship game)."},
-      {"name": "Hat trick", "earned": "HAT >= 1", "description": "Scored three or more goals in one game."},
-      {"name": "Game-winner", "earned": "GWG >= 1", "description": "Scored a game-winning goal (GWG)."},
-      {"name": "100 games", "earned": "GP >= 100", "replaces": ["50 games"], "description": "Played 100 games (GP)."},
-      {"name": "50 games", "earned": "GP >= 50", "description": "Played 50 games (GP)."},
-      {"name": "10 seasons", "earned": "SZN >= 10", "description": "Had a roster spot in 10 seasons (SZN)."},
-      {"name": "Clean season", "earned": "clean_seasons >= 1", "description": "Played a season of 5 or more games without a penalty minute."},
-      {"name": "Multi-point game", "earned": "multi_point_games >= 1", "description": "Had two or more points in one game."},
-      {"name": "First goal", "earned": "career_G >= 1", "description": "Scored a goal."},
-      {"name": "First assist", "earned": "career_A >= 1", "description": "Had an assist."},
-      {"name": "Joined the league", "earned": "SZN >= 1", "description": "Had a roster spot in a season. Every runner has it."}
+      {
+        "name": "Champion",
+        "earned": "champion_seasons >= 1",
+        "description": "Had a roster spot on the champion team of a season."
+      },
+      {
+        "name": "Finalist",
+        "earned": "finalist_seasons >= 1",
+        "description": "Had a roster spot on the runner-up team of a season (the loser of the championship game)."
+      },
+      {
+        "name": "Hat trick",
+        "earned": "HAT >= 1",
+        "description": "Scored three or more goals in one game."
+      },
+      {
+        "name": "Game-winner",
+        "earned": "GWG >= 1",
+        "description": "Scored a game-winning goal (GWG)."
+      },
+      {
+        "name": "100 games",
+        "earned": "GP >= 100",
+        "replaces": [
+          "50 games"
+        ],
+        "description": "Played 100 games (GP)."
+      },
+      {
+        "name": "50 games",
+        "earned": "GP >= 50",
+        "description": "Played 50 games (GP)."
+      },
+      {
+        "name": "10 seasons",
+        "earned": "SZN >= 10",
+        "description": "Had a roster spot in 10 seasons (SZN)."
+      },
+      {
+        "name": "Clean season",
+        "earned": "clean_seasons >= 1",
+        "description": "Played a season of 5 or more games without a penalty minute."
+      },
+      {
+        "name": "Multi-point game",
+        "earned": "multi_point_games >= 1",
+        "description": "Had two or more points in one game."
+      },
+      {
+        "name": "First goal",
+        "earned": "career_G >= 1",
+        "description": "Scored a goal."
+      },
+      {
+        "name": "First assist",
+        "earned": "career_A >= 1",
+        "description": "Had an assist."
+      },
+      {
+        "name": "Joined the league",
+        "earned": "SZN >= 1",
+        "description": "Had a roster spot in a season. Every runner has it."
+      }
     ]
   },
   "goalie": {
@@ -83,52 +393,306 @@
       "  JOIN sd ON sd.m = gg.match_id AND sd.g = gg.goalie AND sd.np <= 1 AND sd.ns <= 1 AND sd.nd = 1",
       "  JOIN v_result AS r ON r.match_id = gg.match_id AND r.idx = sd.side",
       "  GROUP BY gg.goalie",
+      "), seq AS (   -- each game in net and the goals against in that goalie's next game",
+      "  SELECT goalie, GA, LEAD(GA) OVER (PARTITION BY goalie ORDER BY match_id, GA, SH) AS next_GA FROM v_goalie_game",
       ")",
       "SELECT t.goalie AS name, t.GP, t.SHO, COALESCE(t.SV, 0) AS SV, t.SH, t.\"SV%\" AS sv_pct, t.GAA, t.\"SH/GP\" AS shots_per_game,",
       "       COALESCE(low.n, 0) AS low_ga_games, COALESCE(mx.SV, 0) AS max_game_saves,",
       "       COALESCE(ro.champion, 0) AS champion_seasons, COALESCE(ro.finalist, 0) AS finalist_seasons,",
-      "       COALESCE(rec.W, 0) AS wins, COALESCE(rec.T, 0) AS ties",
+      "       COALESCE(rec.W, 0) AS wins, COALESCE(rec.T, 0) AS ties, COALESCE(sq.tough, 0) AS tough_games,",
+      "       COALESCE(sq.bounced, 0) AS bounced_games, COALESCE(hf.h1, 0) AS GA_half1, COALESCE(hf.h2, 0) AS GA_half2,",
+      "       COALESCE(gs.n, 0) AS goalie_seasons",
       "FROM v_goalie_total AS t",
       "LEFT JOIN (SELECT goalie, COUNT(*) AS n FROM v_goalie_game WHERE GA <= 2 GROUP BY goalie) AS low ON low.goalie = t.goalie",
       "LEFT JOIN (SELECT goalie, MAX(SV) AS SV FROM v_goalie_game GROUP BY goalie) AS mx ON mx.goalie = t.goalie",
       "LEFT JOIN (SELECT g.goalie, SUM(r.role = 'Champion') AS champion, SUM(r.role = 'Runner-up') AS finalist",
       "           FROM v_goalie_season AS g JOIN v_runner_season AS r ON r.season_id = g.season_id AND r.name = g.goalie",
       "           GROUP BY g.goalie) AS ro ON ro.goalie = t.goalie",
-      "LEFT JOIN rec ON rec.goalie = t.goalie"
+      "LEFT JOIN rec ON rec.goalie = t.goalie",
+      "LEFT JOIN (SELECT goalie, SUM(GA >= 4 AND next_GA IS NOT NULL) AS tough, SUM(GA >= 4 AND next_GA <= 2) AS bounced",
+      "           FROM seq GROUP BY goalie) AS sq ON sq.goalie = t.goalie",
+      "LEFT JOIN (SELECT goalie, SUM(period = 1) AS h1, SUM(period = 2) AS h2 FROM v_point WHERE goalie IS NOT NULL GROUP BY goalie) AS hf",
+      "       ON hf.goalie = t.goalie",
+      "LEFT JOIN (SELECT goalie, COUNT(*) AS n FROM v_goalie_season GROUP BY goalie) AS gs ON gs.goalie = t.goalie"
     ],
     "axes": [
-      {"key": "sv", "label": "SAVES", "value": "COALESCE(sv_pct, 0) / 100", "format": "{v:%} of shots saved",
-       "signature": "The wall", "description": "Saves: save percentage (SV%)."},
-      {"key": "gaa", "label": "GOALS AGAINST", "value": "GAA", "lower_is_better": true, "format": "{v:.1f} GA / game",
-       "signature": "Stingy", "description": "Goals against: fewest goals against per game (GAA)."},
-      {"key": "sho", "label": "SHUTOUTS", "value": "1.0 * SHO / GP", "format": "{v:.2f} per game", "zero": "first shutout ahead",
-       "signature": "Shutout artist", "description": "Shutouts: shutouts per game (SHO / GP)."},
-      {"key": "work", "label": "WORKLOAD", "value": "COALESCE(shots_per_game, 0)", "format": "{v:.1f} shots / game",
-       "signature": "Workhorse", "description": "Workload: shots against per game (SH/GP)."},
-      {"key": "steady", "label": "STEADY", "value": "1.0 * low_ga_games / GP", "format": "{v:%} games &#8804;2 GA",
-       "signature": "Steady", "description": "Steady: the share of games with two or fewer goals against."},
-      {"key": "gp", "label": "EXPERIENCE", "value": "GP", "format": "{v} games in net",
-       "signature": "Veteran", "description": "Experience: games in net (GP). Shown only when experience is in the top tenth of goalies and no other trait reaches the top fifth."}
+      {
+        "key": "sv",
+        "label": "SAVES",
+        "formula": "SV / SH",
+        "value": "COALESCE(sv_pct, 0) / 100",
+        "format": "{v:%} of shots saved",
+        "description": "Save percentage (SV%)."
+      },
+      {
+        "key": "gaa",
+        "label": "GOALS AGAINST",
+        "formula": "GA / GP",
+        "value": "GAA",
+        "lower_is_better": true,
+        "format": "{v:.1f} GA / game",
+        "description": "Goals against per game (GAA); fewer reaches further out."
+      },
+      {
+        "key": "sho",
+        "label": "SHUTOUTS",
+        "formula": "SHO / GP",
+        "value": "1.0 * SHO / GP",
+        "format": "{v:.2f} per game",
+        "zero": "first shutout ahead",
+        "description": "Shutouts per game (SHO / GP)."
+      },
+      {
+        "key": "work",
+        "label": "WORKLOAD",
+        "formula": "SH / GP_s",
+        "value": "COALESCE(shots_per_game, 0)",
+        "format": "{v:.1f} shots / game",
+        "description": "Shots against per game with shots recorded."
+      },
+      {
+        "key": "steady",
+        "label": "STEADY",
+        "formula": "&#8721;_m [GA_m &#8804; 2] / GP",
+        "value": "1.0 * low_ga_games / GP",
+        "format": "{v:%} games &#8804;2 GA",
+        "description": "The share of games with two or fewer goals against."
+      }
     ],
-    "signature": {"candidates": ["sv", "gaa", "sho", "work", "steady"], "fallback": {"axis": "gp", "min_share": 0.9, "max_best": 0.8}},
+    "chart": {
+      "games": "GP",
+      "early_games": 10,
+      "stages": [
+        {
+          "label": "under 30 games in net",
+          "when": "GP < 30"
+        },
+        {
+          "label": "30+ games in net",
+          "when": "1"
+        }
+      ],
+      "stage_noun": "games in net",
+      "ring": [
+        0.05,
+        0.95
+      ],
+      "centre": 0.24,
+      "typical_min": 5,
+      "season_games": "GP",
+      "season_min_games": 4,
+      "season_stats": [
+        "SELECT g.goalie AS name, g.season_id, g.GP, g.SHO, g.\"SV%\" AS sv_pct, g.GAA, g.\"SH/GP\" AS shots_per_game,",
+        "       COALESCE(low.n, 0) AS low_ga_games",
+        "FROM v_goalie_season AS g",
+        "LEFT JOIN (SELECT season_id, goalie, COUNT(*) AS n FROM v_goalie_game WHERE GA <= 2 GROUP BY season_id, goalie) AS low",
+        "       ON low.season_id = g.season_id AND low.goalie = g.goalie"
+      ]
+    },
+    "styles": {
+      "max_chips": 3,
+      "list": [
+        {
+          "name": "Veteran",
+          "family": "tenure",
+          "value": "GP",
+          "eligible": "1",
+          "min_pct": 0.9,
+          "only_if_others_below": 0.8,
+          "reason": "printf('%d games in net', GP)",
+          "description": "Games in net (GP) in the top tenth of the pool, when no other style reaches the top fifth."
+        },
+        {
+          "name": "The wall",
+          "family": "volume",
+          "axis": "sv",
+          "value": "COALESCE(sv_pct, 0) / 100",
+          "eligible": "GP >= 5",
+          "min_pct": 0.5,
+          "reason": "printf('%d%% of shots saved', round(COALESCE(sv_pct, 0)))",
+          "description": "Save percentage above the middle of the pool."
+        },
+        {
+          "name": "Stingy",
+          "family": "volume",
+          "axis": "gaa",
+          "value": "GAA",
+          "eligible": "GP >= 5",
+          "min_pct": 0.5,
+          "lower_is_better": true,
+          "reason": "printf('%.1f goals against a game', GAA)",
+          "description": "Fewer goals against per game than the middle of the pool."
+        },
+        {
+          "name": "Shutout artist",
+          "family": "volume",
+          "axis": "sho",
+          "value": "1.0 * SHO / GP",
+          "eligible": "SHO >= 2",
+          "min_pct": 0.5,
+          "reason": "printf('%d shutouts', SHO)",
+          "description": "Shutouts per game above the middle of the pool. Needs 2 shutouts."
+        },
+        {
+          "name": "Workhorse",
+          "family": "volume",
+          "axis": "work",
+          "value": "COALESCE(shots_per_game, 0)",
+          "eligible": "GP >= 5",
+          "min_pct": 0.5,
+          "reason": "printf('%.0f shots faced a game', COALESCE(shots_per_game, 0))",
+          "description": "Faces more shots per game than the middle of the pool."
+        },
+        {
+          "name": "Steady",
+          "family": "volume",
+          "axis": "steady",
+          "value": "1.0 * low_ga_games / GP",
+          "eligible": "GP >= 5",
+          "min_pct": 0.5,
+          "reason": "printf('2 or fewer goals against in %d%% of games', round(100.0 * low_ga_games / GP))",
+          "description": "Two or fewer goals against in more of their games than the middle of the pool."
+        },
+        {
+          "name": "Bounce-back",
+          "family": "moment",
+          "value": "1.0 * bounced_games / tough_games",
+          "eligible": "tough_games >= 3",
+          "min_pct": 0.75,
+          "reason": "printf('held to 2 or fewer after %d of %d games with 4+ against', bounced_games, tough_games)",
+          "description": "After a game with 4 or more goals against, the next game has 2 or fewer more often than for three quarters of the pool. Needs 3 such games."
+        },
+        {
+          "name": "Strong finish",
+          "family": "moment",
+          "value": "1 - 1.0 * GA_half2 / (GA_half1 + GA_half2)",
+          "eligible": "GA_half1 + GA_half2 >= 10",
+          "min_pct": 0.75,
+          "reason": "printf('%d%% of goals against came in the first half', round(100.0 * GA_half1 / (GA_half1 + GA_half2)))",
+          "description": "Fewer of their goals against come in the second half than for three quarters of the pool. Needs 10 goals against with the half recorded."
+        }
+      ],
+      "fallbacks": [
+        {
+          "name": "Rookie",
+          "when": "goalie_seasons <= 2",
+          "reason": "'first seasons in net'",
+          "description": "No style yet, in the first two seasons in net."
+        },
+        {
+          "name": "Team player",
+          "when": "1",
+          "reason": "'a bit of everything, no single stat stands out yet'",
+          "description": "No style yet, later on."
+        }
+      ]
+    },
     "max_badges": 8,
     "badges": [
-      {"name": "Champion", "earned": "champion_seasons >= 1", "description": "Had a roster spot on the champion team of a season in which they played in net."},
-      {"name": "Finalist", "earned": "finalist_seasons >= 1", "description": "Had a roster spot on the runner-up team of a season in which they played in net."},
-      {"name": "100 wins", "earned": "wins >= 100", "replaces": ["50 wins", "10 wins", "First win"], "description": "Won 100 games in net."},
-      {"name": "50 wins", "earned": "wins >= 50", "replaces": ["10 wins", "First win"], "description": "Won 50 games in net."},
-      {"name": "10 wins", "earned": "wins >= 10", "replaces": ["First win"], "description": "Won 10 games in net."},
-      {"name": "First win", "earned": "wins >= 1", "description": "Won a game in net. Wins count only games where the side the goalie defended is known; see Goalie wins under Assumptions below."},
-      {"name": "5 shutouts", "earned": "SHO >= 5", "replaces": ["Shutout"], "description": "Allowed no goals in 5 games (SHO)."},
-      {"name": "Shutout", "earned": "SHO >= 1", "description": "Allowed no goals in a game (SHO)."},
-      {"name": "30-save game", "earned": "max_game_saves >= 30", "replaces": ["20-save game"], "description": "Made 30 saves in one game with shots recorded."},
-      {"name": "20-save game", "earned": "max_game_saves >= 20", "description": "Made 20 saves in one game with shots recorded."},
-      {"name": "1,000 saves", "earned": "SV >= 1000", "replaces": ["100 saves"], "description": "Made 1,000 saves (SV) over their career."},
-      {"name": "100 saves", "earned": "SV >= 100", "description": "Made 100 saves (SV) over their career."},
-      {"name": "100 games in net", "earned": "GP >= 100", "replaces": ["25 games in net"], "description": "Played 100 games in net (GP)."},
-      {"name": "25 games in net", "earned": "GP >= 25", "description": "Played 25 games in net (GP)."},
-      {"name": "Held a team to 2 or less", "earned": "low_ga_games >= 1", "description": "Allowed two or fewer goals in a game."},
-      {"name": "Took the crease", "earned": "1", "description": "Played a game in net. Every goalie has it."}
+      {
+        "name": "Champion",
+        "earned": "champion_seasons >= 1",
+        "description": "Had a roster spot on the champion team of a season in which they played in net."
+      },
+      {
+        "name": "Finalist",
+        "earned": "finalist_seasons >= 1",
+        "description": "Had a roster spot on the runner-up team of a season in which they played in net."
+      },
+      {
+        "name": "100 wins",
+        "earned": "wins >= 100",
+        "replaces": [
+          "50 wins",
+          "10 wins",
+          "First win"
+        ],
+        "description": "Won 100 games in net."
+      },
+      {
+        "name": "50 wins",
+        "earned": "wins >= 50",
+        "replaces": [
+          "10 wins",
+          "First win"
+        ],
+        "description": "Won 50 games in net."
+      },
+      {
+        "name": "10 wins",
+        "earned": "wins >= 10",
+        "replaces": [
+          "First win"
+        ],
+        "description": "Won 10 games in net."
+      },
+      {
+        "name": "First win",
+        "earned": "wins >= 1",
+        "description": "Won a game in net. Wins count only games where the side the goalie defended is known; see Goalie wins under Assumptions below."
+      },
+      {
+        "name": "5 shutouts",
+        "earned": "SHO >= 5",
+        "replaces": [
+          "Shutout"
+        ],
+        "description": "Allowed no goals in 5 games (SHO)."
+      },
+      {
+        "name": "Shutout",
+        "earned": "SHO >= 1",
+        "description": "Allowed no goals in a game (SHO)."
+      },
+      {
+        "name": "30-save game",
+        "earned": "max_game_saves >= 30",
+        "replaces": [
+          "20-save game"
+        ],
+        "description": "Made 30 saves in one game with shots recorded."
+      },
+      {
+        "name": "20-save game",
+        "earned": "max_game_saves >= 20",
+        "description": "Made 20 saves in one game with shots recorded."
+      },
+      {
+        "name": "1,000 saves",
+        "earned": "SV >= 1000",
+        "replaces": [
+          "100 saves"
+        ],
+        "description": "Made 1,000 saves (SV) over their career."
+      },
+      {
+        "name": "100 saves",
+        "earned": "SV >= 100",
+        "description": "Made 100 saves (SV) over their career."
+      },
+      {
+        "name": "100 games in net",
+        "earned": "GP >= 100",
+        "replaces": [
+          "25 games in net"
+        ],
+        "description": "Played 100 games in net (GP)."
+      },
+      {
+        "name": "25 games in net",
+        "earned": "GP >= 25",
+        "description": "Played 25 games in net (GP)."
+      },
+      {
+        "name": "Held a team to 2 or less",
+        "earned": "low_ga_games >= 1",
+        "description": "Allowed two or fewer goals in a game."
+      },
+      {
+        "name": "Took the crease",
+        "earned": "1",
+        "description": "Played a game in net. Every goalie has it."
+      }
     ]
   }
 }

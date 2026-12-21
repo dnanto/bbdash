@@ -76,6 +76,18 @@ pre code { padding: 0; }
 .bbcard table td:first-child, .bbcard table th:first-child { width: auto; }
 .bbcard table td:first-child { font-weight: normal; }
 .bbcard table th:first-child { font-weight: 700; }
+/* the style chart: radar or flower, and which series (the card holds all of them; cards.js sets the cv- classes) */
+.bbcard .chart-flower, .bbcard .s-sig { display: none; }
+.cv-flower .bbcard .chart-flower { display: inline; }
+.cv-flower .bbcard .chart-radar { display: none; }
+.cv-typical .bbcard .s-sig { display: inline; }
+.cv-nohighs .bbcard .s-high { display: none; }
+.card-view { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -12px 0 24px; }
+.card-view[hidden] { display: none; }
+.cv-key { display: inline-block; width: 16px; height: 0; border-top: 3px solid #D4A72C; border-radius: 2px; }
+.cv-key.typical { border-top: 3px dotted #DB5C9E; }
+:root[data-theme="dark"] .cv-key { border-top-color: #FDE68A; }
+:root[data-theme="dark"] .cv-key.typical { border-top-color: #F9A8D4; }
 /* the total row at the foot of each DataTable */
 table.dataTable tfoot tr.total-row th { font-weight: 700; padding: 10px 18px 6px 10px; border-top: 2px solid var(--dt-rule); white-space: nowrap; }
 table.dataTable tfoot tr.total-row th.dt-center { text-align: center; }
@@ -97,3 +109,9 @@ table.dataTable tfoot tr.total-row th.dt-center { text-align: center; }
 .suggest li.on, .suggest li[role=option]:hover { background: var(--note-bg); }
 .suggest li.suggest-none { cursor: default; color: var(--muted); font-size: 13px; }
 .suggest li.suggest-none:hover { background: none; }
+/* Reference > Bibliography (APA hanging indent) and its in-text citations */
+.bib-list { list-style: none; padding-left: 0; max-width: 78ch; }
+.bib-list li { padding-left: 2em; text-indent: -2em; margin: 0 0 10px; }
+.bib-list li:target { background: rgba(255, 200, 0, .15); }
+a.cite { white-space: nowrap; }
+.bib-list a { overflow-wrap: anywhere; }

@@ -2,7 +2,7 @@
 """Builds BB Dash as one HTML file: every page, the styles, the libraries, the SQLite engine and stats.sdb inside.
 Usage: python3 build.py [--cards CARDS_JSON] STATS_SDB OUTPUT_HTML
 Run it again after every database update; that is the whole publishing step. The version shown on the site is
-read from the VERSION file beside this script (see "Versioning" in docs/CHANGES.md). The signatures and badges of the
+read from the VERSION file beside this script (see "Versioning" in docs/CHANGES.md). The style chart, styles and badges of the
 player cards come from src/cards.json unless --cards names another file (such as the one beside the card scripts);
 the build checks every expression in it against the database first."""
 import base64, datetime, html, json, os, re, sqlite3, sys
@@ -31,12 +31,12 @@ def check_cards(path, db):
     for kind in ('runner', 'goalie'):
         k = cfg.get(kind) or sys.exit('cards.json: no "%s" section' % kind)
         where = 'cards.json, %s' % kind
-        for key in ('stats', 'eligible', 'pool', 'axes', 'signature', 'badges', 'label', 'pool_description'):
+        for key in ('stats', 'eligible', 'pool', 'axes', 'chart', 'styles', 'badges', 'label', 'pool_description'):
             if key not in k: sys.exit('%s: "%s" is missing' % (where, key))
         stats = text(k['stats'])
-        def test(expr, what):
+        def test(expr, what, source=stats):
             try:
-                c.execute('SELECT (%s) FROM (\n%s\n) AS s LIMIT 0' % (expr, stats))
+                c.execute('SELECT (%s) FROM (\n%s\n) AS s LIMIT 0' % (expr, source))
             except sqlite3.Error as e:
                 sys.exit('%s, %s: %s\n  expression: %s' % (where, what, e, expr))
         try:
@@ -44,17 +44,47 @@ def check_cards(path, db):
         except sqlite3.Error as e:
             sys.exit('%s, stats query: %s' % (where, e))
         test(k['eligible'], 'eligible'); test(k['pool'], 'pool')
-        if len(k['axes']) != 6: sys.exit('%s: the style chart needs exactly 6 axes, not %d' % (where, len(k['axes'])))
+        if len(k['axes']) < 3: sys.exit('%s: the style chart needs at least 3 axes, not %d' % (where, len(k['axes'])))
         keys = [a.get('key') for a in k['axes']]
         for a in k['axes']:
-            for f in ('key', 'label', 'value', 'format', 'signature', 'description'):
+            for f in ('key', 'label', 'value', 'format', 'description'):
                 if f not in a: sys.exit('%s, axis %s: "%s" is missing' % (where, a.get('key', '?'), f))
+            if not isinstance(a.get('formula', ''), str): sys.exit('%s, axis %s: "formula" must be text' % (where, a['key']))
             test(a['value'], 'axis %s' % a['key'])
             for spec in re.findall(r'\{([^}]*)\}', a['format']):
                 if not re.fullmatch(r'v(:(%|\.\d+f))?|s', spec): sys.exit('%s, axis %s: unknown format {%s}' % (where, a['key'], spec))
-        sg = k['signature']
-        for a in sg.get('candidates', []) + ([sg['fallback']['axis']] if sg.get('fallback') else []):
-            if a not in keys: sys.exit('%s, signature: no axis "%s"' % (where, a))
+        ch = k['chart']
+        for f in ('games', 'early_games', 'stages', 'ring', 'centre', 'typical_min', 'season_stats', 'season_games', 'season_min_games'):
+            if f not in ch: sys.exit('%s, chart: "%s" is missing' % (where, f))
+        test(ch['games'], 'chart games')
+        if not ch['stages']: sys.exit('%s, chart: no stages' % where)
+        for i, st in enumerate(ch['stages']):
+            if 'label' not in st or 'when' not in st: sys.exit('%s, chart stage %d: needs "label" and "when"' % (where, i + 1))
+            test(st['when'], 'chart stage "%s"' % st['label'])
+        if len(ch['ring']) != 2 or not 0 <= ch['ring'][0] < ch['ring'][1] <= 1: sys.exit('%s, chart: "ring" must be two percentiles, low then high' % where)
+        if not 0 <= ch['centre'] < 1: sys.exit('%s, chart: "centre" must be from 0 to below 1' % where)
+        seasons = text(ch['season_stats'])
+        try:
+            cols = [d[0] for d in c.execute('SELECT * FROM (\n%s\n) AS s LIMIT 0' % seasons).description]
+        except sqlite3.Error as e:
+            sys.exit('%s, chart season_stats query: %s' % (where, e))
+        for col in ('name', 'season_id'):
+            if col not in cols: sys.exit('%s, chart season_stats query: no "%s" column' % (where, col))
+        test(ch['season_games'], 'chart season_games', seasons)
+        for a in k['axes']: test(a['value'], 'axis %s over the season_stats query' % a['key'], seasons)
+        sty = k['styles']
+        for f in ('max_chips', 'list', 'fallbacks'):
+            if f not in sty: sys.exit('%s, styles: "%s" is missing' % (where, f))
+        for s in sty['list']:
+            for f in ('name', 'family', 'eligible', 'reason', 'description') + (() if s.get('always') else ('value', 'min_pct')):
+                if f not in s: sys.exit('%s, style %s: "%s" is missing' % (where, s.get('name', '?'), f))
+            if s.get('axis') is not None and s['axis'] not in keys: sys.exit('%s, style "%s": no axis "%s"' % (where, s['name'], s['axis']))
+            for f in ('value', 'eligible', 'reason'):
+                if f in s: test(s[f], 'style "%s", %s' % (s['name'], f))
+        for s in sty['fallbacks']:
+            for f in ('name', 'when', 'reason', 'description'):
+                if f not in s: sys.exit('%s, fallback style %s: "%s" is missing' % (where, s.get('name', '?'), f))
+            test(s['when'], 'fallback style "%s", when' % s['name']); test(s['reason'], 'fallback style "%s", reason' % s['name'])
         names = [b.get('name') for b in k['badges']]
         for b in k['badges']:
             for f in ('name', 'earned', 'description'):
@@ -64,6 +94,110 @@ def check_cards(path, db):
                 if r not in names: sys.exit('%s, badge "%s": replaces an unknown badge "%s"' % (where, b['name'], r))
     return cfg
 
+
+
+# ---------------------------------------------------------------- bibliography: src/refs.bib, rendered in APA style (7th edition)
+def read_bib(path):
+    """A small BibTeX reader: @type{key, field = {value} | "value" | number, ...}. Comments (%) and @comment are skipped."""
+    text = re.sub(r'(?m)^\s*%.*$', '', open(path, encoding='utf-8').read())
+    entries, i = {}, 0
+    while True:
+        m = re.compile(r'@(\w+)\s*\{\s*([^,\s]+)\s*,').search(text, i)
+        if not m: break
+        kind, key, i = m.group(1).lower(), m.group(2), m.end()
+        fields = {}
+        while True:
+            f = re.compile(r'\s*(\w+)\s*=\s*').match(text, i)
+            if not f: break
+            name, i = f.group(1).lower(), f.end()
+            if text[i] == '{':
+                depth, j = 0, i
+                while True:
+                    if text[j] == '{': depth += 1
+                    elif text[j] == '}':
+                        depth -= 1
+                        if depth == 0: break
+                    j += 1
+                value, i = text[i + 1:j], j + 1
+            elif text[i] == '"':
+                j = text.index('"', i + 1); value, i = text[i + 1:j], j + 1
+            else:
+                v = re.compile(r'[\w.-]+').match(text, i); value, i = v.group(0), v.end()
+            fields[name] = re.sub(r'\s+', ' ', value.replace('{', '').replace('}', '')).strip()
+            c = re.compile(r'\s*,?').match(text, i); i = c.end()
+        e = re.compile(r'\s*\}').match(text, i)
+        if not e: sys.exit('refs.bib: cannot read entry %s near "%s"' % (key, text[i:i + 40].strip()))
+        i = e.end()
+        if kind == 'comment': continue
+        if key in entries: sys.exit('refs.bib: key %s is used twice' % key)
+        need = {'article': ('journal', 'doi'), 'inproceedings': ('booktitle', 'doi'), 'book': ('doi',), 'online': ('organization', 'url')}
+        if kind not in need: sys.exit('refs.bib, %s: type @%s is not supported yet (article, inproceedings, book, online)' % (key, kind))
+        for f in ('author', 'title', 'year') + need[kind]:
+            if f not in fields: sys.exit('refs.bib, %s: "%s" is missing' % (key, f))
+        fields['type'] = kind
+        if 'doi' in fields: fields['doi'] = re.sub(r'^(https?://(dx\.)?doi\.org/|doi:)', '', fields['doi'])
+        entries[key] = fields
+    return entries
+
+def bib_people(e):
+    """[(surname, initials)] in order. Names are 'Surname, Given' or 'Given Surname'."""
+    out = []
+    for name in re.split(r'\s+and\s+', e['author']):
+        last, given = ([x.strip() for x in name.split(',', 1)] if ',' in name else (name.split()[-1], ' '.join(name.split()[:-1])))
+        initials = ' '.join('-'.join(p[0] + '.' for p in w.split('-') if p) for w in given.replace('.', '. ').split())
+        out.append((last, initials))
+    return out
+
+def bib_cite_name(e):
+    p = bib_people(e)
+    return p[0][0] if len(p) == 1 else '%s &amp; %s' % (p[0][0], p[1][0]) if len(p) == 2 else p[0][0] + ' et al.'
+
+def bib_apa(e):
+    esc = lambda x: html.escape(x, quote=False)
+    names = ['%s, %s' % (esc(l), esc(i)) if i else esc(l) for l, i in bib_people(e)]
+    if len(names) > 20: names = names[:19] + ['. . .', names[-1]]
+    who = names[0] if len(names) == 1 else ', '.join(names[:-1]) + ', &amp; ' + names[-1]
+    end = lambda t: t if t[-1:] in '.?!' else t + '.'
+    dash = lambda t: esc(t.replace('--', '\u2013').replace('-', '\u2013'))
+    title = esc(e['title'].replace('--', '\u2013'))
+    url = 'https://doi.org/' + e['doi'] if e.get('doi') else e['url']
+    link = '<a href="%s">%s</a>' % (html.escape(url), esc(url))
+    year = esc(e['year']) + (', ' + esc(e['date']) if e.get('date') else '')
+    if e['type'] == 'article':
+        where = '<i>%s</i>' % esc(e['journal'])
+        if e.get('volume'): where += ', <i>%s</i>' % esc(e['volume']) + ('(%s)' % esc(e['number']) if e.get('number') else '')
+        if e.get('pages'): where += ', ' + dash(e['pages'])
+        return '%s (%s). %s %s. %s' % (who, year, end(title), where, link)
+    if e['type'] == 'inproceedings':
+        pages = ' (pp. %s)' % dash(e['pages']) if e.get('pages') else ''
+        return '%s (%s). %s In <i>%s</i>%s. %s %s' % (who, year, end(title), esc(e['booktitle']), pages, end(esc(e.get('publisher', ''))) if e.get('publisher') else '', link)
+    if e['type'] == 'book':
+        return '%s (%s). <i>%s</i> %s %s' % (who, year, end(title), end(esc(e.get('publisher', ''))) if e.get('publisher') else '', link)
+    return '%s (%s). <i>%s</i> %s %s' % (who, year, end(title), end(esc(e['organization'])), link)   # a web page
+
+def bib_order(bib):
+    return sorted(bib, key=lambda k: ([(l.lower(), i) for l, i in bib_people(bib[k])], bib[k]['year']))
+
+def bibliography_html(bib):
+    items = ''.join('<li id="ref-%s">%s</li>\n' % (k, bib_apa(bib[k])) for k in bib_order(bib))
+    return ('<!-- Written by build.py from src/refs.bib. -->\n<div id="bibliography" class="section level1">\n'
+            '<p>The published work behind the player cards&rsquo; chart and styles (see <a href="#reference/glossary/card-chart">Card chart</a> '
+            'and <a href="#reference/glossary/styles">Styles</a> in the glossary, and <a href="#reference/design/player-cards">Player cards</a> '
+            'under Design), in APA style. The statistics themselves are plain counts and rates, defined in the glossary. '
+            '<a data-asset="bib" download="refs.bib" href="#">Download refs.bib</a> (BibTeX).</p>\n'
+            '<ul class="bib-list">\n' + items + '</ul>\n</div>\n')
+
+def cite(text, bib, cited):
+    """Turns [@key] and [@key1; @key2] into APA in-text citations that link to the bibliography: (Albo et al., 2016; Knutson, 2017)."""
+    def one(m):
+        keys = re.findall(r'@([\w:-]+)', m.group(1))
+        for k in keys:
+            if k not in bib: sys.exit('citation [@%s] has no entry in src/refs.bib' % k)
+            cited.add(k)
+        order = bib_order({k: bib[k] for k in keys})
+        parts = ['<a class="cite" href="#reference/bibliography/ref-%s">%s, %s</a>' % (k, bib_cite_name(bib[k]).replace("'", '&#39;'), bib[k]['year']) for k in order]
+        return '(' + '; '.join(parts) + ')'
+    return re.sub(r'\[(@[\w:-]+(?:\s*;\s*@[\w:-]+)*)\]', one, text)
 
 
 cards = check_cards(cards_path, db_path)
@@ -85,19 +219,39 @@ for name, text in [('libraries', libs), ('app', app), ('footer', footer)]:
 
 # the written pages, kept as templates and shown by the app
 def glossary_rows(field):
-    rows = [(b['name'] if field == 'badges' else b['signature'], cards[kind]['label'], b['description'])
-            for kind in ('runner', 'goalie') for b in cards[kind][field]]
+    if field == 'styles':
+        items = [(s['name'], kind, s['description']) for kind in ('runner', 'goalie') for s in cards[kind]['styles']['list'] + cards[kind]['styles']['fallbacks']]
+    elif field == 'axes':   # four columns: the formula printed under the axis name on the card, as written there
+        return ''.join('<tr class="%s">\n<td align="left">%s</td>\n<td align="left">%s</td>\n<td align="left">%s</td>\n<td align="left">%s</td>\n</tr>\n'
+                       % ('odd' if i % 2 == 0 else 'even', html.escape(a['label'].capitalize()), html.escape(cards[kind]['label']), re.sub(r'_(\{[^}]*\}|[A-Za-z0-9])', lambda m: '<sub>%s</sub>' % m.group(1).strip('{}'), a.get('formula', '')), a['description'])
+                       for i, (kind, a) in enumerate((kind, a) for kind in ('runner', 'goalie') for a in cards[kind]['axes']))
+    else:
+        items = [(b['name'], kind, b['description']) for kind in ('runner', 'goalie') for b in cards[kind]['badges']]
+    rows = [(a, cards[kind]['label'], c) for a, kind, c in items]
     return ''.join('<tr class="%s">\n<td align="left">%s</td>\n<td align="left">%s</td>\n<td align="left">%s</td>\n</tr>\n'
                    % ('odd' if i % 2 == 0 else 'even', html.escape(a), html.escape(b), c) for i, (a, b, c) in enumerate(rows))
+def stage_text(kind):
+    st = cards[kind]['chart']['stages']
+    return ', '.join(s['label'] for s in st[:-1]) + ' or ' + st[-1]['label'] if len(st) > 1 else st[0]['label']
 glossary = read('src', 'pages', 'glossary.html')
-for mark, value in [('<!--CARDS:signatures-->\n', glossary_rows('axes')), ('<!--CARDS:badges-->\n', glossary_rows('badges')),
-                    ('<!--CARDS:runner-pool-->', cards['runner']['pool_description']), ('<!--CARDS:goalie-pool-->', cards['goalie']['pool_description'])]:
+for mark, value in [('<!--CARDS:styles-->\n', glossary_rows('styles')), ('<!--CARDS:axes-->\n', glossary_rows('axes')),
+                    ('<!--CARDS:badges-->\n', glossary_rows('badges')),
+                    ('<!--CARDS:runner-pool-->', cards['runner']['pool_description']), ('<!--CARDS:goalie-pool-->', cards['goalie']['pool_description']),
+                    ('<!--CARDS:runner-stages-->', stage_text('runner')), ('<!--CARDS:goalie-stages-->', stage_text('goalie'))]:
     glossary = glossary.replace(mark, value)
-page_html = {'glossary': glossary, 'design': read('src', 'pages', 'design.html'), 'about': read('src', 'pages', 'about.html')}
-pages = ''.join('<template id="page-%s">%s</template>\n' % (p, page_html[p]) for p in ['glossary', 'design', 'about'])
+bib = read_bib(os.path.join(here, 'src', 'refs.bib'))
+page_html = {'glossary': glossary, 'design': read('src', 'pages', 'design.html'), 'about': read('src', 'pages', 'about.html'),
+             'bibliography': bibliography_html(bib)}
+cited = set()
+page_html = {k: cite(v, bib, cited) for k, v in page_html.items()}
+for key in sorted(set(bib) - cited):
+    print('note: refs.bib entry %s is not cited on any page' % key)
+pages = ''.join('<template id="page-%s">%s</template>\n' % (p, page_html[p]) for p in ['glossary', 'design', 'bibliography', 'about'])
 # the diagram files of the design page (text, so they sit in the page as they are)
 assets = ''.join('<script type="text/plain" id="asset-%s" data-type="%s">%s</script>\n' % (k, t, read('src', 'assets', f))
                  for k, f, t in [('er-light', 'er-light.svg', 'image/svg+xml'), ('er-dark', 'er-dark.svg', 'image/svg+xml'), ('er-mmd', 'er.mmd', 'text/plain')])
+if '</script' in read('src', 'refs.bib').lower(): sys.exit('refs.bib contains </script and cannot be inlined')
+assets += '<script type="text/plain" id="asset-bib" data-type="text/x-bibtex">%s</script>\n' % read('src', 'refs.bib')
 
 today = datetime.date.today()
 version = read('VERSION').strip()

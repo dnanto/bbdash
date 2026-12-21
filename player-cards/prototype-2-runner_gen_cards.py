@@ -1,12 +1,17 @@
-"""prototype-2-runner player cards: a player's own style and progress, no league ranks or percentiles.
-Usage: python3 prototype-2-runner_gen_cards.py [--config cards.json] DB OUTDIR "Player Name" ...
-Signatures, the style chart's axes and the badges are defined in cards.json (next to this script unless --config
-names another file); the same file drives the Cards page of bbdash.html. Works on Python 3.8+."""
+"""prototype-2-runner player cards: a player's own style and progress, no league ranks.
+Usage: python3 prototype-2-runner_gen_cards.py [--config cards.json] [--flower] [--typical] [--no-highs] DB OUTDIR "Player Name" ...
+The style chart, the styles and the badges are defined in cards.json (next to this script unless --config names
+another file); the same file drives the Cards page of bbdash.html. Each card holds the chart both as a radar and as a
+flower, with three series (career, season highs, the typical player of their first style); the card's CSS shows the
+radar with career and season highs. --flower shows the flower, --typical adds the typical player, --no-highs leaves
+out the season highs. Works on Python 3.8+."""
 import sqlite3, math, html, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cards_config
 CONFIG = None
 if len(sys.argv) > 2 and sys.argv[1] == '--config': CONFIG = sys.argv[2]; del sys.argv[1:3]
+FLAGS = set(a for a in sys.argv[1:] if a in ('--flower', '--typical', '--no-highs'))
+sys.argv = [a for a in sys.argv if a not in FLAGS]
 DB, OUT = sys.argv[1], sys.argv[2].rstrip('/') + '/'
 os.makedirs(OUT, exist_ok=True)
 c = cards_config.open_db(DB); c.row_factory = sqlite3.Row
@@ -19,16 +24,11 @@ SEAS = {21: 'Spring', 22: 'Summer', 23: 'Autumn', 24: 'Winter'}
 E = lambda s: html.escape(str(s).replace('\xa0', ' ').strip())
 one = lambda q, *a: c.execute(q, a).fetchone()
 
-# signatures, the style chart and badges come from cards.json (see cards_config.py)
+# the style chart, styles and badges come from cards.json (see cards_config.py)
 CFG = cards_config.load(CONFIG); K = CFG['runner']; RES = cards_config.compute(c, CFG, 'runner')
 def traits(name):
     r = RES.get(name)
     return r['traits'] if r else None
-SIG = {a['key']: a['signature'] for a in K['axes']}
-
-def radar(t, name):
-    r = RES[name]
-    return cards_config.radar(t, K, r, '#5EEAD4', 'rgba(94,234,212,.24)'), K['axes'][r['best']]['key']
 
 HEAD = '''<!doctype html>
 <html lang="en">
@@ -55,9 +55,11 @@ th{text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.12em;color:#
 td{padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .n{text-align:right;font-variant-numeric:tabular-nums}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%%;margin-right:6px;vertical-align:0;box-shadow:0 0 0 1px rgba(255,255,255,.45)}
+__CHART_CSS__
 </style>
 </helmet>
 '''
+HEAD = HEAD.replace('__CHART_CSS__', cards_config.chart_css(flower='--flower' in FLAGS, highs='--no-highs' not in FLAGS, typical='--typical' in FLAGS))
 TAIL = '''</x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":500,"height":700}}'>
 class Component extends DCLogic {
@@ -79,7 +81,7 @@ def card(name):
     rt = one("select * from t_v_runner_rate where name=?", name); k = one("select * from t_v_runner_career where name=?", name)
     seas = [dict(r) for r in c.execute("select * from t_v_runner_season where name=? order by season_id desc", (name,))]
     y0 = min(s['year'] for s in seas); cur = next((s for s in seas if s['team']), seas[0])
-    svg, sig = radar(t, name); first, last = name.split(' ', 1); stem = name.replace(' ', '')
+    r = RES[name]; svg = cards_config.chart(K, r, '#5EEAD4'); first, last = name.split(' ', 1); stem = name.replace(' ', '')
     f = HEAD % f"{E(name)}: front" + f'''<div style="width:500px;height:700px;box-sizing:border-box;border-radius:24px;background:#14213D;color:#fff;border:1px solid rgba(255,255,255,.12);overflow:hidden">
 <div style="height:5px;background:#5EEAD4"></div>
 <div style="padding:20px 24px 24px;display:flex;flex-direction:column;gap:16px">
@@ -90,7 +92,7 @@ def card(name):
 <div style="display:flex;gap:18px;height:160px">
 <div data-picture-slot style="width:128px;height:160px;flex:none;border-radius:14px;background:#1E2F55;border:1px solid rgba(255,255,255,.14);display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;box-sizing:border-box;font-size:11px;color:#A9B6D3">Player photo</div>
 <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-width:0">
-<span style="align-self:flex-start;font-size:11px;font-weight:800;letter-spacing:.1em;color:#14213D;background:#FB923C;border-radius:999px;padding:4px 10px">{SIG[sig].upper()}</span>
+{cards_config.chips(r)}
 <h1 style="margin:0;font-family:'Space Grotesk',Inter,sans-serif;font-size:36px;line-height:1;font-weight:700;letter-spacing:-.01em">{E(first)}<br>{E(last)}</h1>
 <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#DCE3F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><i class="dot" style="background:{E(cur['color'] or '#666')};margin-right:0;flex:none"></i>{E(cur['team'] or 'Substitute')} &middot; {SEAS[cur['season']]} {cur['year']}</div>
 <div style="font-size:13px;color:#A9B6D3">Playing since {y0}</div>
@@ -105,11 +107,12 @@ def card(name):
 <div style="display:flex;flex-direction:column;gap:4px">
 <div style="display:flex;justify-content:space-between;align-items:center;height:16px">
 <span class="k" style="color:#DCE3F2">PLAYING STYLE</span>
-<span style="font-size:11px;color:#A9B6D3">scaled to their own strongest trait</span>
+<span style="font-size:11px;color:#A9B6D3">{cards_config.ring_note(K, r)}</span>
 </div>
-<svg viewBox="-4 0 452 324" width="452" height="324" role="img" aria-label="Playing style chart. Strongest trait: {SIG[sig]}. {cards_config.aria(K, t)}" style="display:block;font-family:Inter,system-ui,sans-serif">
+<svg viewBox="-28 -4 484 320" width="452" height="299" role="img" aria-label="Playing style chart. {cards_config.aria(K, r)}" style="display:block;font-family:Inter,system-ui,sans-serif">
 {svg}
 </svg>
+{cards_config.legend(K, r, '#5EEAD4', 'rgba(94,234,212,.24)')}
 </div>
 </div>
 </div>
@@ -167,16 +170,14 @@ def card(name):
 {chr(10).join(rows)}
 </tbody></table>
 </div>
-<div style="margin-top:auto;font-size:10.5px;line-height:1.5;color:#A9B6D3">The style chart compares each trait with a typical runner, then scales the shape to this player's strongest trait, so every card shows a full profile. It is not a ranking. Cleanliness is the share of recorded games without a penalty; consistency is the share with at least one point.</div>
+<div style="margin-top:auto;display:flex;flex-direction:column;gap:6px">
+<div style="font-size:11.5px;line-height:1.45;color:#A9B6D3">{cards_config.style_lines(r)}</div>
+<div style="font-size:10.5px;line-height:1.5;color:#A9B6D3">The chart shows this player's own numbers. Its outer ring is the top level among runners at the same stage; it is not a ranking.</div>
+</div>
 </div>
 </div>
 ''' + TAIL
     open(OUT + f'P2-{stem}-Front.dc.html', 'w').write(f); open(OUT + f'P2-{stem}-Back.dc.html', 'w').write(b)
-    print(name, SIG[sig], earned)
+    print(name, [x for x, _ in r['styles']], earned)
 
-if sys.argv[3] == '--idx':
-    
-    for n in sys.argv[4:]:
-        print(n, {a['key']: round(v, 2) for a, v in zip(K['axes'], RES[n]['share'])})
-else:
-    for n in sys.argv[3:]: card(n)
+for n in sys.argv[3:]: card(n)

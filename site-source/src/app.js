@@ -728,12 +728,12 @@ function renderStats() {
 }
 
 // ---------------------------------------------------------------- the reference page and about: written pages kept in the file
-// Reference: the glossary and the design of the database, as tabs
+// Reference: the glossary, the design of the database and the bibliography (from src/refs.bib), as tabs
 function renderReference() {
   var app = document.getElementById('app'), tpl = function (id) { return document.getElementById('page-' + id).innerHTML; };
   app.innerHTML = "<div class='page-head'><h1>Reference</h1><p class='muted'>What every number on this site means and how it is " +
-    'calculated, and how the data is stored.</p></div>' +
-    tabset([{ label: 'GLOSSARY', html: tpl('glossary') }, { label: 'DESIGN', html: tpl('design') }]) + updatedHtml();
+    'calculated, how the data is stored, and the published work behind the player cards.</p></div>' +
+    tabset([{ label: 'GLOSSARY', html: tpl('glossary') }, { label: 'DESIGN', html: tpl('design') }, { label: 'BIBLIOGRAPHY', html: tpl('bibliography') }]) + updatedHtml();
   fillWritten(app);
 }
 function renderStatic(page) {
@@ -741,7 +741,7 @@ function renderStatic(page) {
   app.innerHTML = document.getElementById('page-' + page).innerHTML;
   fillWritten(app);
 }
-// fills the live parts of the written pages: database counts on the design tab, and the files kept in the page (diagrams)
+// fills the live parts of the written pages: database counts on the design tab, and the files kept in the page (diagrams, refs.bib)
 function fillWritten(app) {
   if (app.querySelector('[data-count]')) {
     // the counts in the overview are read from the database, as on the R site
@@ -753,7 +753,7 @@ function fillWritten(app) {
     };
     app.querySelectorAll('[data-count]').forEach(function (el) { el.textContent = counts[el.getAttribute('data-count')]; });
   }
-  // the diagram files are kept in the page; their links download them
+  // the diagram files and refs.bib are kept in the page; their links download them
   app.querySelectorAll('[data-asset]').forEach(function (el) {
     var src = document.getElementById('asset-' + el.getAttribute('data-asset'));
     var url = URL.createObjectURL(new Blob([src.textContent], { type: src.getAttribute('data-type') }));

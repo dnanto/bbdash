@@ -1,8 +1,9 @@
-"""prototype-2-goalie cards: a goalie's own style and progress, no league ranks or percentiles.
-Usage: python3 prototype-2-goalie_gen_cards.py [--config cards.json] stats.sdb OUTDIR "Goalie Name" ...
+"""prototype-2-goalie cards: a goalie's own style and progress, no league ranks.
+Usage: python3 prototype-2-goalie_gen_cards.py [--config cards.json] [--flower] [--typical] [--no-highs] stats.sdb OUTDIR "Goalie Name" ...
        python3 prototype-2-goalie_gen_cards.py stats.sdb --issues    (lists goalie games whose team can't be told)
-Signatures, the style chart's axes and the badges are defined in cards.json (next to this script unless --config
-names another file); the same file drives the Cards page of bbdash.html. Works on Python 3.8+.
+The style chart, the styles and the badges are defined in cards.json (next to this script unless --config names
+another file); the same file drives the Cards page of bbdash.html. The chart options are those of
+prototype-2-runner_gen_cards.py. Works on Python 3.8+.
 
 Which team a goalie played for in a game: point.team is always the scoring side (1 home, 2 away), so a goalie
 who allowed a goal defended the other side. shot.team is the goalie's own side up to season id 25 (Winter 2018)
@@ -13,6 +14,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cards_config
 CONFIG = None
 if len(sys.argv) > 2 and sys.argv[1] == '--config': CONFIG = sys.argv[2]; del sys.argv[1:3]
+FLAGS = set(a for a in sys.argv[1:] if a in ('--flower', '--typical', '--no-highs'))
+sys.argv = [a for a in sys.argv if a not in FLAGS]
 DB, OUT = sys.argv[1], sys.argv[2].rstrip('/') + '/'
 ISSUES = sys.argv[2] == '--issues'
 if not ISSUES: os.makedirs(OUT, exist_ok=True)
@@ -42,17 +45,12 @@ SEAS = {21: 'Spring', 22: 'Summer', 23: 'Autumn', 24: 'Winter'}
 E = lambda s: html.escape(str(s).replace('\xa0', ' ').strip())
 one = lambda q, *a: c.execute(q, a).fetchone()
 
-# signatures, the style chart and badges come from cards.json (see cards_config.py); wins there use the same rule
+# the style chart, styles and badges come from cards.json (see cards_config.py); wins there use the same rule
 CFG = cards_config.load(CONFIG); K = CFG['goalie']
 def traits(name):
     r = GRES.get(name)
     return r['traits'] if r else None
 SIDES = goalie_sides()
-SIG = {a['key']: a['signature'] for a in K['axes']}
-
-def radar(t, name):
-    r = GRES[name]
-    return cards_config.radar(t, K, r, '#A5B4FC', 'rgba(165,180,252,.24)'), K['axes'][r['best']]['key']
 
 HEAD = '''<!doctype html>
 <html lang="en">
@@ -79,9 +77,11 @@ th{text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.12em;color:#
 td{padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .n{text-align:right;font-variant-numeric:tabular-nums}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%%;margin-right:6px;vertical-align:0;box-shadow:0 0 0 1px rgba(255,255,255,.45)}
+__CHART_CSS__
 </style>
 </helmet>
 '''
+HEAD = HEAD.replace('__CHART_CSS__', cards_config.chart_css(flower='--flower' in FLAGS, highs='--no-highs' not in FLAGS, typical='--typical' in FLAGS))
 TAIL = '''</x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":500,"height":700}}'>
 class Component extends DCLogic {
@@ -107,7 +107,7 @@ def card(name):
         order by g.season_id desc, (r.team like 'FREE AGENT%' or r.team is null)""", (name,))]
     seen = set(); gs = [s for s in gs if not (s['season_id'] in seen or seen.add(s['season_id']))]  # one row per season, prefer a named team
     y0 = min(s['year'] for s in gs); cur = gs[0]
-    svg, sig = radar(t, name); first, last = name.split(' ', 1); stem = name.replace(' ', '')
+    r = GRES[name]; svg = cards_config.chart(K, r, '#A5B4FC'); first, last = name.split(' ', 1); stem = name.replace(' ', '')
     team = cur['team'] or 'Substitute'
     f = HEAD % ("%s: front" % E(name)) + '''<div style="width:500px;height:700px;box-sizing:border-box;border-radius:24px;background:#14213D;color:#fff;border:1px solid rgba(255,255,255,.12);overflow:hidden">
 <div style="height:5px;background:#A5B4FC"></div>
@@ -119,7 +119,7 @@ def card(name):
 <div style="display:flex;gap:18px;height:160px">
 <div data-picture-slot style="width:128px;height:160px;flex:none;border-radius:14px;background:#1E2F55;border:1px solid rgba(255,255,255,.14);display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;box-sizing:border-box;font-size:11px;color:#A9B6D3">Player photo</div>
 <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-width:0">
-<span style="align-self:flex-start;font-size:11px;font-weight:800;letter-spacing:.1em;color:#14213D;background:#FB923C;border-radius:999px;padding:4px 10px">%(sig)s</span>
+%(chips)s
 <h1 style="margin:0;font-family:'Space Grotesk',Inter,sans-serif;font-size:36px;line-height:1;font-weight:700;letter-spacing:-.01em">%(first)s<br>%(last)s</h1>
 <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#DCE3F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><i class="dot" style="background:%(color)s;margin-right:0;flex:none"></i>%(team)s &middot; %(cur)s</div>
 <div style="font-size:13px;color:#A9B6D3">In net since %(y0)d</div>
@@ -134,18 +134,19 @@ def card(name):
 <div style="display:flex;flex-direction:column;gap:4px">
 <div style="display:flex;justify-content:space-between;align-items:center;height:16px">
 <span class="k" style="color:#DCE3F2">GOALTENDING STYLE</span>
-<span style="font-size:11px;color:#A9B6D3">scaled to their own strongest trait</span>
+<span style="font-size:11px;color:#A9B6D3">%(ring)s</span>
 </div>
-<svg viewBox="-4 0 452 324" width="452" height="324" role="img" aria-label="%(aria)s" style="display:block;font-family:Inter,system-ui,sans-serif">
+<svg viewBox="-28 -4 484 320" width="452" height="299" role="img" aria-label="%(aria)s" style="display:block;font-family:Inter,system-ui,sans-serif">
 %(svg)s
 </svg>
+%(legend)s
 </div>
 </div>
 </div>
-''' % dict(sig=SIG[sig].upper(), first=E(first), last=E(last), color=E(cur['color'] or '#666'), team=E(team),
+''' % dict(chips=cards_config.chips(r), ring=cards_config.ring_note(K, r), legend=cards_config.legend(K, r, '#A5B4FC', 'rgba(165,180,252,.24)'), first=E(first), last=E(last), color=E(cur['color'] or '#666'), team=E(team),
            cur="%s %d" % (SEAS[cur['season']], cur['year']), y0=y0, gp=tot['GP'], sv=tot['SV'] or 0, svp=pct(tot['SV'] or 0, tot['SH'] or 0),
            sho=tot['SHO'], svg=svg,
-           aria="Goaltending style chart. Strongest trait: %s. %s" % (SIG[sig], cards_config.aria(K, t))) + TAIL
+           aria="Goaltending style chart. %s" % cards_config.aria(K, r)) + TAIL
 
     bg = one("""select g.SV, g.GA, s.year, s.season from t_v_goalie_game g join season s on s.id=g.season_id
                 where g.goalie=? and g.SV is not null order by g.SV desc, g.GA, g.season_id desc limit 1""", name)
@@ -172,7 +173,7 @@ def card(name):
              if ties else '<span class="num" style="font-size:15px;line-height:1.2;font-weight:700;color:#FB923C">First win ahead</span><span class="k">WINS</span><span style="font-size:11px;color:#A9B6D3">every save counts</span>'))
     b = HEAD % ("%s: back" % E(name)) + '''<div style="width:500px;height:700px;box-sizing:border-box;border-radius:24px;background:#14213D;color:#fff;border:1px solid rgba(255,255,255,.12);overflow:hidden">
 <div style="height:5px;background:#A5B4FC"></div>
-<div style="height:695px;box-sizing:border-box;padding:20px 24px 22px;display:flex;flex-direction:column;gap:16px">
+<div style="height:695px;box-sizing:border-box;padding:20px 24px 22px;display:flex;flex-direction:column;gap:12px">
 <div style="display:flex;justify-content:space-between;align-items:baseline">
 <h1 style="margin:0;font-family:'Space Grotesk',Inter,sans-serif;font-size:24px;font-weight:700">%(name)s</h1>
 <span class="k" style="color:#A5B4FC">GOALIE</span>
@@ -203,14 +204,17 @@ def card(name):
 %(rows)s
 </tbody></table>
 </div>
-<div style="margin-top:auto;font-size:10.5px;line-height:1.5;color:#A9B6D3">The style chart compares each trait with a typical goalie and is scaled to this goalie's strongest trait; it is not a ranking. Save %% uses games with shots recorded. Wins and ties count games where the goalie's side is known.</div>
+<div style="margin-top:auto;display:flex;flex-direction:column;gap:6px">
+<div style="font-size:11.5px;line-height:1.45;color:#A9B6D3">%(styles)s</div>
+<div style="font-size:10.5px;line-height:1.5;color:#A9B6D3">Save %% counts games with shots recorded; wins and ties, games with a known side.</div>
+</div>
 </div>
 </div>
 ''' % dict(name=E(name), bgv=("%d saves" % bg['SV']) if bg else 'N/A', bgs=("%s %d" % (SEAS[bg['season']], bg['year'])) if bg else 'no shots recorded',
            bsv=pct(bs['SV'], bs['SH']) if bs else 'N/A', bss=("%s %d save %%" % (SEAS[bs['season']], bs['year'])) if bs else '',
-           tile3=tile3, tilew=tilew, badges=''.join('<span class="badge">%s%s</span>' % (CHECK, x) for x in earned), goals=''.join(goals), rows="\n".join(rows)) + TAIL
+           tile3=tile3, tilew=tilew, styles=cards_config.style_lines(r), badges=''.join('<span class="badge">%s%s</span>' % (CHECK, x) for x in earned), goals=''.join(goals), rows="\n".join(rows)) + TAIL
     open(OUT + 'P2G-%s-Front.dc.html' % stem, 'w').write(f); open(OUT + 'P2G-%s-Back.dc.html' % stem, 'w').write(b)
-    print(name, SIG[sig], earned)
+    print(name, [x for x, _ in r['styles']], earned)
 
 GRES = {} if ISSUES else cards_config.compute(c, CFG, 'goalie')
 if ISSUES:

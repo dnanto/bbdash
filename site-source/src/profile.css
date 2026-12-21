@@ -5,6 +5,8 @@
 .pf-tag, .pf-sig { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; border-radius: 999px; padding: 3px 10px; border: 1px solid var(--line); color: var(--ink); background: var(--card); }
 .pf-tag.runner { border-color: #0F9F8F; } .pf-tag.goalie { border-color: #6366F1; }
 .pf-sig { background: #FB923C; border-color: #FB923C; color: #14213D; }
+.pf-sig.more { background: transparent; color: #C2410C; }
+:root[data-theme="dark"] .pf-sig.more { color: #FB923C; }
 .pf-line { margin: 0 0 4px; }
 .pf-muted { color: var(--muted); font-size: 14px; margin: 0 0 8px; max-width: 80ch; }
 .pf-links { display: flex; gap: 16px; margin: 8px 0 0; font-weight: 600; }

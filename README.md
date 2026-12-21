@@ -1,4 +1,4 @@
-# BB Dash 0.1.0, December 19, 2026
+# BB Dash 0.4.0, December 20, 2026
 
 - `bbdash.html`: the whole site in one file. Double-click it; no server or internet connection needed.
 - `db/`: the database (`stats.sdb`) and the SQL that defines it: tables and checks, views, statistics and triggers.
@@ -6,7 +6,8 @@
 - `tools/`: checks to run on the database (trigger tests, audit, strength report) and the rebuild script.
 - `site-source/`: what builds the site. `python3 site-source/build.py db/stats.sdb bbdash.html` (see site-source/README.md).
 - `player-cards/`: the card scripts. The prototype-2 runner and goalie scripts read `cards.json` beside them
-  (signatures, chart axes and badges); `cards_config.py` is their shared helper. prototype-1-runner is unchanged.
+  (style chart, styles and badges); `cards_config.py` is their shared helper. `--flower`, `--typical` and
+  `--no-highs` choose what the chart shows. prototype-1-runner is unchanged.
 - `docs/`: CHANGES.md (every change to the data and schema) and DATA_ISSUES.md (what is still open).
 - `history/`: the row-by-row record of the December 2026 cleanup.
 

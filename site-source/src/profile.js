@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------- the profile page (#profile/<name>)
-// One player's page: who they are (roles, teams, seasons, the card signature and badges), their career numbers and
+// One player's page: who they are (roles, teams, seasons, the card styles and badges), their career numbers and
 // personal bests, their numbers season by season as charts (the stats to plot are picked on the page; goals,
 // assists and points, or save %, goals against average and games in net for goalies, are picked to begin with), who
 // they set up and who sets them up, and every season in a table. The picked stats can be drawn as separate charts or
@@ -324,8 +324,11 @@ function renderProfile(arg) {
   if (role.CAP) tags.push("<span class='pf-tag'>Captain &middot; " + role.CAP + ' season' + (role.CAP === 1 ? '' : 's') + '</span>');
   if (role.COM) tags.push("<span class='pf-tag'>Commissioner</span>");
   var sig = [];
-  if (d.rcard) sig.push("<span class='pf-sig runner' title='Runner card signature: their strongest trait'>" + esc(d.rcard.signature) + '</span>');
-  if (d.gcard) sig.push("<span class='pf-sig goalie' title='Goalie card signature: their strongest trait'>" + esc(d.gcard.signature) + '</span>');
+  [['runner', 'Runner', d.rcard], ['goalie', 'Goalie', d.gcard]].forEach(function (x) {   // the card's styles, the first one filled
+    if (x[2]) x[2].styles.forEach(function (st, i) {
+      sig.push("<span class='pf-sig " + x[0] + (i ? ' more' : '') + "' title='" + esc(x[1] + ' card style: ' + st[1]) + "'>" + esc(st[0]) + '</span>');
+    });
+  });
   var nSeasons = S.length, titles = c.CH || 0;
   var teamLine = lastTeam ? chip(lastTeam.color, esc(lastTeam.team)) + " <span class='pf-muted'>&middot; " + (lastTeam.id === curId ? 'this season' : pfSeasonName(lastTeam)) + '</span>' : '';
   var head = "<div class='page-head pf-top'><div class='pf-id'>" + "<div class='pf-tags'>" + tags.join('') + sig.join('') + '</div>' +

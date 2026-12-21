@@ -743,13 +743,74 @@ team, so captain counts are a lower bound.</p>
 </tbody>
 </table>
 </div>
-<div id="signatures" class="section level2">
-<h2>Signatures</h2>
-<!-- The Signatures and Badges tables are written by build.py from cards.json. -->
-<p>The chip above the player's name on a card is their signature: the
-trait of the style chart where they stand out most, highlighted in
-orange on the chart. Each trait is placed against a typical player
-(<!--CARDS:runner-pool-->, <!--CARDS:goalie-pool-->) only to find the strongest one; the card shows no ranks.</p>
+<div id="card-chart" class="section level2">
+<h2>Card chart</h2>
+<!-- The Card chart, Styles and Badges tables are written by build.py from cards.json. -->
+<p>The chart on the front of a player card shows the player's own career numbers on five axes. Each axis
+runs from zero on the inner circle to the outer ring, which is the level that only the top 5% of players at the
+same stage of their career reach (the 95th percentile). This follows the radars of StatsBomb, which set each
+axis from the 5th to the 95th percentile of players in the same position [@knutson2017].
+For goals against, fewer is better: the inner circle is the 95th percentile and the outer ring the 5th.
+Each label gives the axis name, its formula and the player's real number. The formulas use the symbols of the tables above: GP<sub>r</sub> counts games with game-by-game records, GP<sub>s</sub> games with shots recorded, the sums run over the player's games <em>m</em>, and a bracket is 1 when its condition holds. Hovering over a formula on a card says it in words. The card shows no ranks.</p>
+<ul>
+<li><strong>Stages.</strong> Runners are compared with runners in <!--CARDS:runner-stages--> in the league,
+goalies with goalies at <!--CARDS:goalie-stages-->. The comparison group is the pool:
+<!--CARDS:runner-pool--> and <!--CARDS:goalie-pool-->. A newcomer is measured against other newcomers, not
+against players with ten seasons behind them.</li>
+<li><strong>Career</strong> (filled shape): the player's whole career.</li>
+<li><strong>Best seasons</strong> (yellow line, shown at first): the player's best single season on each axis,
+counting seasons with 4 or more recorded games (games in net for goalies). It appears once a player has two such
+seasons, and the label under each axis names the season.</li>
+<li><strong>Typical player of their style</strong> (pink dotted line, hidden at first): the median of the pool
+players whose first style is the same, at the same stage, or at all stages when fewer than 5 share it.</li>
+<li><strong>Radar or flower.</strong> The Cards page draws the same numbers as a radar or as a flower, with one
+petal per axis. The flower avoids lines between neighbouring axes, which a radar draws whether or not the two
+stats are related [@odds2011], and people read it better in a comparison of radial charts [@albo2016].</li>
+<li><strong>Early read.</strong> Under 10 recorded games (games in net for goalies), the card says the shape is
+an early read: a few games move it a lot.</li>
+</ul>
+<table class="table table-condensed">
+<colgroup>
+<col width="18%" />
+<col width="9%" />
+<col width="28%" />
+<col width="45%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Axis</th>
+<th align="left">Card</th>
+<th align="left">Formula on the card</th>
+<th align="left">Value</th>
+</tr>
+</thead>
+<tbody>
+<!--CARDS:axes-->
+</tbody>
+</table>
+</div>
+<div id="styles" class="section level2">
+<h2>Styles</h2>
+<p>The chips beside the player's photo name their playing styles: up to three, strongest first, and never two of
+the same family (such as Scorer and Playmaker, which both measure volume). The first is filled and, when it
+belongs to an axis, that axis is drawn in orange. The back of the card gives the player's own number behind each
+style.</p>
+<ul>
+<li><strong>How a style is earned.</strong> The player's value is compared with the eligible pool players: the
+share of them with a lower value is the player's standing. Volume styles need a standing of at least 0.5 (half of
+them lower), the others, which describe how a player plays rather than how much, at least 0.75 (the top quarter). A value of zero
+never earns a style, and each style needs a minimum number of goals, points or games, so that one lucky game
+does not decide it.</li>
+<li><strong>Clean player</strong> is shown whenever a runner has no penalty in 8 or more recorded games, after
+their other styles (in place of the third when there are three).</li>
+<li><strong>No style yet.</strong> A player with none is a Rookie in their first two seasons, and a Team player
+after that.</li>
+<li><strong>Moments.</strong> Styles about when points came (Ice breaker, Comeback, Crunch time) say what
+happened, not that the player rises to the occasion: the evidence for a lasting clutch skill is mixed
+[@solomonov2015; @schweickle2021].
+Goals in a game are taken in the order they were entered; the last five minutes are those of the second half by
+the game clock.</li>
+</ul>
 <table class="table table-condensed">
 <colgroup>
 <col width="26%" />
@@ -758,13 +819,13 @@ orange on the chart. Each trait is placed against a typical player
 </colgroup>
 <thead>
 <tr class="header">
-<th align="left">Signature</th>
+<th align="left">Style</th>
 <th align="left">Card</th>
-<th align="left">Strongest trait</th>
+<th align="left">How it is earned</th>
 </tr>
 </thead>
 <tbody>
-<!--CARDS:signatures-->
+<!--CARDS:styles-->
 </tbody>
 </table>
 </div>

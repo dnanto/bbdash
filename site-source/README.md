@@ -27,13 +27,20 @@ The build needs only Python 3 (standard library).
 - `src/app.js`: the site. A port of site.R, index.Rmd, stats.Rmd and season.Rmd: home, stats and season pages,
   the match cards (the huxtable layout of style_recap(), rule by rule) and the assist network (the visNetwork settings
   of the R site). Views are turned into indexed tables the first time a page needs them.
-- `src/cards.json`: the signatures, style chart axes and badges of the player cards, as SQL expressions over one row of
-  stats per player (its "about" entry explains the format). The same file drives the card scripts in player-cards
-  (they look for cards.json beside them, or take `--config`). build.py checks every expression against the database
-  and stops with a message naming the badge or axis if one is wrong, and writes the glossary's Signatures and Badges
-  tables from the descriptions in the file. To add a badge, add an entry where it should appear on the cards.
-- `src/cards.js`: the Cards page. Reads cards.json; the card layout is the scripts' layout, character for character.
-  If a card script's layout changes, change this file to match and run the card check below.
+- `src/cards.json`: the player cards' style chart (axes, stages, scale, season highs, typical player), styles and badges,
+  as SQL expressions over one row of stats per player (its "about" entry explains the format). The same file drives the
+  card scripts in player-cards (they look for cards.json beside them, or take `--config`). build.py checks every
+  expression against the database and stops with a message naming the axis, style or badge if one is wrong, and writes
+  the glossary's Card chart, Styles and Badges tables from the descriptions in the file. To add a badge or a style, add
+  an entry where it should appear.
+- `src/cards.js`: the Cards page. Reads cards.json; the card layout is the scripts' layout, character for character
+  (cards.js ports cards_config.py). Each card holds its chart as a radar and as a flower with all three series; the
+  page's Radar / Flower switch and the Best seasons and Typical player checkboxes only show or hide them (classes
+  `cv-*` in app.css). If a card script's layout changes, change this file to match and run the card check below.
+- `src/refs.bib`: the bibliography (BibTeX). build.py renders it in APA style (7th edition) as Reference > Bibliography,
+  with a doi link for every article and paper (web pages have their address), and turns `[@key]` or `[@key1; @key2]` in
+  the written pages into in-text citations linking to it. The build stops if a mark names a key that is not in refs.bib
+  and notes entries nobody cites. The page also offers refs.bib for download.
 - `src/profile.js`, `src/profile.css`: the Profile page (`#profile/Tim%20Kamphaus`): one player's roles, teams, career
   numbers, personal bests and card badges; charts of their numbers season by season (the stats to plot are picked on the
   page, goals, assists and points to begin with, or save %, goals against average and games in net for a goalie; each

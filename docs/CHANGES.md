@@ -615,3 +615,77 @@ Search ignores accents, and the search boxes suggest names as you type.
 - `attachSuggest()` in `src/app.js` draws the list (styles in `src/app.css`, light and dark).
 - Checked in Chrome (desktop, and phone width in dark mode): Profile and Cards pickers, Stats Runners and Teams, and
   season 53 Runners search, all with no script errors.
+
+# Version 0.2.0 (2026-12-20)
+
+The Cards page suggests three random players.
+
+- With no players picked, the Cards page says "No players picked yet. Try A, B or C." The three names were the career
+  points leader, the goalie with the most games and the latest season's points leader, the same every visit. They are
+  now three different players drawn at random from everyone in the picker, new ones each time the empty list is shown
+  (opening the page, or removing the last card). `randomTries()` in `src/cards.js`.
+
+# Version 0.3.0 (2026-12-20)
+
+The player cards get a new style chart (radar or flower, with best seasons and the typical player of their style)
+and up to three playing styles in place of one signature. The Reference page gets a Bibliography.
+
+- **Chart scale.** The chart shows the player's actual career values instead of pool ranks stretched to their
+  strongest trait. Each axis runs from zero (an inner circle, so a player with little on the board still has a shape)
+  to the 95th percentile of the pool players at the same stage: runners in 1-2, 3-5 or 6+ seasons, goalies under 30 or
+  30+ games in net. For goals against the inner circle is the 95th percentile and the ring the 5th. The labels keep the
+  real numbers. The line above the chart names the stage.
+- **Axes.** Five: Experience (runners) and games in net (goalies) are no longer axes, since a newcomer can never fill
+  them; seasons and games are in the card's header row as before. Runner: Scoring, Playmaking, Clutch, Cleanliness,
+  Consistency. Goalie: Saves, Goals against, Shutouts, Workload, Steady.
+- **Series.** Career (filled), best seasons (yellow, shown at first: the best single season on each axis among
+  seasons with 4+ recorded games, once there are two; the label under each axis names it) and the typical player of
+  their first style (pink dotted, hidden at first: the median of the pool players with that first style at the same
+  stage, or all stages when fewer than 5). Points are semi-transparent and show the number on hover. A key under the
+  chart; under 10 recorded games an "early read" note.
+- **Radar or flower.** Every card holds both drawings. The Cards page has a Radar / Flower switch and Best seasons and
+  Typical player checkboxes above the cards, remembered for the next visit where the browser allows it.
+- **Styles.** Up to three chips, strongest first, at most one per family: Scorer, Playmaker, Closer, Reliable (volume,
+  above the pool's middle), Finisher, Setter-up, Ice breaker, Comeback, Crunch time, Power play, Penalty killer,
+  Connector, Duo (shares of the player's own points, top quarter), Clean player (no penalty in 8+ recorded games,
+  always shown, last) and Veteran; goalies The wall, Stingy, Shutout artist, Workhorse, Steady, Bounce-back, Strong
+  finish and Veteran. No style from a zero, a minimum sample for each, Rookie or Team player when none applies. The
+  back of the card lists each style with the player's own number ("80 game-winning points", "31 points together with
+  ..."); it replaces the old footnote, which is shorter now. Among the 260 pool runners: 47 have three styles, 60 two,
+  112 one and 41 Rookie or Team player; Clean player is on 110. The old rule gave 10 runners "Closer" with no
+  game-winning point; that can't happen now.
+- **Glossary.** Signatures is replaced by Card chart (scale, stages, series, the axes table) and Styles (the rules and
+  the styles table), both written from cards.json. Design gets a Player cards section with the reasons, citing the
+  sources.
+- **Bibliography.** Reference has a third tab, Bibliography: the 13 sources behind the cards in APA style (7th
+  edition), each article and paper with its doi link, rendered by build.py from the new `src/refs.bib` (downloadable
+  from the page). `[@key]` marks in the written pages become linked in-text citations. Every doi was checked against
+  Crossref.
+- **Profile page.** The style chips (all of them, the first filled) replace the signature chip; hovering one shows
+  its number.
+- **Files.** `cards.json` (both copies: axes, new `chart` and `styles` sections, `signature` removed, more columns in
+  both stats queries), `player-cards/cards_config.py` (rewritten), both prototype-2 card scripts (new chart, chips,
+  key, back; `--flower`, `--typical`, `--no-highs`; the runner script's `--idx` option is gone), `src/cards.js`,
+  `src/profile.js`, `src/app.js` (Reference tabs), `src/app.css`, `src/profile.css`, `src/pages/glossary.html`,
+  `src/pages/design.html`, new `src/refs.bib`, `build.py` (checks the new sections, writes the new tables, the
+  bibliography and citations).
+- **Checked.** All 684 card sides of the Cards page are identical to the scripts' (18 sides of one-word placeholder
+  names are not made by the scripts); the scripts run on Python 3.8. In Chrome, for every runner and goalie and with
+  all series shown: no chip row wraps, nothing runs off the front or back of a card, and no chart label leaves the
+  chart. Cards, Profile and Reference pages load with no script errors.
+
+# Version 0.4.0 (2026-12-20)
+
+Each axis of the card chart now shows its formula under its name, in mathematical notation, at SD's request.
+
+- **Card chart labels.** Under each axis name comes the formula of its stat in the glossary's symbols (for example
+  G / GP under SCORING, PTG / GP<sub>r</sub> under CONSISTENCY, &#8721;<sub>m</sub> [GA<sub>m</sub> &#8804; 2] / GP
+  under STEADY), then the player's number or the "first ... ahead" note, then the best season. Hovering over a
+  formula shows the axis description in words. To make room for the extra line, the chart's radius is 102 instead
+  of 108 and its centre moved 6 units right; the card's size is unchanged.
+- **cards.json.** Each axis has a `formula` field. `_x` or `_{xy}` writes a subscript, and HTML entities are allowed
+  (`&#8721;` for the sum sign, `&#8804;` for "at most"). It is optional: an axis without one shows no formula line.
+  `build.py` checks that it is text. The Workload description now says "per game with shots recorded", as SH / GP<sub>s</sub> does.
+- **Glossary.** The Card chart table has a "Formula on the card" column, and the text under it explains the symbols.
+- **Files.** `cards.json` (both copies), `cards_config.py`, `src/cards.js`, `build.py`, `src/pages/glossary.html`.
+  The prototype-2 scripts are unchanged; they draw the line through `cards_config.py`.
