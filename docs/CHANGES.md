@@ -693,3 +693,32 @@ Each axis of the card chart now shows its formula under its name, in mathematica
 - **Glossary.** The Card chart table has a "Formula on the card" column, and the text under it explains the symbols.
 - **Files.** `cards.json` (both copies), `cards_config.py`, `src/cards.js`, `build.py`, `src/pages/glossary.html`.
   The prototype-2 scripts are unchanged; they draw the line through `cards_config.py`.
+
+# Version 0.5.0 (2026-12-21)
+
+Card elements link to the site, badges explain themselves, runner cards name their assist partners, and the Profile
+page suggests random players. All at SD's request.
+
+- **Links on the cards.** On the Cards page, a card's name and stats row open the player's Profile; the team line,
+  each Recent seasons row and the best game and best season tiles open that season's page; style chips open the
+  glossary's Styles, badges its Badges table, and the chart's title and axis names its Card chart section; assist
+  partners open their own Profile. The elements carry a `data-go` address in the card markup (the scripts write the
+  same attribute; outside the site it does nothing). The Cards page follows it on click or Enter, shows a pointer and
+  an underline or highlight on hover, and makes each one focusable.
+- **Badge tooltips.** Hovering a badge on a card shows its description from cards.json.
+- **Assist partners.** Runner card backs show, under Recent seasons, a table of the two players they assist most
+  ("Most assists to": scorers of the goals they assisted) and the two who assist them most ("Most assisted by"), each
+  with first assists (A1), second assists (A2) and the total (A), and a tooltip that says it in words. Like
+  the Profile page, a goal counts once for each assist on it, in games with full records. Shown when the runner has any
+  (239 of 314 runners). To make room, Recent seasons shows the last 3 seasons instead of 4, and the runner back no
+  longer has the footnote about the chart (the front's ring note and the glossary say it).
+- **Formulas written out.** The axis formulas on the cards are written as sums over the player's games, e.g.
+  &#8721;<sub>m</sub> (A1<sub>m</sub> + A2<sub>m</sub>) / GP for Playmaking, &#8721;<sub>m</sub> [G<sub>m</sub> + A<sub>m</sub> &#8805; 1] / GP<sub>r</sub> for Consistency and
+  &#8721;<sub>m</sub> (SH<sub>m</sub> &#8722; GA<sub>m</sub>) / &#8721;<sub>m</sub> SH<sub>m</sub> for Saves, instead of the glossary's abbreviations (cards.json only).
+- **Profile page.** With no player picked, "Try" now names three players drawn at random each time, like the Cards
+  page, instead of the career points leader and the goalie with the most games.
+- **Files.** `player-cards/cards_config.py` (`go`, `profile_link`, `badges_html`), both prototype-2 scripts,
+  `src/cards.js`, `src/profile.js`, `src/app.css`.
+- **Checked.** All 684 card sides identical to the scripts; scripts run on Python 3.8; nothing overflows (smallest
+  runner back gap 22 px); clicks on a badge, season row, partner, chip, axis name, tile and name go to the right page;
+  no script errors.

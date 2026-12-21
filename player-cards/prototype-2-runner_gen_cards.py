@@ -75,6 +75,17 @@ LAD_GP = [10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500]
 nxt = lambda v, lad: next((x for x in lad if x > v), None)
 prv = lambda v, lad: max([0] + [x for x in lad if x <= v])
 
+# assist partners: for each runner, the scorers of the goals they assisted and the assisters on their goals, as
+# [first assists, second assists] (a goal counts once for each assist on it; games with full records)
+SETS_UP, SET_BY = {}, {}
+for s_, a1_, a2_ in c.execute("select shooter, assist1, assist2 from v_point"):
+    for j_, a_ in enumerate((a1_, a2_)):
+        if a_ and s_ and a_ != s_:
+            SETS_UP.setdefault(a_, {}).setdefault(s_, [0, 0])[j_] += 1
+            SET_BY.setdefault(s_, {}).setdefault(a_, [0, 0])[j_] += 1
+top2 = lambda d: sorted(d.items(), key=lambda x: (-sum(x[1]), x[0]))[:2]
+G = cards_config.go; GL = cards_config.GLOSSARY
+
 def card(name):
     t = traits(name)
     if not t: print("skip", name); return
@@ -93,19 +104,19 @@ def card(name):
 <div data-picture-slot style="width:128px;height:160px;flex:none;border-radius:14px;background:#1E2F55;border:1px solid rgba(255,255,255,.14);display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;box-sizing:border-box;font-size:11px;color:#A9B6D3">Player photo</div>
 <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-width:0">
 {cards_config.chips(r)}
-<h1 style="margin:0;font-family:'Space Grotesk',Inter,sans-serif;font-size:36px;line-height:1;font-weight:700;letter-spacing:-.01em">{E(first)}<br>{E(last)}</h1>
-<div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#DCE3F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><i class="dot" style="background:{E(cur['color'] or '#666')};margin-right:0;flex:none"></i>{E(cur['team'] or 'Substitute')} &middot; {SEAS[cur['season']]} {cur['year']}</div>
+<h1{G(cards_config.profile_link(name))} style="margin:0;font-family:'Space Grotesk',Inter,sans-serif;font-size:36px;line-height:1;font-weight:700;letter-spacing:-.01em">{E(first)}<br>{E(last)}</h1>
+<div{G('#season/%d' % cur['season_id'])} style="display:flex;align-items:center;gap:8px;font-size:13px;color:#DCE3F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><i class="dot" style="background:{E(cur['color'] or '#666')};margin-right:0;flex:none"></i>{E(cur['team'] or 'Substitute')} &middot; {SEAS[cur['season']]} {cur['year']}</div>
 <div style="font-size:13px;color:#A9B6D3">Playing since {y0}</div>
 </div>
 </div>
-<div style="display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid rgba(255,255,255,.14);border-bottom:1px solid rgba(255,255,255,.14);padding:10px 0;height:62px;box-sizing:border-box">
+<div{G(cards_config.profile_link(name))} style="display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid rgba(255,255,255,.14);border-bottom:1px solid rgba(255,255,255,.14);padding:10px 0;height:62px;box-sizing:border-box">
 <div><div class="num" style="font-size:28px;font-weight:700;line-height:1.05">{rt['GP']}</div><div class="k">GAMES</div></div>
 <div><div class="num" style="font-size:28px;font-weight:700;line-height:1.05">{k['SZN']}</div><div class="k">SEASONS</div></div>
 <div><div class="num" style="font-size:28px;font-weight:700;line-height:1.05">{k['G']}</div><div class="k">GOALS</div></div>
 <div><div class="num" style="font-size:28px;font-weight:700;line-height:1.05">{k['A']}</div><div class="k">ASSISTS</div></div>
 </div>
 <div style="display:flex;flex-direction:column;gap:4px">
-<div style="display:flex;justify-content:space-between;align-items:center;height:16px">
+<div{G(GL + 'card-chart')} style="display:flex;justify-content:space-between;align-items:center;height:16px">
 <span class="k" style="color:#DCE3F2">PLAYING STYLE</span>
 <span style="font-size:11px;color:#A9B6D3">{cards_config.ring_note(K, r)}</span>
 </div>
@@ -118,7 +129,7 @@ def card(name):
 </div>
 ''' + TAIL
     # back: personal bests, badges, next milestones, recent seasons
-    bg = one("""select g.P, g.G, g.A1+g.A2 A, s.year, s.season from t_v_runner_game g join season s on s.id=g.season_id
+    bg = one("""select g.P, g.G, g.A1+g.A2 A, s.year, s.season, g.season_id from t_v_runner_game g join season s on s.id=g.season_id
                 where g.name=? order by g.P desc, g.G desc, g.season_id desc limit 1""", name)
     bs = max(seas, key=lambda s: (s['P'], s['season_id']))
     earned = RES[name]['badges']
@@ -130,9 +141,29 @@ def card(name):
             label = 'First career point' if n == 1 and lab == 'points' else '%d career %s' % (n, lab)
             goals.append(f'<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;font-size:12.5px"><span style="color:#DCE3F2">{label}</span><span style="color:#A9B6D3">{n - v} to go</span></div><div class="bar"><i style="width:{max(4, round(frac*100))}%"></i></div></div>')
     rows = []
-    for s in seas[:4]:
+    pu, pb = top2(SETS_UP.get(name, {})), top2(SET_BY.get(name, {}))
+    for s in seas[:3]:
         team = f'<i class="dot" style="background:{E(s["color"])}"></i>{E(s["team"])}' if s['team'] else '<span style="color:#A9B6D3">Substitute</span>'
-        rows.append(f'<tr><td>{SEAS[s["season"]]} {s["year"]}</td><td>{team}</td><td class="n">{s["GP"]}</td><td class="n">{s["G"]}</td><td class="n">{s["A"]}</td><td class="n">{s["P"]}</td></tr>')
+        rows.append(f'<tr{G("#season/%d" % s["season_id"])}><td>{SEAS[s["season"]]} {s["year"]}</td><td>{team}</td><td class="n">{s["GP"]}</td><td class="n">{s["G"]}</td><td class="n">{s["A"]}</td><td class="n">{s["P"]}</td></tr>')
+    prow = []
+    for i in range(max(len(pu), len(pb))):
+        cell = []
+        for lst, tip in ((pu, '%s scored %d %s they assisted (%d as first assist, %d as second)'), (pb, '%s assisted %d of their %s (%d first assists, %d second)')):
+            if i < len(lst):
+                who, (x1, x2) = lst[i]; n_ = x1 + x2
+                cell.append(f'<td title="{E(tip % (who, n_, "goal" if n_ == 1 and "scored" in tip else "goals", x1, x2))}"{G(cards_config.profile_link(who))} style="padding:4px">{E(who)}</td><td class="n" style="padding:4px;color:#A9B6D3">{x1}</td><td class="n" style="padding:4px;color:#A9B6D3">{x2}</td><td class="n" style="padding:4px">{n_}</td>')
+            else:
+                cell.append('<td style="padding:4px;color:#A9B6D3">&ndash;</td><td style="padding:4px"></td><td style="padding:4px"></td><td style="padding:4px"></td>')
+        prow.append('<tr>' + cell[0] + '<td style="padding:4px;border:0"></td>' + cell[1] + '</tr>')
+    partners = (f'''<div style="display:flex;flex-direction:column;gap:6px">
+<table>
+<colgroup><col><col style="width:26px"><col style="width:26px"><col style="width:26px"><col style="width:16px"><col><col style="width:26px"><col style="width:26px"><col style="width:26px"></colgroup>
+<thead><tr><th style="color:#DCE3F2;letter-spacing:.1em">MOST ASSISTS TO</th><th class="n">A1</th><th class="n">A2</th><th class="n">A</th><th style="border:0"></th><th style="color:#DCE3F2;letter-spacing:.1em">MOST ASSISTED BY</th><th class="n">A1</th><th class="n">A2</th><th class="n">A</th></tr></thead>
+<tbody>
+{chr(10).join(prow)}
+</tbody></table>
+</div>
+''' if prow else '')
     bgtxt = f"{bg['P']} pts" if bg and bg['P'] else "First point ahead"
     bgsub = f"{SEAS[bg['season']]} {bg['year']}" if bg and bg['P'] else "every game counts"
     bstxt = f"{bs['P']} pts" if bs['P'] else f"{bs['GP']} GP"
@@ -142,20 +173,20 @@ def card(name):
 <div style="height:5px;background:#5EEAD4"></div>
 <div style="height:695px;box-sizing:border-box;padding:20px 24px 22px;display:flex;flex-direction:column;gap:16px">
 <div style="display:flex;justify-content:space-between;align-items:baseline">
-<h1 style="margin:0;font-family:'Space Grotesk',Inter,sans-serif;font-size:24px;font-weight:700">{E(name)}</h1>
+<h1{G(cards_config.profile_link(name))} style="margin:0;font-family:'Space Grotesk',Inter,sans-serif;font-size:24px;font-weight:700">{E(name)}</h1>
 <span class="k" style="color:#5EEAD4">RUNNER</span>
 </div>
 <div style="display:flex;flex-direction:column;gap:8px">
 <span class="k" style="color:#DCE3F2">PERSONAL BESTS</span>
 <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
-<div class="tile"><span class="num" style="font-size:{22 if bg and bg['P'] else 15}px;line-height:1.2;font-weight:700;color:#FB923C">{bgtxt}</span><span class="k">BEST GAME</span><span style="font-size:11px;color:#A9B6D3">{bgsub}</span></div>
-<div class="tile"><span class="num" style="font-size:22px;font-weight:700">{bstxt}</span><span class="k">BEST SEASON</span><span style="font-size:11px;color:#A9B6D3">{SEAS[bs['season']]} {bs['year']}</span></div>
+<div class="tile"{G('#season/%d' % bg['season_id']) if bg and bg['P'] else ''}><span class="num" style="font-size:{22 if bg and bg['P'] else 15}px;line-height:1.2;font-weight:700;color:#FB923C">{bgtxt}</span><span class="k">BEST GAME</span><span style="font-size:11px;color:#A9B6D3">{bgsub}</span></div>
+<div class="tile"{G('#season/%d' % bs['season_id'])}><span class="num" style="font-size:22px;font-weight:700">{bstxt}</span><span class="k">BEST SEASON</span><span style="font-size:11px;color:#A9B6D3">{SEAS[bs['season']]} {bs['year']}</span></div>
 <div class="tile">{tile4}</div>
 </div>
 </div>
 <div style="display:flex;flex-direction:column;gap:8px">
 <span class="k" style="color:#DCE3F2">BADGES EARNED</span>
-<div style="display:flex;flex-wrap:wrap;gap:6px">{''.join(f'<span class="badge">{CHECK}{b_}</span>' for b_ in earned)}</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px">{cards_config.badges_html(K, earned, CHECK)}</div>
 </div>
 <div style="display:flex;flex-direction:column;gap:10px">
 <span class="k" style="color:#DCE3F2">NEXT UP</span>
@@ -170,9 +201,8 @@ def card(name):
 {chr(10).join(rows)}
 </tbody></table>
 </div>
-<div style="margin-top:auto;display:flex;flex-direction:column;gap:6px">
+{partners}<div style="margin-top:auto;display:flex;flex-direction:column;gap:6px">
 <div style="font-size:11.5px;line-height:1.45;color:#A9B6D3">{cards_config.style_lines(r)}</div>
-<div style="font-size:10.5px;line-height:1.5;color:#A9B6D3">The chart shows this player's own numbers. Its outer ring is the top level among runners at the same stage; it is not a ranking.</div>
 </div>
 </div>
 </div>

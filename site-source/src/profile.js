@@ -301,12 +301,13 @@ function renderProfile(arg) {
     "<button type='button' class='card-btn' id='pf-go'>Open</button><button type='button' class='card-btn ghost' id='pf-random'>Random player</button></div>" +
     "<p class='card-msg' id='pf-msg' aria-live='polite'></p></div>";
   if (!name) {
-    var top = q('SELECT name FROM v_runner_career ORDER BY P DESC LIMIT 1').concat(q('SELECT goalie AS name FROM v_goalie_total ORDER BY GP DESC LIMIT 1'))
-      .map(function (r) { return r.name; }).filter(function (n, i, a) { return byName[n] && a.indexOf(n) === i; });
+    // three players picked at random, new ones each time the page is opened without a player
+    var pool = players.map(function (p) { return p.name; }), top = [];
+    while (top.length < 3 && pool.length) top.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
     app.innerHTML = "<div class='page-head'><h1>Profile</h1><p class='lede'>One player's page: their teams and seasons, career numbers, " +
       'personal bests, who they set up and who sets them up, and charts of how their numbers have changed season by season. ' +
       'It shows their own numbers only, never ranks.</p></div>' + picker +
-      "<p class='card-empty'>No player picked yet." + (top.length ? ' Try ' + top.map(function (n) { return "<a href='#profile/" + encodeURIComponent(n) + "'>" + esc(n) + '</a>'; }).join(' or ') + '.' : '') + '</p>' + updatedHtml();
+      "<p class='card-empty'>No player picked yet." + (top.length ? ' Try ' + top.map(function (n) { return "<a href='#profile/" + encodeURIComponent(n) + "'>" + esc(n) + '</a>'; }).join(', ').replace(/, ([^,]*)$/, ' or $1') + '.' : '') + '</p>' + updatedHtml();
     pfWirePicker(players, byName);
     return;
   }

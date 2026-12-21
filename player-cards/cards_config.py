@@ -4,6 +4,7 @@ bbdash.html). Used by prototype-2-runner_gen_cards.py and prototype-2-goalie_gen
 src/cards.js of the site does the same work in JavaScript and must give the same markup, character for character
 (site-source/tools/compare_player_cards.py checks). Change both together."""
 import html, json, math, os, re, sqlite3
+from urllib.parse import quote
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SHORT = {21: 'Spr', 22: 'Sum', 23: 'Aut', 24: 'Win'}
@@ -285,7 +286,7 @@ def chart(kind_cfg, res, accent):
         x = CX + (RR + 18) * cs; y = CY + (RR + 18) * sn
         anchor = 'middle' if abs(cs) < .2 else ('start' if cs > 0 else 'end')
         y += -42 if sn < -.9 else (8 if sn > .5 else -6)
-        o.append('<text x="%.1f" y="%.1f" text-anchor="%s" font-size="11" font-weight="700" letter-spacing="1" fill="%s">%s</text>' % (x, y, anchor, ORANGE if i == best else '#DCE3F2', a['label']))
+        o.append('<text%s x="%.1f" y="%.1f" text-anchor="%s" font-size="11" font-weight="700" letter-spacing="1" fill="%s">%s</text>' % (go(GLOSSARY + 'card-chart'), x, y, anchor, ORANGE if i == best else '#DCE3F2', a['label']))
         if a.get('formula'):
             o.append('<text x="%.1f" y="%.1f" text-anchor="%s" font-size="9.5" fill="#8C99B8"><title>%s</title>%s</text>' % (x, y + 12, anchor, E(re.sub('<[^>]*>', '', a['description'])), formula_svg(a['formula'])))
         o.append('<text x="%.1f" y="%.1f" text-anchor="%s" font-size="10.5" fill="#A9B6D3">%s</text>' % (x, y + 24, anchor, fmt(a, res['traits'][a['key']])))
@@ -319,14 +320,38 @@ def legend(kind_cfg, res, accent, fill):
     return o
 
 
+GLOSSARY = '#reference/glossary/'   # where the card's links point on the site (the scripts' cards keep them as data-go)
+
+
+def go(target):
+    """A data-go attribute: on the site's Cards page the element links to this address."""
+    return ' data-go="%s"' % E(target)
+
+
+def profile_link(name):
+    """The site address of a player's Profile page (encoded like JavaScript's encodeURIComponent)."""
+    return '#profile/' + quote(name, safe="!'()*")
+
+
+def badge_tips(kind_cfg):
+    """Badge name -> its description without tags, for the badges' tooltips."""
+    return dict((b['name'], re.sub('<[^>]*>', '', b['description'])) for b in kind_cfg['badges'])
+
+
+def badges_html(kind_cfg, earned, check):
+    """The earned badges, each with its description as a tooltip and a link to the glossary's Badges table."""
+    tips = badge_tips(kind_cfg)
+    return ''.join('<span class="badge" title="%s"%s>%s%s</span>' % (E(tips.get(b, b)), go(GLOSSARY + 'badges'), check, b) for b in earned)
+
+
 def chips(res):
     """The style chips beside the photo: the first one filled, the others outlined."""
     o = []
     for i, (name, why) in enumerate(res['styles']):
         if i == 0:
-            o.append('<span title="%s" style="font-size:11px;font-weight:800;letter-spacing:.1em;color:#14213D;background:#FB923C;border-radius:999px;padding:4px 10px">%s</span>' % (E(why), E(name.upper())))
+            o.append('<span title="%s"%s style="font-size:11px;font-weight:800;letter-spacing:.1em;color:#14213D;background:#FB923C;border-radius:999px;padding:4px 10px">%s</span>' % (E(why), go(GLOSSARY + 'styles'), E(name.upper())))
         else:
-            o.append('<span title="%s" style="font-size:10px;font-weight:700;letter-spacing:.08em;color:#FB923C;border:1px solid rgba(251,146,60,.6);border-radius:999px;padding:3px 8px">%s</span>' % (E(why), E(name.upper())))
+            o.append('<span title="%s"%s style="font-size:10px;font-weight:700;letter-spacing:.08em;color:#FB923C;border:1px solid rgba(251,146,60,.6);border-radius:999px;padding:3px 8px">%s</span>' % (E(why), go(GLOSSARY + 'styles'), E(name.upper())))
     return '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">%s</div>' % ''.join(o)
 
 

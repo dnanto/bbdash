@@ -70,7 +70,7 @@
       {
         "key": "g",
         "label": "SCORING",
-        "formula": "G / GP",
+        "formula": "&#8721;_m G_m / GP",
         "value": "1.0 * G / GP",
         "format": "{v:.2f} goals / game",
         "zero": "first goal ahead",
@@ -79,7 +79,7 @@
       {
         "key": "a",
         "label": "PLAYMAKING",
-        "formula": "A / GP",
+        "formula": "&#8721;_m (A1_m + A2_m) / GP",
         "value": "1.0 * A / GP",
         "format": "{v:.2f} assists / game",
         "zero": "first assist ahead",
@@ -88,7 +88,7 @@
       {
         "key": "gw",
         "label": "CLUTCH",
-        "formula": "GWP / GP",
+        "formula": "&#8721;_m (GWG_m + GWA_m) / GP",
         "value": "1.0 * GWP / GP",
         "format": "{v:.2f} GW pts / game",
         "zero": "first game-winner ahead",
@@ -105,7 +105,7 @@
       {
         "key": "pts",
         "label": "CONSISTENCY",
-        "formula": "PTG / GP_r",
+        "formula": "&#8721;_m [G_m + A_m &#8805; 1] / GP_r",
         "value": "1.0 * PTG / GPR",
         "format": "{v:%} games with a point",
         "zero": "first point ahead",
@@ -419,7 +419,7 @@
       {
         "key": "sv",
         "label": "SAVES",
-        "formula": "SV / SH",
+        "formula": "&#8721;_m (SH_m &#8722; GA_m) / &#8721;_m SH_m",
         "value": "COALESCE(sv_pct, 0) / 100",
         "format": "{v:%} of shots saved",
         "description": "Save percentage (SV%)."
@@ -427,7 +427,7 @@
       {
         "key": "gaa",
         "label": "GOALS AGAINST",
-        "formula": "GA / GP",
+        "formula": "&#8721;_m GA_m / GP",
         "value": "GAA",
         "lower_is_better": true,
         "format": "{v:.1f} GA / game",
@@ -436,7 +436,7 @@
       {
         "key": "sho",
         "label": "SHUTOUTS",
-        "formula": "SHO / GP",
+        "formula": "&#8721;_m [GA_m = 0] / GP",
         "value": "1.0 * SHO / GP",
         "format": "{v:.2f} per game",
         "zero": "first shutout ahead",
@@ -445,7 +445,7 @@
       {
         "key": "work",
         "label": "WORKLOAD",
-        "formula": "SH / GP_s",
+        "formula": "&#8721;_m SH_m / GP_s",
         "value": "COALESCE(shots_per_game, 0)",
         "format": "{v:.1f} shots / game",
         "description": "Shots against per game with shots recorded."

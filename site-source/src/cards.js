@@ -273,7 +273,7 @@ function chartSvg(K, res, accent) {
     var x = CCX + (CRR + 18) * cs, y = CCY + (CRR + 18) * sn;
     var anchor = Math.abs(cs) < 0.2 ? 'middle' : (cs > 0 ? 'start' : 'end');
     y += sn < -0.9 ? -42 : (sn > 0.5 ? 8 : -6);
-    o.push('<text x="' + F(x) + '" y="' + F(y) + '" text-anchor="' + anchor + '" font-size="11" font-weight="700" letter-spacing="1" fill="' + (j === best ? C_ORANGE : '#DCE3F2') + '">' + a.label + '</text>');
+    o.push('<text' + cGo(C_GLOSSARY + 'card-chart') + ' x="' + F(x) + '" y="' + F(y) + '" text-anchor="' + anchor + '" font-size="11" font-weight="700" letter-spacing="1" fill="' + (j === best ? C_ORANGE : '#DCE3F2') + '">' + a.label + '</text>');
     if (a.formula) o.push('<text x="' + F(x) + '" y="' + F(y + 12) + '" text-anchor="' + anchor + '" font-size="9.5" fill="#8C99B8"><title>' + pyE(a.description.replace(/<[^>]*>/g, '')) + '</title>' + formulaSvg(a.formula) + '</text>');
     o.push('<text x="' + F(x) + '" y="' + F(y + 24) + '" text-anchor="' + anchor + '" font-size="10.5" fill="#A9B6D3">' + axisFmt(a, res.traits[a.key]) + '</text>');
     var v = hi ? hi.value[a.key] : null;
@@ -313,11 +313,19 @@ function chartLegend(K, res, accent, fill) {   // the key under the chart, and t
   }
   return o;
 }
+var C_GLOSSARY = '#reference/glossary/';   // where the card's links point (data-go; the Cards page follows them)
+function cGo(target) { return ' data-go="' + pyE(target) + '"'; }
+function cProfile(name) { return '#profile/' + encodeURIComponent(name); }
+function cBadges(K, earned, check) {   // the earned badges, each with its description as a tooltip and a link to the glossary
+  var tips = {};
+  K.badges.forEach(function (b) { tips[b.name] = b.description.replace(/<[^>]*>/g, ''); });
+  return earned.map(function (b) { return '<span class="badge" title="' + pyE(b in tips ? tips[b] : b) + '"' + cGo(C_GLOSSARY + 'badges') + '>' + check + b + '</span>'; }).join('');
+}
 function styleChips(res) {   // beside the photo: the first style filled, the others outlined
   return '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">' + res.styles.map(function (s, i) {
     return i === 0
-      ? '<span title="' + pyE(s[1]) + '" style="font-size:11px;font-weight:800;letter-spacing:.1em;color:#14213D;background:#FB923C;border-radius:999px;padding:4px 10px">' + pyE(s[0].toUpperCase()) + '</span>'
-      : '<span title="' + pyE(s[1]) + '" style="font-size:10px;font-weight:700;letter-spacing:.08em;color:#FB923C;border:1px solid rgba(251,146,60,.6);border-radius:999px;padding:3px 8px">' + pyE(s[0].toUpperCase()) + '</span>';
+      ? '<span title="' + pyE(s[1]) + '"' + cGo(C_GLOSSARY + 'styles') + ' style="font-size:11px;font-weight:800;letter-spacing:.1em;color:#14213D;background:#FB923C;border-radius:999px;padding:4px 10px">' + pyE(s[0].toUpperCase()) + '</span>'
+      : '<span title="' + pyE(s[1]) + '"' + cGo(C_GLOSSARY + 'styles') + ' style="font-size:10px;font-weight:700;letter-spacing:.08em;color:#FB923C;border:1px solid rgba(251,146,60,.6);border-radius:999px;padding:3px 8px">' + pyE(s[0].toUpperCase()) + '</span>';
   }).join('') + '</div>';
 }
 function styleLines(res) {   // the styles and their reasons, for the back of the card
@@ -334,6 +342,27 @@ var LAD_P = [1, 5, 10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500], LAD_RGP =
 var LAD_SV = [10, 50, 100, 250, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000], LAD_GGP = [5, 10, 25, 50, 75, 100, 150, 200, 250, 300];
 function nextUp(v, lad) { for (var i = 0; i < lad.length; i++) if (lad[i] > v) return lad[i]; return null; }
 function prevUp(v, lad) { return Math.max.apply(null, [0].concat(lad.filter(function (x) { return x <= v; }))); }
+
+// assist partners: for each player, the scorers of the goals they assisted (up) and the assisters on their goals (by);
+// a goal counts once for each assist on it (games with full records)
+var CARD_PARTNERS = null;
+function cardPartners() {
+  if (CARD_PARTNERS) return CARD_PARTNERS;
+  var up = {}, by = {};
+  q('SELECT shooter, assist1, assist2 FROM v_point').forEach(function (g) {
+    [g.assist1, g.assist2].forEach(function (a, j) {   // [first assists, second assists]
+      if (a && g.shooter && a !== g.shooter) {
+        ((up[a] = up[a] || {})[g.shooter] = up[a][g.shooter] || [0, 0])[j]++;
+        ((by[g.shooter] = by[g.shooter] || {})[a] = by[g.shooter][a] || [0, 0])[j]++;
+      }
+    });
+  });
+  return (CARD_PARTNERS = { up: up, by: by });
+}
+function top2(d) {
+  return Object.keys(d || {}).map(function (k) { return [k, d[k]]; })
+    .sort(function (x, y) { return (y[1][0] + y[1][1]) - (x[1][0] + x[1][1]) || (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0); }).slice(0, 2);
+}
 
 // The runner card: front (style chart) and back (personal bests, badges, next milestones, recent seasons)
 function runnerCard(name) {
@@ -355,16 +384,16 @@ function runnerCard(name) {
     '<div data-picture-slot style="width:128px;height:160px;flex:none;border-radius:14px;background:#1E2F55;border:1px solid rgba(255,255,255,.14);display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;box-sizing:border-box;font-size:11px;color:#A9B6D3">Player photo</div>\n' +
     '<div style="display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-width:0">\n' +
     styleChips(res) + '\n' +
-    '<h1 style="margin:0;font-family:\'Space Grotesk\',Inter,sans-serif;font-size:36px;line-height:1;font-weight:700;letter-spacing:-.01em">' + pyE(fl[0]) + '<br>' + pyE(fl[1]) + '</h1>\n' +
-    '<div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#DCE3F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><i class="dot" style="background:' + pyE(cur.color || '#666') + ';margin-right:0;flex:none"></i>' + pyE(cur.team || 'Substitute') + ' &middot; ' + CSEAS[cur.season] + ' ' + cur.year + '</div>\n' +
+    '<h1' + cGo(cProfile(name)) + ' style="margin:0;font-family:\'Space Grotesk\',Inter,sans-serif;font-size:36px;line-height:1;font-weight:700;letter-spacing:-.01em">' + pyE(fl[0]) + '<br>' + pyE(fl[1]) + '</h1>\n' +
+    '<div' + cGo('#season/' + cur.season_id) + ' style="display:flex;align-items:center;gap:8px;font-size:13px;color:#DCE3F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><i class="dot" style="background:' + pyE(cur.color || '#666') + ';margin-right:0;flex:none"></i>' + pyE(cur.team || 'Substitute') + ' &middot; ' + CSEAS[cur.season] + ' ' + cur.year + '</div>\n' +
     '<div style="font-size:13px;color:#A9B6D3">Playing since ' + y0 + '</div>\n' +
     '</div>\n' +
     '</div>\n' +
-    '<div style="display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid rgba(255,255,255,.14);border-bottom:1px solid rgba(255,255,255,.14);padding:10px 0;height:62px;box-sizing:border-box">\n' +
+    '<div' + cGo(cProfile(name)) + ' style="display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid rgba(255,255,255,.14);border-bottom:1px solid rgba(255,255,255,.14);padding:10px 0;height:62px;box-sizing:border-box">\n' +
     stat(rt.GP, 'GAMES') + '\n' + stat(k.SZN, 'SEASONS') + '\n' + stat(k.G, 'GOALS') + '\n' + stat(k.A, 'ASSISTS') + '\n' +
     '</div>\n' +
     '<div style="display:flex;flex-direction:column;gap:4px">\n' +
-    '<div style="display:flex;justify-content:space-between;align-items:center;height:16px">\n' +
+    '<div' + cGo(C_GLOSSARY + 'card-chart') + ' style="display:flex;justify-content:space-between;align-items:center;height:16px">\n' +
     '<span class="k" style="color:#DCE3F2">PLAYING STYLE</span>\n' +
     '<span style="font-size:11px;color:#A9B6D3">' + ringNote(K, res) + '</span>\n' +
     '</div>\n' +
@@ -376,7 +405,7 @@ function runnerCard(name) {
     '</div>\n' +
     '</div>\n';
 
-  var bg = q('SELECT g.P, g.G, g.A1 + g.A2 AS A, s.year, s.season FROM v_runner_game g JOIN season s ON s.id = g.season_id ' +
+  var bg = q('SELECT g.P, g.G, g.A1 + g.A2 AS A, s.year, s.season, g.season_id FROM v_runner_game g JOIN season s ON s.id = g.season_id ' +
              'WHERE g.name = ? ORDER BY g.P DESC, g.G DESC, g.season_id DESC LIMIT 1', [name])[0];
   var bs = argmax(seas, function (s) { return [s.P, s.season_id]; });
   var earned = res.badges;
@@ -389,10 +418,31 @@ function runnerCard(name) {
       goals.push('<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;font-size:12.5px"><span style="color:#DCE3F2">' + label + '</span><span style="color:#A9B6D3">' + (n - v) + ' to go</span></div><div class="bar"><i style="width:' + Math.max(4, pyRound(frac * 100)) + '%"></i></div></div>');
     }
   });
-  var rows = seas.slice(0, 4).map(function (s) {
+  var P2 = cardPartners(), pu = top2(P2.up[name]), pb = top2(P2.by[name]);
+  var rows = seas.slice(0, 3).map(function (s) {
     var team = s.team ? '<i class="dot" style="background:' + pyE(s.color) + '"></i>' + pyE(s.team) : '<span style="color:#A9B6D3">Substitute</span>';
-    return '<tr><td>' + CSEAS[s.season] + ' ' + s.year + '</td><td>' + team + '</td><td class="n">' + pyS(s.GP) + '</td><td class="n">' + pyS(s.G) + '</td><td class="n">' + pyS(s.A) + '</td><td class="n">' + pyS(s.P) + '</td></tr>';
+    return '<tr' + cGo('#season/' + s.season_id) + '><td>' + CSEAS[s.season] + ' ' + s.year + '</td><td>' + team + '</td><td class="n">' + pyS(s.GP) + '</td><td class="n">' + pyS(s.G) + '</td><td class="n">' + pyS(s.A) + '</td><td class="n">' + pyS(s.P) + '</td></tr>';
   });
+  var prow = [];
+  for (var pi = 0; pi < Math.max(pu.length, pb.length); pi++) {
+    var cells = [[pu, 'scored'], [pb, 'assisted']].map(function (x) {
+      var lst = x[0];
+      if (pi >= lst.length) return '<td style="padding:4px;color:#A9B6D3">&ndash;</td><td style="padding:4px"></td><td style="padding:4px"></td><td style="padding:4px"></td>';
+      var who = lst[pi][0], x1 = lst[pi][1][0], x2 = lst[pi][1][1], n = x1 + x2;
+      var tip = x[1] === 'scored' ? who + ' scored ' + n + ' ' + (n === 1 ? 'goal' : 'goals') + ' they assisted (' + x1 + ' as first assist, ' + x2 + ' as second)'
+                                  : who + ' assisted ' + n + ' of their goals (' + x1 + ' first assists, ' + x2 + ' second)';
+      return '<td title="' + pyE(tip) + '"' + cGo(cProfile(who)) + ' style="padding:4px">' + pyE(who) + '</td><td class="n" style="padding:4px;color:#A9B6D3">' + x1 +
+        '</td><td class="n" style="padding:4px;color:#A9B6D3">' + x2 + '</td><td class="n" style="padding:4px">' + n + '</td>';
+    });
+    prow.push('<tr>' + cells[0] + '<td style="padding:4px;border:0"></td>' + cells[1] + '</tr>');
+  }
+  var partners = prow.length ? '<div style="display:flex;flex-direction:column;gap:6px">\n' +
+    '<table>\n' +
+    '<colgroup><col><col style="width:26px"><col style="width:26px"><col style="width:26px"><col style="width:16px"><col><col style="width:26px"><col style="width:26px"><col style="width:26px"></colgroup>\n' +
+    '<thead><tr><th style="color:#DCE3F2;letter-spacing:.1em">MOST ASSISTS TO</th><th class="n">A1</th><th class="n">A2</th><th class="n">A</th><th style="border:0"></th><th style="color:#DCE3F2;letter-spacing:.1em">MOST ASSISTED BY</th><th class="n">A1</th><th class="n">A2</th><th class="n">A</th></tr></thead>\n' +
+    '<tbody>\n' + prow.join('\n') + '\n' +
+    '</tbody></table>\n' +
+    '</div>\n' : '';
   var hasBg = bg && bg.P;
   var bgtxt = hasBg ? bg.P + ' pts' : 'First point ahead', bgsub = hasBg ? CSEAS[bg.season] + ' ' + bg.year : 'every game counts';
   var bstxt = bs.P ? bs.P + ' pts' : bs.GP + ' GP';
@@ -402,20 +452,20 @@ function runnerCard(name) {
     '<div style="height:5px;background:#5EEAD4"></div>\n' +
     '<div style="height:695px;box-sizing:border-box;padding:20px 24px 22px;display:flex;flex-direction:column;gap:16px">\n' +
     '<div style="display:flex;justify-content:space-between;align-items:baseline">\n' +
-    '<h1 style="margin:0;font-family:\'Space Grotesk\',Inter,sans-serif;font-size:24px;font-weight:700">' + pyE(name) + '</h1>\n' +
+    '<h1' + cGo(cProfile(name)) + ' style="margin:0;font-family:\'Space Grotesk\',Inter,sans-serif;font-size:24px;font-weight:700">' + pyE(name) + '</h1>\n' +
     '<span class="k" style="color:#5EEAD4">RUNNER</span>\n' +
     '</div>\n' +
     '<div style="display:flex;flex-direction:column;gap:8px">\n' +
     '<span class="k" style="color:#DCE3F2">PERSONAL BESTS</span>\n' +
     '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">\n' +
-    '<div class="tile"><span class="num" style="font-size:' + (hasBg ? 22 : 15) + 'px;line-height:1.2;font-weight:700;color:#FB923C">' + bgtxt + '</span><span class="k">BEST GAME</span><span style="font-size:11px;color:#A9B6D3">' + bgsub + '</span></div>\n' +
-    '<div class="tile"><span class="num" style="font-size:22px;font-weight:700">' + bstxt + '</span><span class="k">BEST SEASON</span><span style="font-size:11px;color:#A9B6D3">' + CSEAS[bs.season] + ' ' + bs.year + '</span></div>\n' +
+    '<div class="tile"' + (hasBg ? cGo('#season/' + bg.season_id) : '') + '><span class="num" style="font-size:' + (hasBg ? 22 : 15) + 'px;line-height:1.2;font-weight:700;color:#FB923C">' + bgtxt + '</span><span class="k">BEST GAME</span><span style="font-size:11px;color:#A9B6D3">' + bgsub + '</span></div>\n' +
+    '<div class="tile"' + cGo('#season/' + bs.season_id) + '><span class="num" style="font-size:22px;font-weight:700">' + bstxt + '</span><span class="k">BEST SEASON</span><span style="font-size:11px;color:#A9B6D3">' + CSEAS[bs.season] + ' ' + bs.year + '</span></div>\n' +
     '<div class="tile">' + tile4 + '</div>\n' +
     '</div>\n' +
     '</div>\n' +
     '<div style="display:flex;flex-direction:column;gap:8px">\n' +
     '<span class="k" style="color:#DCE3F2">BADGES EARNED</span>\n' +
-    '<div style="display:flex;flex-wrap:wrap;gap:6px">' + earned.map(function (b) { return '<span class="badge">' + R_CHECK + b + '</span>'; }).join('') + '</div>\n' +
+    '<div style="display:flex;flex-wrap:wrap;gap:6px">' + cBadges(K, earned, R_CHECK) + '</div>\n' +
     '</div>\n' +
     '<div style="display:flex;flex-direction:column;gap:10px">\n' +
     '<span class="k" style="color:#DCE3F2">NEXT UP</span>\n' +
@@ -430,9 +480,9 @@ function runnerCard(name) {
     rows.join('\n') + '\n' +
     '</tbody></table>\n' +
     '</div>\n' +
+    partners +
     '<div style="margin-top:auto;display:flex;flex-direction:column;gap:6px">\n' +
     '<div style="font-size:11.5px;line-height:1.45;color:#A9B6D3">' + styleLines(res) + '</div>\n' +
-    '<div style="font-size:10.5px;line-height:1.5;color:#A9B6D3">The chart shows this player\'s own numbers. Its outer ring is the top level among runners at the same stage; it is not a ranking.</div>\n' +
     '</div>\n' +
     '</div>\n' +
     '</div>\n';
@@ -463,16 +513,16 @@ function goalieCard(name) {
     '<div data-picture-slot style="width:128px;height:160px;flex:none;border-radius:14px;background:#1E2F55;border:1px solid rgba(255,255,255,.14);display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;box-sizing:border-box;font-size:11px;color:#A9B6D3">Player photo</div>\n' +
     '<div style="display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-width:0">\n' +
     styleChips(res) + '\n' +
-    '<h1 style="margin:0;font-family:\'Space Grotesk\',Inter,sans-serif;font-size:36px;line-height:1;font-weight:700;letter-spacing:-.01em">' + pyE(fl[0]) + '<br>' + pyE(fl[1]) + '</h1>\n' +
-    '<div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#DCE3F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><i class="dot" style="background:' + pyE(cur.color || '#666') + ';margin-right:0;flex:none"></i>' + pyE(team) + ' &middot; ' + CSEAS[cur.season] + ' ' + cur.year + '</div>\n' +
+    '<h1' + cGo(cProfile(name)) + ' style="margin:0;font-family:\'Space Grotesk\',Inter,sans-serif;font-size:36px;line-height:1;font-weight:700;letter-spacing:-.01em">' + pyE(fl[0]) + '<br>' + pyE(fl[1]) + '</h1>\n' +
+    '<div' + cGo('#season/' + cur.season_id) + ' style="display:flex;align-items:center;gap:8px;font-size:13px;color:#DCE3F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><i class="dot" style="background:' + pyE(cur.color || '#666') + ';margin-right:0;flex:none"></i>' + pyE(team) + ' &middot; ' + CSEAS[cur.season] + ' ' + cur.year + '</div>\n' +
     '<div style="font-size:13px;color:#A9B6D3">In net since ' + y0 + '</div>\n' +
     '</div>\n' +
     '</div>\n' +
-    '<div style="display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid rgba(255,255,255,.14);border-bottom:1px solid rgba(255,255,255,.14);padding:10px 0;height:62px;box-sizing:border-box">\n' +
+    '<div' + cGo(cProfile(name)) + ' style="display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid rgba(255,255,255,.14);border-bottom:1px solid rgba(255,255,255,.14);padding:10px 0;height:62px;box-sizing:border-box">\n' +
     stat(tot.GP, 'GAMES') + '\n' + stat(tot.SV || 0, 'SAVES') + '\n' + stat(pct(tot.SV || 0, tot.SH || 0), 'SAVE %') + '\n' + stat(tot.SHO, 'SHUTOUTS') + '\n' +
     '</div>\n' +
     '<div style="display:flex;flex-direction:column;gap:4px">\n' +
-    '<div style="display:flex;justify-content:space-between;align-items:center;height:16px">\n' +
+    '<div' + cGo(C_GLOSSARY + 'card-chart') + ' style="display:flex;justify-content:space-between;align-items:center;height:16px">\n' +
     '<span class="k" style="color:#DCE3F2">GOALTENDING STYLE</span>\n' +
     '<span style="font-size:11px;color:#A9B6D3">' + ringNote(K, res) + '</span>\n' +
     '</div>\n' +
@@ -484,7 +534,7 @@ function goalieCard(name) {
     '</div>\n' +
     '</div>\n';
 
-  var bg = q('SELECT g.SV, g.GA, s.year, s.season FROM v_goalie_game g JOIN season s ON s.id = g.season_id ' +
+  var bg = q('SELECT g.SV, g.GA, s.year, s.season, g.season_id FROM v_goalie_game g JOIN season s ON s.id = g.season_id ' +
              'WHERE g.goalie = ? AND g.SV IS NOT NULL ORDER BY g.SV DESC, g.GA, g.season_id DESC LIMIT 1', [name])[0];
   var qual = gs.filter(function (s) { return s.SH && s.SGP >= 3; });
   if (!qual.length) qual = gs.filter(function (s) { return s.SH; });
@@ -500,7 +550,7 @@ function goalieCard(name) {
   });
   var rows = gs.slice(0, 3).map(function (s) {
     var tm = s.team ? '<i class="dot" style="background:' + pyE(s.color) + '"></i>' + pyE(s.team) : '<span style="color:#A9B6D3">Substitute</span>';
-    return '<tr><td>' + CSEAS[s.season] + ' ' + s.year + (s.session && s.session > 1 ? ' &middot; ' + s.session : '') + '</td><td>' + tm + '</td><td class="n">' + s.GP +
+    return '<tr' + cGo('#season/' + s.season_id) + '><td>' + CSEAS[s.season] + ' ' + s.year + (s.session && s.session > 1 ? ' &middot; ' + s.session : '') + '</td><td>' + tm + '</td><td class="n">' + s.GP +
       '</td><td class="n">' + (s.SV !== null ? s.SV : '&ndash;') + '</td><td class="n">' + s.GA + '</td><td class="n">' + pct(s.SV || 0, s.SH || 0) + '</td></tr>';
   });
   var plural = function (n, one, many) { return n === 1 ? one : many; };
@@ -513,21 +563,21 @@ function goalieCard(name) {
     '<div style="height:5px;background:#A5B4FC"></div>\n' +
     '<div style="height:695px;box-sizing:border-box;padding:20px 24px 22px;display:flex;flex-direction:column;gap:12px">\n' +
     '<div style="display:flex;justify-content:space-between;align-items:baseline">\n' +
-    '<h1 style="margin:0;font-family:\'Space Grotesk\',Inter,sans-serif;font-size:24px;font-weight:700">' + pyE(name) + '</h1>\n' +
+    '<h1' + cGo(cProfile(name)) + ' style="margin:0;font-family:\'Space Grotesk\',Inter,sans-serif;font-size:24px;font-weight:700">' + pyE(name) + '</h1>\n' +
     '<span class="k" style="color:#A5B4FC">GOALIE</span>\n' +
     '</div>\n' +
     '<div style="display:flex;flex-direction:column;gap:8px">\n' +
     '<span class="k" style="color:#DCE3F2">PERSONAL BESTS</span>\n' +
     '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">\n' +
     '<div class="tile">' + tilew + '</div>\n' +
-    '<div class="tile"><span class="num" style="font-size:22px;font-weight:700">' + (bg ? bg.SV + ' saves' : 'N/A') + '</span><span class="k">MOST SAVES</span><span style="font-size:11px;color:#A9B6D3">' + (bg ? CSEAS[bg.season] + ' ' + bg.year : 'no shots recorded') + '</span></div>\n' +
-    '<div class="tile"><span class="num" style="font-size:22px;font-weight:700">' + (bs ? pct(bs.SV, bs.SH) : 'N/A') + '</span><span class="k">BEST SEASON</span><span style="font-size:11px;color:#A9B6D3">' + (bs ? CSEAS[bs.season] + ' ' + bs.year + ' save %' : '') + '</span></div>\n' +
+    '<div class="tile"' + (bg ? cGo('#season/' + bg.season_id) : '') + '><span class="num" style="font-size:22px;font-weight:700">' + (bg ? bg.SV + ' saves' : 'N/A') + '</span><span class="k">MOST SAVES</span><span style="font-size:11px;color:#A9B6D3">' + (bg ? CSEAS[bg.season] + ' ' + bg.year : 'no shots recorded') + '</span></div>\n' +
+    '<div class="tile"' + (bs ? cGo('#season/' + bs.season_id) : '') + '><span class="num" style="font-size:22px;font-weight:700">' + (bs ? pct(bs.SV, bs.SH) : 'N/A') + '</span><span class="k">BEST SEASON</span><span style="font-size:11px;color:#A9B6D3">' + (bs ? CSEAS[bs.season] + ' ' + bs.year + ' save %' : '') + '</span></div>\n' +
     '<div class="tile">' + tile3 + '</div>\n' +
     '</div>\n' +
     '</div>\n' +
     '<div style="display:flex;flex-direction:column;gap:8px">\n' +
     '<span class="k" style="color:#DCE3F2">BADGES EARNED</span>\n' +
-    '<div style="display:flex;flex-wrap:wrap;gap:6px">' + earned.map(function (b) { return '<span class="badge">' + G_CHECK + b + '</span>'; }).join('') + '</div>\n' +
+    '<div style="display:flex;flex-wrap:wrap;gap:6px">' + cBadges(K, earned, G_CHECK) + '</div>\n' +
     '</div>\n' +
     '<div style="display:flex;flex-direction:column;gap:10px">\n' +
     '<span class="k" style="color:#DCE3F2">NEXT UP</span>\n' +
@@ -631,6 +681,7 @@ function renderCards(arg) {
       });
       return h + '</section>';
     }).join('');
+    list.querySelectorAll('[data-go]').forEach(function (el) { el.setAttribute('tabindex', '0'); el.setAttribute('role', 'link'); });
     fitCards();
   }
   function pick(n) {
@@ -650,6 +701,13 @@ function renderCards(arg) {
   attachSuggest(input, players.map(function (p) { return { value: p.name, note: (p.runner && p.goalie ? 'Runner and goalie' : p.runner ? 'Runner' : 'Goalie') }; }), pick);   // a name picked from the list is added at once
   input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); pickTyped(); } });
   document.getElementById('card-add').addEventListener('click', pickTyped);
+  // card elements with a data-go address (name, team, seasons, styles, badges, chart, partners) link to that page
+  var cardList = document.getElementById('card-list'), follow = function (e) {
+    var el = e.target.closest && e.target.closest('[data-go]');
+    if (el && cardList.contains(el)) { e.preventDefault(); location.hash = el.getAttribute('data-go'); }
+  };
+  cardList.addEventListener('click', follow);
+  cardList.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') follow(e); });
   document.getElementById('card-random').addEventListener('click', function () {
     var left = players.filter(function (p) { return picked.indexOf(p.name) < 0; });
     if (left.length) pick(left[Math.floor(Math.random() * left.length)].name);

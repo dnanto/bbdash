@@ -120,19 +120,19 @@ def card(name):
 <div data-picture-slot style="width:128px;height:160px;flex:none;border-radius:14px;background:#1E2F55;border:1px solid rgba(255,255,255,.14);display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;box-sizing:border-box;font-size:11px;color:#A9B6D3">Player photo</div>
 <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-width:0">
 %(chips)s
-<h1 style="margin:0;font-family:'Space Grotesk',Inter,sans-serif;font-size:36px;line-height:1;font-weight:700;letter-spacing:-.01em">%(first)s<br>%(last)s</h1>
-<div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#DCE3F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><i class="dot" style="background:%(color)s;margin-right:0;flex:none"></i>%(team)s &middot; %(cur)s</div>
+<h1%(prof)s style="margin:0;font-family:'Space Grotesk',Inter,sans-serif;font-size:36px;line-height:1;font-weight:700;letter-spacing:-.01em">%(first)s<br>%(last)s</h1>
+<div%(curgo)s style="display:flex;align-items:center;gap:8px;font-size:13px;color:#DCE3F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><i class="dot" style="background:%(color)s;margin-right:0;flex:none"></i>%(team)s &middot; %(cur)s</div>
 <div style="font-size:13px;color:#A9B6D3">In net since %(y0)d</div>
 </div>
 </div>
-<div style="display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid rgba(255,255,255,.14);border-bottom:1px solid rgba(255,255,255,.14);padding:10px 0;height:62px;box-sizing:border-box">
+<div%(prof)s style="display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid rgba(255,255,255,.14);border-bottom:1px solid rgba(255,255,255,.14);padding:10px 0;height:62px;box-sizing:border-box">
 <div><div class="num" style="font-size:28px;font-weight:700;line-height:1.05">%(gp)d</div><div class="k">GAMES</div></div>
 <div><div class="num" style="font-size:28px;font-weight:700;line-height:1.05">%(sv)d</div><div class="k">SAVES</div></div>
 <div><div class="num" style="font-size:28px;font-weight:700;line-height:1.05">%(svp)s</div><div class="k">SAVE %%</div></div>
 <div><div class="num" style="font-size:28px;font-weight:700;line-height:1.05">%(sho)d</div><div class="k">SHUTOUTS</div></div>
 </div>
 <div style="display:flex;flex-direction:column;gap:4px">
-<div style="display:flex;justify-content:space-between;align-items:center;height:16px">
+<div%(chartgo)s style="display:flex;justify-content:space-between;align-items:center;height:16px">
 <span class="k" style="color:#DCE3F2">GOALTENDING STYLE</span>
 <span style="font-size:11px;color:#A9B6D3">%(ring)s</span>
 </div>
@@ -143,12 +143,13 @@ def card(name):
 </div>
 </div>
 </div>
-''' % dict(chips=cards_config.chips(r), ring=cards_config.ring_note(K, r), legend=cards_config.legend(K, r, '#A5B4FC', 'rgba(165,180,252,.24)'), first=E(first), last=E(last), color=E(cur['color'] or '#666'), team=E(team),
+''' % dict(prof=cards_config.go(cards_config.profile_link(name)), curgo=cards_config.go('#season/%d' % cur['season_id']),
+           chartgo=cards_config.go(cards_config.GLOSSARY + 'card-chart'), chips=cards_config.chips(r), ring=cards_config.ring_note(K, r), legend=cards_config.legend(K, r, '#A5B4FC', 'rgba(165,180,252,.24)'), first=E(first), last=E(last), color=E(cur['color'] or '#666'), team=E(team),
            cur="%s %d" % (SEAS[cur['season']], cur['year']), y0=y0, gp=tot['GP'], sv=tot['SV'] or 0, svp=pct(tot['SV'] or 0, tot['SH'] or 0),
            sho=tot['SHO'], svg=svg,
            aria="Goaltending style chart. %s" % cards_config.aria(K, r)) + TAIL
 
-    bg = one("""select g.SV, g.GA, s.year, s.season from t_v_goalie_game g join season s on s.id=g.season_id
+    bg = one("""select g.SV, g.GA, s.year, s.season, g.season_id from t_v_goalie_game g join season s on s.id=g.season_id
                 where g.goalie=? and g.SV is not null order by g.SV desc, g.GA, g.season_id desc limit 1""", name)
     qual = [s for s in gs if s['SH'] and s['SGP'] >= 3] or [s for s in gs if s['SH']]
     bs = max(qual, key=lambda s: (s['SV'] / s['SH'], s['season_id'])) if qual else None
@@ -163,8 +164,8 @@ def card(name):
     rows = []
     for s in gs[:3]:
         tm = '<i class="dot" style="background:%s"></i>%s' % (E(s['color']), E(s['team'])) if s['team'] else '<span style="color:#A9B6D3">Substitute</span>'
-        rows.append('<tr><td>%s %d%s</td><td>%s</td><td class="n">%d</td><td class="n">%s</td><td class="n">%d</td><td class="n">%s</td></tr>' % (
-            SEAS[s['season']], s['year'], (' &middot; %d' % s['session']) if s['session'] and s['session'] > 1 else '', tm, s['GP'], s['SV'] if s['SV'] is not None else '&ndash;', s['GA'], pct(s['SV'] or 0, s['SH'] or 0)))
+        rows.append('<tr%s><td>%s %d%s</td><td>%s</td><td class="n">%d</td><td class="n">%s</td><td class="n">%d</td><td class="n">%s</td></tr>' % (
+            cards_config.go('#season/%d' % s['season_id']), SEAS[s['season']], s['year'], (' &middot; %d' % s['session']) if s['session'] and s['session'] > 1 else '', tm, s['GP'], s['SV'] if s['SV'] is not None else '&ndash;', s['GA'], pct(s['SV'] or 0, s['SH'] or 0)))
     tile3 = ('<span class="num" style="font-size:22px;font-weight:700">%d</span><span class="k">SHUTOUTS</span><span style="font-size:11px;color:#A9B6D3">career</span>' % tot['SHO']
              if tot['SHO'] else '<span class="num" style="font-size:15px;line-height:1.2;font-weight:700">First one ahead</span><span class="k">SHUTOUTS</span><span style="font-size:11px;color:#A9B6D3">every save counts</span>')
     tilew = ('<span class="num" style="font-size:22px;font-weight:700;color:#FB923C">%d %s</span><span class="k">WINS</span><span style="font-size:11px;color:#A9B6D3">%s</span>' % (
@@ -175,15 +176,15 @@ def card(name):
 <div style="height:5px;background:#A5B4FC"></div>
 <div style="height:695px;box-sizing:border-box;padding:20px 24px 22px;display:flex;flex-direction:column;gap:12px">
 <div style="display:flex;justify-content:space-between;align-items:baseline">
-<h1 style="margin:0;font-family:'Space Grotesk',Inter,sans-serif;font-size:24px;font-weight:700">%(name)s</h1>
+<h1%(prof)s style="margin:0;font-family:'Space Grotesk',Inter,sans-serif;font-size:24px;font-weight:700">%(name)s</h1>
 <span class="k" style="color:#A5B4FC">GOALIE</span>
 </div>
 <div style="display:flex;flex-direction:column;gap:8px">
 <span class="k" style="color:#DCE3F2">PERSONAL BESTS</span>
 <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
 <div class="tile">%(tilew)s</div>
-<div class="tile"><span class="num" style="font-size:22px;font-weight:700">%(bgv)s</span><span class="k">MOST SAVES</span><span style="font-size:11px;color:#A9B6D3">%(bgs)s</span></div>
-<div class="tile"><span class="num" style="font-size:22px;font-weight:700">%(bsv)s</span><span class="k">BEST SEASON</span><span style="font-size:11px;color:#A9B6D3">%(bss)s</span></div>
+<div class="tile"%(bggo)s><span class="num" style="font-size:22px;font-weight:700">%(bgv)s</span><span class="k">MOST SAVES</span><span style="font-size:11px;color:#A9B6D3">%(bgs)s</span></div>
+<div class="tile"%(bsgo)s><span class="num" style="font-size:22px;font-weight:700">%(bsv)s</span><span class="k">BEST SEASON</span><span style="font-size:11px;color:#A9B6D3">%(bss)s</span></div>
 <div class="tile">%(tile3)s</div>
 </div>
 </div>
@@ -210,9 +211,10 @@ def card(name):
 </div>
 </div>
 </div>
-''' % dict(name=E(name), bgv=("%d saves" % bg['SV']) if bg else 'N/A', bgs=("%s %d" % (SEAS[bg['season']], bg['year'])) if bg else 'no shots recorded',
+''' % dict(prof=cards_config.go(cards_config.profile_link(name)), bggo=cards_config.go('#season/%d' % bg['season_id']) if bg else '',
+           bsgo=cards_config.go('#season/%d' % bs['season_id']) if bs else '', name=E(name), bgv=("%d saves" % bg['SV']) if bg else 'N/A', bgs=("%s %d" % (SEAS[bg['season']], bg['year'])) if bg else 'no shots recorded',
            bsv=pct(bs['SV'], bs['SH']) if bs else 'N/A', bss=("%s %d save %%" % (SEAS[bs['season']], bs['year'])) if bs else '',
-           tile3=tile3, tilew=tilew, styles=cards_config.style_lines(r), badges=''.join('<span class="badge">%s%s</span>' % (CHECK, x) for x in earned), goals=''.join(goals), rows="\n".join(rows)) + TAIL
+           tile3=tile3, tilew=tilew, styles=cards_config.style_lines(r), badges=cards_config.badges_html(K, earned, CHECK), goals=''.join(goals), rows="\n".join(rows)) + TAIL
     open(OUT + 'P2G-%s-Front.dc.html' % stem, 'w').write(f); open(OUT + 'P2G-%s-Back.dc.html' % stem, 'w').write(b)
     print(name, [x for x, _ in r['styles']], earned)
 
