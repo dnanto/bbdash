@@ -722,3 +722,25 @@ page suggests random players. All at SD's request.
 - **Checked.** All 684 card sides identical to the scripts; scripts run on Python 3.8; nothing overflows (smallest
   runner back gap 22 px); clicks on a badge, season row, partner, chip, axis name, tile and name go to the right page;
   no script errors.
+
+# Version 0.6.0 (2026-12-21)
+
+New card badges for subbing and for collecting every kind of goal, for runners and goalies, at SD's request.
+
+- **Subbing (runners).** A runner subbed for a team when they scored, assisted or took a penalty for it without a roster
+  spot on it (free-agent pools don't count as teams; point.team and penalty.team 1 = home). Subbed in (any such team,
+  67 runners shown), Super sub (2+ such teams in one season, 42) and Journeyman (5+ different ones over a career, 40);
+  the last two replace Subbed in.
+- **Goal sets (runners).** Special teams (a power-play and a short-handed goal), Every situation (even-strength,
+  power-play, short-handed and empty-net goals; replaces Special teams), Big moments (an opening, tying, go-ahead and
+  game-winning goal; replaces Game-winner), Title clincher (a point on a championship-winning goal, 31) and Full set
+  (Every situation and Big moments together, 17; replaces the four it covers).
+- **Goalies.** Sub goalie (in net for a team other than their own, on games whose side is clear), Goalie for hire (2+
+  such teams in one season), League goalie (5+ over a career), Penalty kill (a game in which their team took a
+  penalty and they allowed no power-play goal, 19 shown), Title game win (won a championship game in net) and Full
+  set (a win, a tie, a shutout, a 20-save game, a penalty kill and a title game win, 8).
+- **Order.** The new badges come right after Champion and Finalist (sub badges after Game-winner, Penalty kill after
+  Shutout), so on cards that hit the 8-badge limit they take the place of the more common ones (games, seasons,
+  Clean season). Counts above are badges shown after that limit.
+- **Files.** `cards.json` (both copies: new stats columns and badges). The glossary's Badges table lists them.
+- **Checked.** All 684 card sides identical to the scripts; Python 3.8; no overflow (badge rows stay within 3).

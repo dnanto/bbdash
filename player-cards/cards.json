@@ -27,7 +27,19 @@
     "pool": "GPR >= 8",
     "pool_description": "runners with 8 or more recorded games",
     "stats": [
-      "WITH inv AS (   -- every point of a recorded goal, with the moment it came in",
+      "WITH app AS (   -- the team a runner played for in a game, from their goals, assists and penalties (point.team 1 = home)",
+      "  SELECT p.match AS m, x.pl, CASE p.team WHEN 1 THEN mt.home ELSE mt.away END AS tm",
+      "  FROM point AS p JOIN match AS mt ON mt.id = p.match",
+      "  JOIN (SELECT id, shooter AS pl FROM point UNION ALL SELECT id, assist1 FROM point UNION ALL SELECT id, assist2 FROM point) AS x ON x.id = p.id",
+      "  WHERE x.pl IS NOT NULL",
+      "  UNION",
+      "  SELECT q.match, q.offender, CASE q.team WHEN 1 THEN mt.home ELSE mt.away END",
+      "  FROM penalty AS q JOIN match AS mt ON mt.id = q.match WHERE q.offender IS NOT NULL",
+      "), sub AS (     -- teams they played for without a roster spot on them (free-agent pools are not teams)",
+      "  SELECT DISTINCT pl.name, t.season, a.tm",
+      "  FROM app AS a JOIN team AS t ON t.id = a.tm JOIN player AS pl ON pl.id = a.pl",
+      "  WHERE t.name NOT LIKE 'FREE AGENT%' AND NOT EXISTS (SELECT 1 FROM roster AS r WHERE r.player = a.pl AND r.team = a.tm)",
+      "), inv AS (   -- every point of a recorded goal, with the moment it came in",
       "  SELECT shooter AS name, 1 AS goal, n_goal, own, opp, period, time, PP, SH FROM v_goal WHERE shooter IS NOT NULL",
       "  UNION ALL SELECT assist1, 0, n_goal, own, opp, period, time, PP, SH FROM v_goal WHERE assist1 IS NOT NULL",
       "  UNION ALL SELECT assist2, 0, n_goal, own, opp, period, time, PP, SH FROM v_goal WHERE assist2 IS NOT NULL",
@@ -47,7 +59,11 @@
       "       COALESCE(iv.P, 0) AS rec_P, COALESCE(iv.G, 0) AS rec_G, COALESCE(iv.opener, 0) AS opener_P,",
       "       COALESCE(iv.trailing, 0) AS trailing_P, COALESCE(iv.timed, 0) AS timed_P, COALESCE(iv.late, 0) AS late_P,",
       "       COALESCE(iv.pp, 0) AS pp_P, COALESCE(iv.sh, 0) AS sh_P,",
-      "       COALESCE(pt.joint, 0) AS joint_P, COALESCE(pt.partners, 0) AS partners, du.partner AS duo_name, COALESCE(du.n, 0) AS duo_P",
+      "       COALESCE(pt.joint, 0) AS joint_P, COALESCE(pt.partners, 0) AS partners, du.partner AS duo_name, COALESCE(du.n, 0) AS duo_P,",
+      "       COALESCE(sb.tot, 0) AS sub_teams, COALESCE(sb.mx, 0) AS sub_max_season,",
+      "       COALESCE(gt.ev, 0) AS ev_goals, COALESCE(gt.pp, 0) AS pp_goals, COALESCE(gt.sh, 0) AS sh_goals, COALESCE(gt.en, 0) AS en_goals,",
+      "       COALESCE(mo.OPEN, 0) AS open_goals, COALESCE(mo.TYG, 0) AS tying_goals, COALESCE(mo.GAG, 0) AS go_ahead_goals,",
+      "       COALESCE(cw.CWP, 0) AS CWP",
       "FROM v_runner_rate AS r",
       "JOIN v_runner_career AS k ON k.name = r.name",
       "LEFT JOIN v_runner_gw AS gw ON gw.name = r.name",
@@ -64,7 +80,12 @@
       "           FROM inv GROUP BY name) AS iv ON iv.name = r.name",
       "LEFT JOIN (SELECT name, SUM(n) AS joint, COUNT(*) AS partners FROM pair GROUP BY name) AS pt ON pt.name = r.name",
       "LEFT JOIN (SELECT name, partner, n FROM (SELECT name, partner, n, ROW_NUMBER() OVER (PARTITION BY name ORDER BY n DESC, partner) AS rn FROM pair)",
-      "           WHERE rn = 1) AS du ON du.name = r.name"
+      "           WHERE rn = 1) AS du ON du.name = r.name",
+      "LEFT JOIN (SELECT name, SUM(n) AS tot, MAX(n) AS mx FROM (SELECT name, season, COUNT(*) AS n FROM sub GROUP BY name, season) GROUP BY name) AS sb",
+      "       ON sb.name = r.name",
+      "LEFT JOIN (SELECT shooter AS name, SUM(COALESCE(EV, 0)) AS ev, SUM(COALESCE(PP, 0)) AS pp, SUM(COALESCE(SH, 0)) AS sh, SUM(COALESCE(EN, 0)) AS en",
+      "           FROM v_goal WHERE shooter IS NOT NULL GROUP BY shooter) AS gt ON gt.name = r.name",
+      "LEFT JOIN v_runner_cw AS cw ON cw.name = r.name"
     ],
     "axes": [
       {
@@ -318,6 +339,43 @@
         "description": "Had a roster spot on the runner-up team of a season (the loser of the championship game)."
       },
       {
+        "name": "Full set",
+        "earned": "ev_goals >= 1 AND pp_goals >= 1 AND sh_goals >= 1 AND en_goals >= 1 AND open_goals >= 1 AND tying_goals >= 1 AND go_ahead_goals >= 1 AND GWG >= 1",
+        "description": "Scored every kind of goal: even-strength, power-play, short-handed and empty-net, plus an opening, a tying, a go-ahead and a game-winning goal.",
+        "replaces": [
+          "Every situation",
+          "Special teams",
+          "Big moments",
+          "Game-winner"
+        ]
+      },
+      {
+        "name": "Title clincher",
+        "earned": "CWP >= 1",
+        "description": "Scored or assisted a championship-winning goal (CWP)."
+      },
+      {
+        "name": "Every situation",
+        "earned": "ev_goals >= 1 AND pp_goals >= 1 AND sh_goals >= 1 AND en_goals >= 1",
+        "description": "Scored an even-strength, a power-play, a short-handed and an empty-net goal.",
+        "replaces": [
+          "Special teams"
+        ]
+      },
+      {
+        "name": "Special teams",
+        "earned": "pp_goals >= 1 AND sh_goals >= 1",
+        "description": "Scored both a power-play and a short-handed goal."
+      },
+      {
+        "name": "Big moments",
+        "earned": "open_goals >= 1 AND tying_goals >= 1 AND go_ahead_goals >= 1 AND GWG >= 1",
+        "description": "Scored an opening, a tying, a go-ahead and a game-winning goal.",
+        "replaces": [
+          "Game-winner"
+        ]
+      },
+      {
         "name": "Hat trick",
         "earned": "HAT >= 1",
         "description": "Scored three or more goals in one game."
@@ -326,6 +384,27 @@
         "name": "Game-winner",
         "earned": "GWG >= 1",
         "description": "Scored a game-winning goal (GWG)."
+      },
+      {
+        "name": "Journeyman",
+        "earned": "sub_teams >= 5",
+        "description": "Subbed for 5 or more different teams over their career: teams they scored, assisted or took a penalty for without a roster spot on them.",
+        "replaces": [
+          "Subbed in"
+        ]
+      },
+      {
+        "name": "Super sub",
+        "earned": "sub_max_season >= 2",
+        "description": "Subbed for 2 or more different teams in one season.",
+        "replaces": [
+          "Subbed in"
+        ]
+      },
+      {
+        "name": "Subbed in",
+        "earned": "sub_teams >= 1",
+        "description": "Played for a team other than their own (a goal, assist or penalty for it, without a roster spot on it)."
       },
       {
         "name": "100 games",
@@ -387,6 +466,14 @@
       "  SELECT m, g, COUNT(DISTINCT CASE WHEN src = 'p' THEN side END) AS np, COUNT(DISTINCT CASE WHEN src = 's' THEN side END) AS ns,",
       "         COUNT(DISTINCT side) AS nd, MIN(side) AS side",
       "  FROM ev GROUP BY m, g",
+      "), gm AS (    -- games in net with a clear side: the team they kept goal for",
+      "  SELECT gg.goalie, gg.match_id AS m, sd.side, CASE sd.side WHEN 1 THEN mt.home ELSE mt.away END AS tm, mt.season, mt.championship",
+      "  FROM (SELECT DISTINCT match_id, goalie FROM v_goalie_game) AS gg",
+      "  JOIN sd ON sd.m = gg.match_id AND sd.g = gg.goalie AND sd.np <= 1 AND sd.ns <= 1 AND sd.nd = 1",
+      "  JOIN match AS mt ON mt.id = gg.match_id",
+      "), sub AS (   -- teams they kept goal for without a roster spot on them (free-agent pools are not teams)",
+      "  SELECT DISTINCT gm.goalie, gm.season, gm.tm FROM gm JOIN team AS t ON t.id = gm.tm JOIN player AS pl ON pl.name = gm.goalie",
+      "  WHERE t.name NOT LIKE 'FREE AGENT%' AND NOT EXISTS (SELECT 1 FROM roster AS r WHERE r.player = pl.id AND r.team = gm.tm)",
       "), rec AS (   -- wins and ties in the games where that side is clear",
       "  SELECT gg.goalie, SUM(r.result = 'W') AS W, SUM(r.result = 'T') AS T",
       "  FROM (SELECT DISTINCT match_id, goalie FROM v_goalie_game) AS gg",
@@ -401,7 +488,8 @@
       "       COALESCE(ro.champion, 0) AS champion_seasons, COALESCE(ro.finalist, 0) AS finalist_seasons,",
       "       COALESCE(rec.W, 0) AS wins, COALESCE(rec.T, 0) AS ties, COALESCE(sq.tough, 0) AS tough_games,",
       "       COALESCE(sq.bounced, 0) AS bounced_games, COALESCE(hf.h1, 0) AS GA_half1, COALESCE(hf.h2, 0) AS GA_half2,",
-      "       COALESCE(gs.n, 0) AS goalie_seasons",
+      "       COALESCE(gs.n, 0) AS goalie_seasons, COALESCE(sb.tot, 0) AS sub_teams, COALESCE(sb.mx, 0) AS sub_max_season,",
+      "       COALESCE(pk.n, 0) AS pk_games, COALESCE(ti.n, 0) AS title_wins",
       "FROM v_goalie_total AS t",
       "LEFT JOIN (SELECT goalie, COUNT(*) AS n FROM v_goalie_game WHERE GA <= 2 GROUP BY goalie) AS low ON low.goalie = t.goalie",
       "LEFT JOIN (SELECT goalie, MAX(SV) AS SV FROM v_goalie_game GROUP BY goalie) AS mx ON mx.goalie = t.goalie",
@@ -413,7 +501,15 @@
       "           FROM seq GROUP BY goalie) AS sq ON sq.goalie = t.goalie",
       "LEFT JOIN (SELECT goalie, SUM(period = 1) AS h1, SUM(period = 2) AS h2 FROM v_point WHERE goalie IS NOT NULL GROUP BY goalie) AS hf",
       "       ON hf.goalie = t.goalie",
-      "LEFT JOIN (SELECT goalie, COUNT(*) AS n FROM v_goalie_season GROUP BY goalie) AS gs ON gs.goalie = t.goalie"
+      "LEFT JOIN (SELECT goalie, COUNT(*) AS n FROM v_goalie_season GROUP BY goalie) AS gs ON gs.goalie = t.goalie",
+      "LEFT JOIN (SELECT goalie, SUM(n) AS tot, MAX(n) AS mx FROM (SELECT goalie, season, COUNT(*) AS n FROM sub GROUP BY goalie, season) GROUP BY goalie) AS sb",
+      "       ON sb.goalie = t.goalie",
+      "LEFT JOIN (SELECT gm.goalie, COUNT(*) AS n FROM gm   -- their team took a penalty and they allowed no power-play goal",
+      "           WHERE EXISTS (SELECT 1 FROM penalty AS q WHERE q.match = gm.m AND q.team = gm.side)",
+      "             AND NOT EXISTS (SELECT 1 FROM v_point AS p WHERE p.match_id = gm.m AND p.goalie = gm.goalie AND p.PP = 1)",
+      "           GROUP BY gm.goalie) AS pk ON pk.goalie = t.goalie",
+      "LEFT JOIN (SELECT gm.goalie, COUNT(*) AS n FROM gm JOIN v_result AS r ON r.match_id = gm.m AND r.idx = gm.side",
+      "           WHERE gm.championship = 1 AND r.result = 'W' GROUP BY gm.goalie) AS ti ON ti.goalie = t.goalie"
     ],
     "axes": [
       {
@@ -600,6 +696,23 @@
         "description": "Had a roster spot on the runner-up team of a season in which they played in net."
       },
       {
+        "name": "Full set",
+        "earned": "wins >= 1 AND ties >= 1 AND SHO >= 1 AND max_game_saves >= 20 AND pk_games >= 1 AND title_wins >= 1",
+        "description": "Has it all in net: a win, a tie, a shutout, a 20-save game, a penalty killed and a championship game won.",
+        "replaces": [
+          "Title game win",
+          "Penalty kill",
+          "First win",
+          "Shutout",
+          "20-save game"
+        ]
+      },
+      {
+        "name": "Title game win",
+        "earned": "title_wins >= 1",
+        "description": "Won a championship game in net."
+      },
+      {
         "name": "100 wins",
         "earned": "wins >= 100",
         "replaces": [
@@ -645,6 +758,11 @@
         "description": "Allowed no goals in a game (SHO)."
       },
       {
+        "name": "Penalty kill",
+        "earned": "pk_games >= 1",
+        "description": "Kept a power play off the board: a game in which their team took a penalty and they allowed no power-play goal."
+      },
+      {
         "name": "30-save game",
         "earned": "max_game_saves >= 30",
         "replaces": [
@@ -669,6 +787,27 @@
         "name": "100 saves",
         "earned": "SV >= 100",
         "description": "Made 100 saves (SV) over their career."
+      },
+      {
+        "name": "League goalie",
+        "earned": "sub_teams >= 5",
+        "description": "Kept goal for 5 or more different teams other than their own over their career.",
+        "replaces": [
+          "Sub goalie"
+        ]
+      },
+      {
+        "name": "Goalie for hire",
+        "earned": "sub_max_season >= 2",
+        "description": "Kept goal for 2 or more teams other than their own in one season.",
+        "replaces": [
+          "Sub goalie"
+        ]
+      },
+      {
+        "name": "Sub goalie",
+        "earned": "sub_teams >= 1",
+        "description": "Kept goal for a team other than their own (no roster spot on it)."
       },
       {
         "name": "100 games in net",
