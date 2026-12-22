@@ -744,3 +744,33 @@ New card badges for subbing and for collecting every kind of goal, for runners a
   Clean season). Counts above are badges shown after that limit.
 - **Files.** `cards.json` (both copies: new stats columns and badges). The glossary's Badges table lists them.
 - **Checked.** All 684 card sides identical to the scripts; Python 3.8; no overflow (badge rows stay within 3).
+
+# Version 0.6.1 (2026-12-22)
+
+FREE AGENT teams are shown as Substitute, at SD's request (a display label only; the database keeps the names).
+
+- A team whose name starts with FREE AGENT means the player never registered that season and subbed (34
+  player-seasons, 29 players; none of these teams has a match). Wherever a player's team appears it now reads
+  Substitute: the cards (team line and Recent seasons, runner and goalie), the Profile page (team line, seasons table,
+  chart tips), the all-time Runners > History table and the season pages' runner and goalie tables, where players
+  with no roster spot at all were labelled FREE AGENT and are now Substitute too.
+- `isFreeAgentTeam()` in `src/app.js`; `cardFreeAgent()` in `src/cards.js`; the prototype-2 scripts do the same.
+  The Design page's roster note says so.
+- Checked: all 684 card sides identical to the scripts; no page shows FREE AGENT; no script errors.
+
+# Version 0.7.0 (2026-12-22)
+
+New badges and styles for runner cards, at SD's request. All of them are defined in cards.json; the glossary's
+Badges and Styles tables list them.
+
+- **"+" versions of the goal-set badges:** the same set, down to every point. A goal, a first assist (A1) and a
+  second assist (A2) in each situation or moment of the set. Each replaces its base badge (and what that replaces).
+  Runners who earn them: Full set+ 2, Every situation+ 2, Special teams+ 3, Big moments+ 26.
+- **Guest star:** every one of their points came for a team they had no roster spot on (FREE AGENT players
+  included). Players with season totals from before game-by-game records don't qualify, since those points can't
+  be tied to a team. UNKNOWN and BENCH are excluded. 15 runners. Replaces Subbed in.
+- **New styles (chips):** Versatile (points on 6+ of the 8 kinds of goal: EV, PP, SH, EN; opening, tying, go-ahead,
+  game-winning; 21 pool runners) and Roamer (share of recorded points scored as a sub, 2+ points and 2+ teams;
+  26 pool runners). New stats columns: a1_*/a2_* by situation and moment, sub_rec_P, sub_P, point_kinds.
+- Goalies: no change (they don't score, so these sets don't apply to them).
+- Checked: all 684 card sides identical to the scripts; no chip wraps, no overflow; Python 3.8 runs.

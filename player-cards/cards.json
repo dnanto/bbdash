@@ -63,7 +63,15 @@
       "       COALESCE(sb.tot, 0) AS sub_teams, COALESCE(sb.mx, 0) AS sub_max_season,",
       "       COALESCE(gt.ev, 0) AS ev_goals, COALESCE(gt.pp, 0) AS pp_goals, COALESCE(gt.sh, 0) AS sh_goals, COALESCE(gt.en, 0) AS en_goals,",
       "       COALESCE(mo.OPEN, 0) AS open_goals, COALESCE(mo.TYG, 0) AS tying_goals, COALESCE(mo.GAG, 0) AS go_ahead_goals,",
-      "       COALESCE(cw.CWP, 0) AS CWP",
+      "       COALESCE(cw.CWP, 0) AS CWP,",
+      "       COALESCE(ac.a1_ev, 0) AS a1_ev, COALESCE(ac.a2_ev, 0) AS a2_ev, COALESCE(ac.a1_pp, 0) AS a1_pp, COALESCE(ac.a2_pp, 0) AS a2_pp,",
+      "       COALESCE(ac.a1_sh, 0) AS a1_sh, COALESCE(ac.a2_sh, 0) AS a2_sh, COALESCE(ac.a1_en, 0) AS a1_en, COALESCE(ac.a2_en, 0) AS a2_en,",
+      "       COALESCE(ac.a1_open, 0) AS a1_open, COALESCE(ac.a2_open, 0) AS a2_open, COALESCE(ac.a1_tying, 0) AS a1_tying, COALESCE(ac.a2_tying, 0) AS a2_tying,",
+      "       COALESCE(ac.a1_go_ahead, 0) AS a1_go_ahead, COALESCE(ac.a2_go_ahead, 0) AS a2_go_ahead, COALESCE(ac.a1_gw, 0) AS a1_gw, COALESCE(ac.a2_gw, 0) AS a2_gw,",
+      "       COALESCE(so.P, 0) AS sub_rec_P, COALESCE(so.subP, 0) AS sub_P,",
+      "       -- point_kinds: how many of the 8 kinds of goal (EV, PP, SH, EN; opening, tying, go-ahead, game-winning) they have a point on",
+      "       (COALESCE(gt.ev, 0) + COALESCE(ac.a1_ev, 0) + COALESCE(ac.a2_ev, 0) > 0) + (COALESCE(gt.pp, 0) + COALESCE(ac.a1_pp, 0) + COALESCE(ac.a2_pp, 0) > 0) + (COALESCE(gt.sh, 0) + COALESCE(ac.a1_sh, 0) + COALESCE(ac.a2_sh, 0) > 0) + (COALESCE(gt.en, 0) + COALESCE(ac.a1_en, 0) + COALESCE(ac.a2_en, 0) > 0) +",
+      "       (COALESCE(mo.OPEN, 0) + COALESCE(ac.a1_open, 0) + COALESCE(ac.a2_open, 0) > 0) + (COALESCE(mo.TYG, 0) + COALESCE(ac.a1_tying, 0) + COALESCE(ac.a2_tying, 0) > 0) + (COALESCE(mo.GAG, 0) + COALESCE(ac.a1_go_ahead, 0) + COALESCE(ac.a2_go_ahead, 0) > 0) + (COALESCE(gw.GWG, 0) + COALESCE(ac.a1_gw, 0) + COALESCE(ac.a2_gw, 0) > 0) AS point_kinds",
       "FROM v_runner_rate AS r",
       "JOIN v_runner_career AS k ON k.name = r.name",
       "LEFT JOIN v_runner_gw AS gw ON gw.name = r.name",
@@ -85,7 +93,23 @@
       "       ON sb.name = r.name",
       "LEFT JOIN (SELECT shooter AS name, SUM(COALESCE(EV, 0)) AS ev, SUM(COALESCE(PP, 0)) AS pp, SUM(COALESCE(SH, 0)) AS sh, SUM(COALESCE(EN, 0)) AS en",
       "           FROM v_goal WHERE shooter IS NOT NULL GROUP BY shooter) AS gt ON gt.name = r.name",
-      "LEFT JOIN v_runner_cw AS cw ON cw.name = r.name"
+      "LEFT JOIN v_runner_cw AS cw ON cw.name = r.name",
+      "LEFT JOIN (   -- first and second assists by situation and moment (for the G + A1 + A2 versions of the goal sets)",
+      "  SELECT x.pl AS name,",
+      "         SUM(x.role = 'A1' AND COALESCE(g.EV, 0) > 0) AS a1_ev, SUM(x.role = 'A2' AND COALESCE(g.EV, 0) > 0) AS a2_ev, SUM(x.role = 'A1' AND COALESCE(g.PP, 0) > 0) AS a1_pp, SUM(x.role = 'A2' AND COALESCE(g.PP, 0) > 0) AS a2_pp,",
+      "         SUM(x.role = 'A1' AND COALESCE(g.SH, 0) > 0) AS a1_sh, SUM(x.role = 'A2' AND COALESCE(g.SH, 0) > 0) AS a2_sh, SUM(x.role = 'A1' AND COALESCE(g.EN, 0) > 0) AS a1_en, SUM(x.role = 'A2' AND COALESCE(g.EN, 0) > 0) AS a2_en,",
+      "         SUM(x.role = 'A1' AND g.n_goal = 1) AS a1_open, SUM(x.role = 'A2' AND g.n_goal = 1) AS a2_open, SUM(x.role = 'A1' AND g.own = g.opp) AS a1_tying, SUM(x.role = 'A2' AND g.own = g.opp) AS a2_tying,",
+      "         SUM(x.role = 'A1' AND g.own - g.opp = 1) AS a1_go_ahead, SUM(x.role = 'A2' AND g.own - g.opp = 1) AS a2_go_ahead, SUM(x.role = 'A1' AND g.rowid IN (SELECT rowid FROM v_gwg)) AS a1_gw, SUM(x.role = 'A2' AND g.rowid IN (SELECT rowid FROM v_gwg)) AS a2_gw",
+      "  FROM v_goal AS g",
+      "  JOIN (SELECT rowid AS id, assist1 AS pl, 'A1' AS role FROM v_point WHERE assist1 IS NOT NULL",
+      "        UNION ALL SELECT rowid, assist2, 'A2' FROM v_point WHERE assist2 IS NOT NULL) AS x ON x.id = g.rowid",
+      "  GROUP BY x.pl) AS ac ON ac.name = r.name",
+      "LEFT JOIN (   -- recorded points, and those for a team they had no roster spot on (FREE AGENT players included)",
+      "  SELECT pl.name, COUNT(*) AS P, SUM(NOT EXISTS (SELECT 1 FROM roster AS ro WHERE ro.player = x.pl AND ro.team = CASE p.team WHEN 1 THEN mt.home ELSE mt.away END)) AS subP",
+      "  FROM point AS p JOIN match AS mt ON mt.id = p.match",
+      "  JOIN (SELECT id, shooter AS pl FROM point UNION ALL SELECT id, assist1 FROM point UNION ALL SELECT id, assist2 FROM point) AS x ON x.id = p.id",
+      "  JOIN player AS pl ON pl.id = x.pl",
+      "  GROUP BY pl.name) AS so ON so.name = r.name"
     ],
     "axes": [
       {
@@ -302,6 +326,24 @@
           "description": "One teammate takes part in more of their goals and assists than for three quarters of the pool; the card names them. Needs 8 points with a teammate, 5 with that one."
         },
         {
+          "name": "Versatile",
+          "family": "range",
+          "value": "point_kinds / 8.0",
+          "eligible": "rec_P >= 8 AND point_kinds >= 6",
+          "min_pct": 0.5,
+          "reason": "printf('points on %d of 8 kinds of goal', point_kinds)",
+          "description": "Points on more of the 8 kinds of goal (even strength, power play, short-handed, empty net; opening, tying, go-ahead, game-winning) than the middle of the pool. Needs 8 recorded points and 6 kinds."
+        },
+        {
+          "name": "Roamer",
+          "family": "sub",
+          "value": "1.0 * sub_P / sub_rec_P",
+          "eligible": "sub_P >= 2 AND sub_teams >= 2",
+          "min_pct": 0.5,
+          "reason": "printf('%d of %d points as a sub, for %d teams', sub_P, sub_rec_P, sub_teams)",
+          "description": "More of their recorded points came as a sub (for a team they had no roster spot on) than for the middle of the pool. Needs 2 points as a sub and 2 teams subbed for."
+        },
+        {
           "name": "Clean player",
           "family": "discipline",
           "axis": "clean",
@@ -339,6 +381,21 @@
         "description": "Had a roster spot on the runner-up team of a season (the loser of the championship game)."
       },
       {
+        "name": "Full set+",
+        "earned": "ev_goals >= 1 AND pp_goals >= 1 AND sh_goals >= 1 AND en_goals >= 1 AND open_goals >= 1 AND tying_goals >= 1 AND go_ahead_goals >= 1 AND GWG >= 1 AND a1_ev >= 1 AND a2_ev >= 1 AND a1_pp >= 1 AND a2_pp >= 1 AND a1_sh >= 1 AND a2_sh >= 1 AND a1_en >= 1 AND a2_en >= 1 AND a1_open >= 1 AND a2_open >= 1 AND a1_tying >= 1 AND a2_tying >= 1 AND a1_go_ahead >= 1 AND a2_go_ahead >= 1 AND a1_gw >= 1 AND a2_gw >= 1",
+        "description": "Full set, down to every point: a goal, a first assist (A1) and a second assist (A2) at even strength, on the power play, short-handed and into an empty net, and on an opening, a tying, a go-ahead and a game-winning goal.",
+        "replaces": [
+          "Full set",
+          "Every situation+",
+          "Special teams+",
+          "Big moments+",
+          "Every situation",
+          "Special teams",
+          "Big moments",
+          "Game-winner"
+        ]
+      },
+      {
         "name": "Full set",
         "earned": "ev_goals >= 1 AND pp_goals >= 1 AND sh_goals >= 1 AND en_goals >= 1 AND open_goals >= 1 AND tying_goals >= 1 AND go_ahead_goals >= 1 AND GWG >= 1",
         "description": "Scored every kind of goal: even-strength, power-play, short-handed and empty-net, plus an opening, a tying, a go-ahead and a game-winning goal.",
@@ -355,6 +412,16 @@
         "description": "Scored or assisted a championship-winning goal (CWP)."
       },
       {
+        "name": "Every situation+",
+        "earned": "ev_goals >= 1 AND pp_goals >= 1 AND sh_goals >= 1 AND en_goals >= 1 AND a1_ev >= 1 AND a2_ev >= 1 AND a1_pp >= 1 AND a2_pp >= 1 AND a1_sh >= 1 AND a2_sh >= 1 AND a1_en >= 1 AND a2_en >= 1",
+        "description": "Every situation, down to every point: a goal, a first assist (A1) and a second assist (A2) at even strength, on the power play, short-handed and into an empty net.",
+        "replaces": [
+          "Every situation",
+          "Special teams+",
+          "Special teams"
+        ]
+      },
+      {
         "name": "Every situation",
         "earned": "ev_goals >= 1 AND pp_goals >= 1 AND sh_goals >= 1 AND en_goals >= 1",
         "description": "Scored an even-strength, a power-play, a short-handed and an empty-net goal.",
@@ -363,9 +430,26 @@
         ]
       },
       {
+        "name": "Special teams+",
+        "earned": "pp_goals >= 1 AND sh_goals >= 1 AND a1_pp >= 1 AND a2_pp >= 1 AND a1_sh >= 1 AND a2_sh >= 1",
+        "description": "Special teams, down to every point: a goal, a first assist (A1) and a second assist (A2) on the power play and short-handed.",
+        "replaces": [
+          "Special teams"
+        ]
+      },
+      {
         "name": "Special teams",
         "earned": "pp_goals >= 1 AND sh_goals >= 1",
         "description": "Scored both a power-play and a short-handed goal."
+      },
+      {
+        "name": "Big moments+",
+        "earned": "open_goals >= 1 AND tying_goals >= 1 AND go_ahead_goals >= 1 AND GWG >= 1 AND a1_open >= 1 AND a2_open >= 1 AND a1_tying >= 1 AND a2_tying >= 1 AND a1_go_ahead >= 1 AND a2_go_ahead >= 1 AND a1_gw >= 1 AND a2_gw >= 1",
+        "description": "Big moments, down to every point: a goal, a first assist (A1) and a second assist (A2) on an opening, a tying, a go-ahead and a game-winning goal.",
+        "replaces": [
+          "Big moments",
+          "Game-winner"
+        ]
       },
       {
         "name": "Big moments",
@@ -384,6 +468,14 @@
         "name": "Game-winner",
         "earned": "GWG >= 1",
         "description": "Scored a game-winning goal (GWG)."
+      },
+      {
+        "name": "Guest star",
+        "earned": "sub_P >= 1 AND sub_P = sub_rec_P AND G + A = sub_rec_P AND name NOT IN ('UNKNOWN', 'BENCH')",
+        "description": "Every one of their points came for a team they had no roster spot on: all their goals and assists were scored as a sub.",
+        "replaces": [
+          "Subbed in"
+        ]
       },
       {
         "name": "Journeyman",

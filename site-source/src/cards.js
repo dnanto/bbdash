@@ -364,12 +364,16 @@ function top2(d) {
     .sort(function (x, y) { return (y[1][0] + y[1][1]) - (x[1][0] + x[1][1]) || (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0); }).slice(0, 2);
 }
 
+// a FREE AGENT team means the player never registered that season and subbed: the cards show Substitute
+function cardFreeAgent(s) { if ((s.team || '').indexOf('FREE AGENT') === 0) s.team = s.color = null; }
+
 // The runner card: front (style chart) and back (personal bests, badges, next milestones, recent seasons)
 function runnerCard(name) {
   var K = CARDS_CFG.runner, res = cardData().runner[name];
   if (!res) return null;
   var t = res.traits, rt = q('SELECT * FROM v_runner_rate WHERE name = ?', [name])[0], k = q('SELECT * FROM v_runner_career WHERE name = ?', [name])[0];
   var seas = q('SELECT * FROM v_runner_season WHERE name = ? ORDER BY season_id DESC', [name]);
+  seas.forEach(cardFreeAgent);
   var y0 = Math.min.apply(null, seas.map(function (s) { return s.year; })), cur = seas.filter(function (s) { return s.team; })[0] || seas[0];
   var svg = chartSvg(K, res, '#5EEAD4'), fl = firstLast(name);
   var stat = function (v, lab) { return '<div><div class="num" style="font-size:28px;font-weight:700;line-height:1.05">' + v + '</div><div class="k">' + lab + '</div></div>'; };
@@ -498,6 +502,7 @@ function goalieCard(name) {
              "LEFT JOIN v_runner_season r ON r.season_id = g.season_id AND r.name = g.goalie WHERE g.goalie = ? " +
              "ORDER BY g.season_id DESC, (r.team LIKE 'FREE AGENT%' OR r.team IS NULL)", [name]);
   var seen = {}; gs = gs.filter(function (s) { if (seen[s.season_id]) return false; seen[s.season_id] = true; return true; });   // one row per season, a named team first
+  gs.forEach(cardFreeAgent);
   var y0 = Math.min.apply(null, gs.map(function (s) { return s.year; })), cur = gs[0];
   var svg = chartSvg(K, res, '#A5B4FC'), fl = firstLast(name), team = cur.team || 'Substitute';
   var pct = function (sv, sh) { return sh ? pyRound(100 * sv / sh) + '%' : 'N/A'; };

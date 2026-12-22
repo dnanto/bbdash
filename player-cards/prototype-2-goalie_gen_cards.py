@@ -106,6 +106,8 @@ def card(name):
         left join t_v_runner_season r on r.season_id=g.season_id and r.name=g.goalie where g.goalie=?
         order by g.season_id desc, (r.team like 'FREE AGENT%' or r.team is null)""", (name,))]
     seen = set(); gs = [s for s in gs if not (s['season_id'] in seen or seen.add(s['season_id']))]  # one row per season, prefer a named team
+    for s in gs:   # a FREE AGENT team means they never registered that season and subbed: shown as Substitute
+        if (s['team'] or '').startswith('FREE AGENT'): s['team'] = s['color'] = None
     y0 = min(s['year'] for s in gs); cur = gs[0]
     r = GRES[name]; svg = cards_config.chart(K, r, '#A5B4FC'); first, last = name.split(' ', 1); stem = name.replace(' ', '')
     team = cur['team'] or 'Substitute'

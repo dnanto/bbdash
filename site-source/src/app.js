@@ -100,6 +100,9 @@ function fmt1(x) {
   return (neg && n !== 0n ? '-' : '') + t.slice(0, -1) + '.' + t.slice(-1);
 }
 
+// A team whose name starts with FREE AGENT is a pool, not a team: the player never registered that season and subbed.
+// The database keeps the name (queries and checks use it); pages show the player's team as Substitute.
+function isFreeAgentTeam(t) { return typeof t === 'string' && t.indexOf('FREE AGENT') === 0; }
 function chip(color, label) {
   label = isNA(label) ? 'N/A' : label;
   var dot = isNA(color) ? '' : "<i style='background:" + color + "'></i>";
@@ -666,7 +669,7 @@ function renderStats() {
   }), [['P/SZN', 'desc'], ['G/SZN', 'desc'], ['SZN', 'desc']]);
   var perSeason = dataTable(psn, ['name', 'SZN', 'P/SZN', 'G/SZN', 'A/SZN', 'PIM/SZN'], 2);
   var log = dataTable(season.map(function (r) {
-    return { name: r.name, Season: r.year + ' ' + seasonName(r.season) + ' ' + r.session, Team: isNA(r.team) ? 'N/A' : chip(r.color, esc(r.team)) + roleBadge(r.role),
+    return { name: r.name, Season: r.year + ' ' + seasonName(r.season) + ' ' + r.session, Team: isNA(r.team) ? 'N/A' : isFreeAgentTeam(r.team) ? 'Substitute' : chip(r.color, esc(r.team)) + roleBadge(r.role),
              GP: r.GP, P: r.P, G: r.G, A: r.A, A1: r.A1, A2: r.A2, PIM: r.PIM };
   }), ['name', 'Season', 'Team', 'GP', 'P', 'G', 'A', 'A1', 'A2', 'PIM'], 4);
   var goalies = dataTable(arrange(goa.map(function (r) { return Object.assign({}, r, { 'SV%': rround(r['SV%'], 2), GAA: rround(r.GAA, 2), 'SH/GP': rround(r['SH/GP'], 2) }); }),
@@ -783,7 +786,8 @@ function renderSeason(sid, seasons) {
   ['offender', 'server', 'goalie'].forEach(function (c) { pen.forEach(function (r) { named.push(r[c]); }); });
   var fa = [];
   named.forEach(function (n) { if (!isNA(n) && !onRoster.has(n) && fa.indexOf(n) < 0) fa.push(n); });
-  fa.forEach(function (n) { ros.push({ team: 'FREE AGENT', player: n, color: 'azure' }); });
+  ros.forEach(function (r) { if (isFreeAgentTeam(r.team)) { r.team = 'Substitute'; r.color = 'azure'; } });
+  fa.forEach(function (n) { ros.push({ team: 'Substitute', player: n, color: 'azure' }); });
   var rosBy = {}; ros.forEach(function (r) { if (!(r.player in rosBy)) rosBy[r.player] = r; });
   BB.rosBy = rosBy;
 

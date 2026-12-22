@@ -85,6 +85,7 @@ function pfData(name) {
     s.setup = Object.keys(a).length; s.setBy = Object.keys(b).length;
     s.cumSetup = Object.keys(cumA).length; s.cumSetBy = Object.keys(cumB).length;
     s.team = (s.r && s.r.team) || null; s.color = (s.r && s.r.color) || null; s.role = (s.r && s.r.role) || null;
+    if (isFreeAgentTeam(s.team)) s.team = s.color = null;   // a FREE AGENT pool: shown as Substitute
     return s;
   });
   var D = cardData();

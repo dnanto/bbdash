@@ -91,6 +91,8 @@ def card(name):
     if not t: print("skip", name); return
     rt = one("select * from t_v_runner_rate where name=?", name); k = one("select * from t_v_runner_career where name=?", name)
     seas = [dict(r) for r in c.execute("select * from t_v_runner_season where name=? order by season_id desc", (name,))]
+    for s in seas:   # a FREE AGENT team means they never registered that season and subbed: shown as Substitute
+        if (s['team'] or '').startswith('FREE AGENT'): s['team'] = s['color'] = None
     y0 = min(s['year'] for s in seas); cur = next((s for s in seas if s['team']), seas[0])
     r = RES[name]; svg = cards_config.chart(K, r, '#5EEAD4'); first, last = name.split(' ', 1); stem = name.replace(' ', '')
     f = HEAD % f"{E(name)}: front" + f'''<div style="width:500px;height:700px;box-sizing:border-box;border-radius:24px;background:#14213D;color:#fff;border:1px solid rgba(255,255,255,.12);overflow:hidden">
