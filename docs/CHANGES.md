@@ -774,3 +774,185 @@ Badges and Styles tables list them.
   26 pool runners). New stats columns: a1_*/a2_* by situation and moment, sub_rec_P, sub_P, point_kinds.
 - Goalies: no change (they don't score, so these sets don't apply to them).
 - Checked: all 684 card sides identical to the scripts; no chip wraps, no overflow; Python 3.8 runs.
+
+# Version 0.8.0 (2026-12-23)
+
+Player names in the tables link to the player's Profile page, at SD's request.
+
+- **Where:** every table with a player column on the Stats page (runners, goalies, penalties, roles) and the season
+  pages (runners, goalies, penalties), Points leaders on the home page, and the player lists on the STATS side of the
+  match cards. The placeholders BENCH and UNKNOWN have no profile and stay plain text. The match cards' scoring and
+  penalty lines are still plain text.
+- `playerLink()`, `isPlayer()` and `PLAYER_COLS` in `src/app.js`; `.player-link` in `src/app.css`. Only the displayed cell
+  is a link, so sorting, searching and suggestions still use the plain name. No data or schema change.
+- Checked: table contents, match cards and networks identical to 0.7.0 on all 41 seasons, Stats and home; all 426
+  linked names open their own profile; no script errors.
+
+# Version 0.9.0 (2026-12-23)
+
+Team cards on the Cards page, at SD's request. A team plays one season, so a card is one team in one season.
+
+- **Where:** Cards has a Players and a Teams tab. Teams (`#cards/teams`) has a search by team, season or year, a random
+  team, and a tile for every team, newest season first. `#cards/teams/220,219` opens the cards of these team ids.
+  Substitute (FREE AGENT) pools have no card. 212 teams do.
+- **Front:** record, goals for and against, players, up to three styles, and a radar or flower chart of offense,
+  playmaking, depth, cleanliness and defense, with that season's average team as a dotted line.
+- **Back:** goals for and against in every game, badges, the full roster and the subs. Goals and assists count for this
+  team only, so a player who also subbed elsewhere can have more on the season page.
+- Seasons with totals only (before Autumn 2014) have no chart or games; the card shows the players' totals.
+- The season, games, players, styles and badges on a card link to the season, match, profile and glossary.
+- **Definitions** are in the new "team" part of cards.json (both copies). build.py checks them against the database and
+  adds them to the glossary's Card chart, Styles and Badges tables. New `team-cards/` folder with the card script.
+- No data or schema change. Player cards are unchanged.
+- Checked: all 424 team card sides identical to the script and no overflow, radar or flower; all 684 player card sides
+  identical to their scripts; the text of a sample of other pages identical to 0.8.0; no script errors; trigger tests
+  pass; the script gives the same output on Python 3.8.
+
+# Version 0.9.1 (2026-12-23)
+
+Sub stats from 2013 and 2014 go back to the players who earned them, at SD's request.
+
+- **What was wrong:** `legacy` row 1647, shown as Bradford Neumann's 2019 Summer, was the sum of 20 season lines of 15
+  players who subbed for a team they had no roster spot on. `migrate.R` could not match those lines to a roster spot, summed
+  them into one row without a roster id, and SQLite gave that row the next free number, which was Neumann's spot.
+  (0.9.0 described this as a double count in DATA_ISSUES.md. That was wrong.)
+- **Data:** row 1647 deleted, and 16 lines added to the `legacy` rows of 14 players. The other four lines are Ryan Schradin's,
+  who had no roster spot that season; see DATA_ISSUES.md section 9. The lines and the script are in
+  `history/2026-12-23-sub-stats/`.
+- **On the site:** Neumann's 2019 Summer is 7 G, 2 A, 9 PIM (was 14, 10, 25) and career points 299 (was 314). Up:
+  Colin MacDougall, Dan Pall, Dan Piotrowski, Jean-Luc Delpy, Kara Brooks, Lindsey Getches, Paul Fajman, Savannah
+  Fetterolf, Spencer Langrock, Tara Laux and Tom Zohlen, and Ben Lacy in penalty minutes. League goals, assists
+  and penalty minutes are unchanged. The points count under the player's own team that season, also on the team cards.
+- **New triggers** `legacy_season_insert` and `legacy_season_update`: an old season total is refused for a season with
+  game records. Three new tests in `tools/test_triggers.py`.
+- Checked: `legacy` is the only table that changed; 21 of 21 trigger tests pass; all team and player card sides match
+  their scripts; no script errors.
+
+# Version 0.10.0 (2026-12-23)
+
+Season cards on the Cards page, at SD's request. A card is one season: a year, a season and a session.
+
+- **Where:** a Seasons tab on Cards (`#cards/seasons`), with a search by season, year or champion, a random season, and a
+  tile for each of the 53 seasons, newest first. `#cards/seasons/52,48` opens the cards of these season ids.
+- **Front:** champion, session and dates, up to three styles, and the assist network of the whole league. Every player is
+  a dot with their initials. An arrow runs from the first assist to the scorer, a dotted one from the second assist to the
+  first, and a loop marks unassisted goals, as in the network on the season pages, with one line for all goals of a kind.
+- **Back:** the final, standings with every result, season leaders, Dynamic duos (the pairs who made the most goals
+  together) and the reasons for the styles.
+- Seasons with totals only (before Autumn 2014, and Winter 2014) show the players without lines.
+- Seasons, teams, players and styles on a card link to the season page, team card, profile and glossary.
+- **Definitions:** the styles are the new "season" part of cards.json (both copies). build.py checks them and adds them to
+  the glossary's Styles table. The glossary has a new Season network section. New `season-cards/` folder with the script.
+- No data or schema change. Player and team cards are unchanged.
+- Checked: all 106 season card sides identical to the script and no overflow; all 424 team and 684 player card sides
+  identical to theirs; no script errors; 21 of 21 trigger tests pass; the script gives the same output on Python 3.8.
+
+# Version 0.11.0 (2026-12-23)
+
+Profile pages for teams and seasons, at SD's request, and links to them wherever a team or season is named.
+
+- **Where:** Profile has Players, Teams and Seasons tabs. `#profile/teams` and `#profile/seasons` have a search, a random pick and
+  a tile for each of the 212 teams and 53 seasons; `#profile/teams/220` and `#profile/seasons/52` open one.
+- **A team:** record, goals, shots, power play and penalty kill, styles and badges; charts game by game with a choice of nine
+  stats; every game with a link to its match card; the record against each opponent; roster and subs with their numbers
+  for this team; who made goals together; and the season's other teams.
+- **A season:** counts, final and standings; charts week by week with a choice of ten stats; leaders; the assist network and
+  the dynamic duos; links to every table of the season page and to the seasons before and after.
+- Seasons with totals only (before Autumn 2014, and Winter 2014) have a profile too, without games. They had no page before.
+- **Links:** team names in the Stats tables (Teams, Champions, History), the season page's tables, results and match cards, the home
+  page and player profiles open the team's profile. Seasons in the Stats tables and player profiles, which opened the season
+  page or were plain text, open the season's profile, which links on to the season page. The season page links to its profile
+  and card. On the cards, team and season names open the profiles.
+- **Fixed:** card elements for seasons with totals only linked to a season page that doesn't exist and landed on the home
+  page. The home page's Standings table was cut off on the right with long team names.
+- **Shots before Summer 2019:** team profiles count shots up to Winter 2018 for the other side than the season page's Team stats
+  does, because `shot.team` meant the goalie's own side then (see DATA_ISSUES.md section 6). `v_team_stat` does not
+  take that into account, so its SF, SA, SF%, SH%, SV% and PDO have the two teams swapped in those seasons. Not changed here.
+- No data or schema change. Player, team and season cards changed only in where their links go (both the scripts and the site).
+- Checked: all 212 team and 53 season profiles open without errors or dead links; games, goals, assists, shots and power plays of all
+  154 teams with game records match the database's views (shots with the swap above); the text of the Stats page, four season
+  pages and the Cards pages identical to 0.10.0; all 1,214 card sides match their scripts; phone width and dark mode.
+
+# Version 0.11.1 (2026-12-23)
+
+Shot statistics for Autumn 2014 to Winter 2018 are credited to the right team, at SD's request.
+
+- **What was wrong:** in those 13 seasons `shot.team` is the goalie's own side, and from Summer 2019 on the side that took the
+  shots (DATA_ISSUES.md section 6). `v_shot` read it the same way throughout, so shots for and against were swapped.
+- **Fix:** `v_shot` turns the side around for season ids up to 25. Only this view changed; no data did.
+- **Team stats on the season pages:** SF and SA trade places, and SF%, SH%, SV% and PDO are recalculated.
+- **Match cards on the season pages:** saves and save % of a goalie subtracted the goals of the goalie's own team instead of the goals
+  against. The colour beside the goalie is now the shooting team's in these seasons too, as it already was from Summer 2019 on.
+- Goalie statistics, cards and team profiles were already right and are unchanged. Season page and team profile now agree.
+- Checked: all 13 tables and 38 of 40 views have the same content as before (`v_shot` and `v_team_stat` differ); Summer 2019 and later are
+  identical; no goalie has shots from their own side by the goal records any more up to Winter 2018 (339 of 372 before).
+
+# Version 0.11.2 (2026-12-24)
+
+Data corrections from SD's answers to the list of errors found on 2026-12-23. The row numbers are those of the sheet
+"Errors found" in `broomball-data-check.xlsx`; every changed value is in `history/2026-12-24-resolutions/changes.csv`.
+
+- **Row 1, goal 1869** (2023 Autumn championship): Brad Lintner's power-play goal from Mike Pawlo counts for The Brad Boys III. The
+  final is 2-1, not 3-0, with the same champion. The championship-winning goal moves from Scott Baker (Adam Goldstein) to
+  Dan Negrón (Kasey Kirby).
+- **Row 2, goal 2400** (2025 Summer week 1 game 1): Adam Kleven's goal from Greg Conway counts for Nathan's Famous Shotdogs. The
+  score is 2-4, not 1-5, with the same winner. The game-winning goal moves to John Bowman.
+- **Row 3** (2019 Winter week 6): penalties 525 to 528 belong to 1-800-382-5633, who played game 1, not game 2. Two of them explain that
+  game's power-play goals, so the penalties estimated for them on December 18 (829 and 830) are deleted. Scott Baker's goal 1129 in
+  game 2 is even strength again and `scored` of penalty 528 is 1 again, as first entered.
+- **Row 4, penalties 206 and 207** (2015 Winter championship): teams swapped. Totals are the same.
+- **Row 5, penalties 314 to 317** (2016 Winter week 3 game 1): no change. SD confirmed they were for That's No Broom, although the players
+  are on Sith Happens' roster. Joe Nudi III's goal 653 for Sith Happens, during penalty 317, is therefore a power-play goal, not
+  short-handed (it was first entered as both even strength and short-handed).
+- **Row 6, penalty 742 and goal 2408** (2025 Summer week 3 game 1, blue v black): Tom Zohlen's penalty counts for blue, and no goal was
+  scored during it. Scott Baker's goal is even strength again and `scored` is 0 again, as first entered; the December 18
+  cleanup had changed both. By the clock the goal (12:15) came 5 seconds before the penalty ended (14:10 to 12:10), which the
+  strength check refuses, so the penalty now starts at 14:15 and ends as the goal is scored.
+- **Row 7, goalies** (2025 Winter week 1 game 2): Catherine Szkop was in net for orange and Patrick Joyce for red, as the shots and
+  penalties already said, so they are swapped on the eight goals. Szkop has three goals against in that game and Joyce five.
+- **Row 8, goalies** (2026 Winter week 5 game 1): four blue goals were charged to blue's own goalie, Simon Guggenheim. As the shots say,
+  AJ Bolyard was in the other net in period 1 (goals 2608 to 2610) and Spencer Langrock in period 2 (goal 2611).
+- **Row 9, shots** (13 games from 2019 Autumn to 2026 Spring): 53 shot counts were entered under the goalie's own team instead of the
+  shooting team, so they are turned around (matches 222, 249, 255, 328, 374, 395, 426, 443, 448, 449, 461, 481 and 501). The goals put 25 of the 29
+  goalies in the same net as the fix, and no roster disagrees. Shot share, shooting %, save % and PDO change for 21 teams. Goalie totals
+  stay the same. Match 426 has no shot numbers. From 2019 on, goals and shots now agree on every goalie's side.
+- **Row 10, penalties 743 to 746** (2025 Summer): moved from week 6 (blue v black) to week 7 (black v red), as SD confirmed the teams. Dan
+  Negrón's and Dave Laux's count for black, William R. Yurasko's and Jay Shalaty's for red. Yurasko's explains John Bowman's short-handed
+  goal (09:25), so the penalty estimated for it on December 18 (836) is deleted, and Yurasko's starts at 11:25, not 12:00, so
+  that it lasts until the goal. Connor Rattey's goal 2431 in week 6 is even strength again, as first entered.
+- **Row 11, goalies** (2023 Winter week 1 game 2): John Ormonde was in net for green and Patrick Joyce for blue, as the shots already said,
+  so they are swapped on the four goals. Each allowed two.
+- **Row 12, goalies** (2026 Spring week 6 game 2): David Cook was in net for black and Simon Guggenheim for blue, as the shots already said,
+  so they are swapped on the two goals. Each allowed one.
+- **Row 13, goalies** (2022 Autumn week 1 game 1): Spencer Langrock was in net for black and Patrick Joyce for white, so they are
+  swapped on the four goals and on penalty 596. Each allowed two, so totals stay the same. The shots were already right.
+- **Row 14, goalies** (2026 Spring week 7 game 2): David Cook was in net for black and Simon Guggenheim for pink, so they are swapped
+  on the five goals and on penalties 800 and 801. Cook now has four goals against in that game and Guggenheim one.
+- **Row 15, goal 2475** (2025 Autumn week 1 game 1): John Bowman's last goal counts for Death to Squirrels (orange). The score is 3-7,
+  not 4-6, with the same winner. The goalie on it is now Phil Karash, who was in the other net on the other six orange goals. The game-winning goal
+  moves from Allison Whitcomb (Bowman) to Bowman (Nathan Centofanti).
+- **Row 17, goal 1123** (2019 Winter week 5 game 2): Lindsey Getches's goal for Maize Rage with 8 seconds left, against a team losing 1-0, is marked as
+  an empty-net goal. SD thinks the goalie had likely been pulled.
+- **Row 17, goalies:** 26 goals without a goalie now have the one whose shots are recorded in that net in the same period (8 games,
+  from 2022 Autumn to 2024 Winter). Goal 1716 (2023 Spring week 2 game 1) stays blank, as SD decided: it came with 1:45 left against a team one goal
+  down, so the net may have been empty. The other 26 came in period 1, with more than 5 minutes left, or against a team that
+  wasn't behind. Eight goalies have 1 to 9 more goals against, and 13 shutouts are gone because a goal was scored on them.
+- **Row 17, likely goalies:** James Cargo is on goal 554 (2016 Autumn week 3 game 2), Mickey Senate on 980 and 985 (2018 Autumn week 6 game 1) and
+  Spencer Langrock on 2224 to 2226 (2024 Winter week 8 game 2). Cargo's and Senate's shots in those games (171 and 334) were entered under
+  the other team, so they move with them. The team shot stats of both games now count, because both teams have shots. Goal 101 (2014 Autumn
+  week 8 game 2) is marked as an empty-net goal, like the other ten goals of that game.
+- **Row 17, usual goalies:** 51 goals where nobody was named now have the goalie who was usually in net for that team that season, as SD decided
+  (22 team games, 2017 Autumn to 2026 Spring). These are assumptions, not records. Nothing in those games puts the goalie elsewhere. No shots name
+  them there, so games played, goals against and goals-against average change, but save % does not. 23 goals still have no goalie (DATA_ISSUES.md section 10).
+- **Row 18, shutouts:** a shutout does not need the whole game in net. The site already counted them so; the glossary now says it.
+- **Row 19, penalties 345 and 346:** two real penalties, one for each team. No change.
+- **Row 20, start times:** 12 games of 2019 Winter have their time again, from the older database: 9:15 for game 1 and 10:00 for
+  game 2. It stored them as 33300 and 36000 seconds after midnight, so they are morning times.
+- **Row 21, same person:** Joe Halperin merged into Jon Halperin (190) and Tony Pappas into Anthony Pappas (31). Players 171 and
+  380 are gone. No season had both names.
+- **Row 22, empty-net goals by a team that was behind:** no change. 14 goals in 12 games since 2018 (1047, 1109, 1141, 1565, 1566, 1593, 1596,
+  1779, 2003, 2227, 2228, 2784, 2798 and 2872) were all first entered as empty net, and SD confirmed that the mark stands. 12 of them also
+  named the other team's goalie, which the empty-net fix of December 15 had already removed.
+- Checked: all season and all-time stats recalculated from the raw records match the views; no win, loss, tie or champion changed;
+  every checked goal still fits the penalties; 21 of 21 trigger tests; all 1,212 card sides match their scripts.
+- Still open: DATA_ISSUES.md section 10.

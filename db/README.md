@@ -31,6 +31,10 @@ A change that breaks one of these rules is refused with a message, and nothing i
 - A match is between two different teams of the season it is recorded under. (`match_team_check`, `match_season_check`)
 - A player is on one team per season; FREE AGENT counts as a team. (`roster_season_check`)
 
+**Old season totals** (`legacy`)
+- Only for seasons without game records. Always give the roster id; left empty, SQLite picks the next free number.
+  (`legacy_season_insert`, `legacy_season_update`)
+
 ### How strength is judged
 The clock counts down: a time is the time left in the period (`MM:SS.fff`). A penalty is running at a goal when it was
 called earlier in the same period and hasn't expired, and a power-play goal ends a two-minute minor early. More running
@@ -48,10 +52,11 @@ do both in one transaction with the triggers dropped, then run `trigger.sql` aga
 
 Placeholders: UNKNOWN for a player who wasn't written down, BENCH (player 34) as the offender of a bench penalty.
 `penalty.scored` is 1 when a goal by either team was scored while the penalty ran.
-`penalty.goalie` is the penalised team's own goalie.
+`shot.team` is the side that took the shots (since Summer 2019; up to Winter 2018 it is the goalie's own side, and `v_shot`
+turns those around). `penalty.goalie` is the penalised team's own goalie.
 
 ## Tools (in `../tools`)
-    python3 tools/test_triggers.py db/stats.sdb                  # tries 18 good and bad edits on a copy; all should PASS
+    python3 tools/test_triggers.py db/stats.sdb                  # tries 21 good and bad edits on a copy; all should PASS
     python3 tools/audit_findings.py db/stats.sdb audit.csv       # errors no rule catches yet, and the record-keeping gaps
     python3 tools/strength_report.py db/stats.sdb strength.csv   # goals whose strength doesn't fit (0 today)
     python3 tools/rebuild_db.py db/stats.sdb /tmp/new db         # new /tmp/new/stats.sdb from the SQL files + this data

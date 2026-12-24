@@ -19,7 +19,14 @@
     "'eligible' is true, after the others (in place of the last one when the card is full). With no style, the first",
     "fallback whose 'when' is true. 'reason' is the line shown with the style; 'axis' is the chart axis it",
     "highlights when it comes first.",
-    "Badges: shown in this order, at most max_badges; an earned badge hides the badges it replaces."
+    "Badges: shown in this order, at most max_badges; an earned badge hides the badges it replaces.",
+    "Team: the team cards (team-cards/prototype-1-team_gen_cards.py and the Cards page). One row of 'stats' per team, a team",
+    "being one season; 'games' lists its games and 'players' its roster and substitutes. The ring is the percentiles of all",
+    "pool teams, and a team's styles are compared with them; only pool teams earn styles, the others show the fallback.",
+    "Season: the season cards (season-cards/prototype-1-season_gen_cards.py and the Cards page). Only the styles are set here;",
+    "their expressions read one row per season: GP games, G goals, A assists, scorers players with a goal or an assist,",
+    "close_games tied or decided by one goal, comebacks won after trailing, connected the most players linked to each other",
+    "through assists, cross_team assists between players of different teams, in_progress 1 for a season still being played."
   ],
   "runner": {
     "label": "Runner",
@@ -925,5 +932,144 @@
         "description": "Played a game in net. Every goalie has it."
       }
     ]
+  },
+  "team": {
+    "label": "Team",
+    "pool": "GP >= 5",
+    "pool_description": "teams with 5 or more recorded games",
+    "stats": [
+      "WITH tg AS (   -- one row per team and game",
+      "  SELECT CASE r.idx WHEN 1 THEN m.home ELSE m.away END AS team, CASE r.idx WHEN 1 THEN m.away ELSE m.home END AS opp,",
+      "         m.id AS mid, m.week, m.game, r.idx, r.GF, r.GA, r.result, r.scored_first, r.trailed, o.OTL AS opp_otl",
+      "  FROM match AS m JOIN v_result AS r ON r.match_id = m.id JOIN v_result AS o ON o.match_id = m.id AND o.idx <> r.idx",
+      "), ts AS (",
+      "  SELECT team, COUNT(*) AS GP, SUM(result = 'W') AS W, SUM(result = 'L') AS L, SUM(result = 'T') AS T, SUM(GF) AS GF, SUM(GA) AS GA,",
+      "         SUM(scored_first) AS scored_first, SUM(result = 'W' AND trailed = 1) AS comebacks, SUM(ABS(GF - GA) <= 1) AS close_games,",
+      "         SUM(result = 'W' AND opp_otl = 1) AS late_wins, SUM(result = 'W' AND GA = 0) AS shutout_wins, MAX(GF) AS max_goals,",
+      "         COUNT(DISTINCT CASE WHEN result = 'W' THEN opp END) AS beaten",
+      "  FROM tg GROUP BY team",
+      "), runs AS (   -- games in a row with the same result",
+      "  SELECT team, result, ROW_NUMBER() OVER (PARTITION BY team ORDER BY week, game, mid)",
+      "         - ROW_NUMBER() OVER (PARTITION BY team, result ORDER BY week, game, mid) AS run FROM tg",
+      "), goals AS (  -- goals with the id of the team that scored (point.team 1 = home)",
+      "  SELECT p.*, CASE p.team WHEN 1 THEN m.home ELSE m.away END AS tm FROM point AS p JOIN match AS m ON m.id = p.match",
+      "), pts AS (    -- everyone with a point for the team; season totals for the older seasons",
+      "  SELECT tm, shooter AS player, 1 AS G, 0 AS A FROM goals",
+      "  UNION ALL SELECT tm, assist1, 0, 1 FROM goals WHERE assist1 IS NOT NULL",
+      "  UNION ALL SELECT tm, assist2, 0, 1 FROM goals WHERE assist2 IS NOT NULL",
+      "  UNION ALL SELECT r.team, r.player, l.G, l.A FROM legacy AS l JOIN roster AS r ON r.id = l.roster WHERE NOT EXISTS (SELECT 1 FROM match AS m WHERE m.home = r.team OR m.away = r.team)",
+      ")",
+      "SELECT t.id, t.season AS season_id, t.name, t.color, COALESCE(ch.role, CASE t.champion WHEN 1 THEN 'Champion' END) AS role,",
+      "       COALESCE(ts.GP, 0) AS GP, COALESCE(ts.W, lr.W) AS W, COALESCE(ts.L, lr.L) AS L, COALESCE(ts.T, lr.\"T\") AS T,",
+      "       COALESCE(ts.GF, pt.G, 0) AS GF, ts.GA, COALESCE(pt.A, 0) AS A,",
+      "       (SELECT COUNT(*) FROM roster AS r WHERE r.team = t.id) AS players,",
+      "       (SELECT COUNT(*) FROM roster AS r WHERE r.team = t.id AND EXISTS (SELECT 1 FROM pts WHERE pts.tm = t.id AND pts.player = r.player AND pts.G + pts.A > 0)) AS scorers,",
+      "       COALESCE(ts.scored_first, 0) AS scored_first, COALESCE(ts.comebacks, 0) AS comebacks, COALESCE(ts.close_games, 0) AS close_games,",
+      "       COALESCE(ts.late_wins, 0) AS late_wins, COALESCE(ts.shutout_wins, 0) AS shutout_wins, COALESCE(ts.max_goals, 0) AS max_goals,",
+      "       COALESCE(ts.beaten, 0) AS beaten, COALESCE(sr.n, 0) AS win_streak, COALESCE(gg.pp, 0) AS pp_goals, COALESCE(gg.sh, 0) AS sh_goals,",
+      "       (SELECT COUNT(*) FROM team AS o WHERE o.season = t.season AND o.id <> t.id AND o.name NOT LIKE 'FREE AGENT%') AS opponents,",
+      "       COALESCE(ht.n, 0) AS hat_tricks, COALESCE(pg.n, 0) AS penalty_games,",
+      "       EXISTS (SELECT 1 FROM penalty AS q JOIN match AS m ON m.id = q.match WHERE m.season = t.season) AS penalties_kept,",
+      "       EXISTS (SELECT 1 FROM v_stage AS s WHERE s.season_id = t.season AND s.in_progress = 1) AS in_progress",
+      "FROM team AS t JOIN season AS sn ON sn.id = t.season",
+      "LEFT JOIN ts ON ts.team = t.id",
+      "LEFT JOIN legacy_record AS lr ON lr.team = t.id",
+      "LEFT JOIN v_champion AS ch ON ch.season_id = t.season AND ch.name = t.name AND ch.color = t.color",
+      "LEFT JOIN (SELECT tm, SUM(G) AS G, SUM(A) AS A FROM pts GROUP BY tm) AS pt ON pt.tm = t.id",
+      "LEFT JOIN (SELECT tm, SUM(PP) AS pp, SUM(SH) AS sh FROM goals GROUP BY tm) AS gg ON gg.tm = t.id",
+      "LEFT JOIN (SELECT team, MAX(n) AS n FROM (SELECT team, COUNT(*) AS n FROM runs WHERE result = 'W' GROUP BY team, run) GROUP BY team) AS sr ON sr.team = t.id",
+      "LEFT JOIN (SELECT tm, COUNT(*) AS n FROM (SELECT tm FROM goals WHERE shooter NOT IN (34, 388) GROUP BY tm, match, shooter HAVING COUNT(*) >= 3) GROUP BY tm) AS ht ON ht.tm = t.id",
+      "LEFT JOIN (SELECT CASE q.team WHEN 1 THEN m.home ELSE m.away END AS tm, COUNT(DISTINCT q.match) AS n FROM penalty AS q JOIN match AS m ON m.id = q.match GROUP BY 1) AS pg ON pg.tm = t.id",
+      "WHERE t.name NOT LIKE 'FREE AGENT%'",
+      "ORDER BY sn.year DESC, CASE sn.season WHEN 24 THEN 20 ELSE sn.season END DESC, sn.session DESC, t.id"
+    ],
+    "games": [
+      "SELECT CASE r.idx WHEN 1 THEN m.home ELSE m.away END AS team, CASE r.idx WHEN 1 THEN m.away ELSE m.home END AS opp,",
+      "       m.week, m.game, COALESCE(m.championship, 0) AS final, r.GF, r.GA, r.result",
+      "FROM match AS m JOIN v_result AS r ON r.match_id = m.id ORDER BY m.season, m.week, m.game, m.id"
+    ],
+    "players": [
+      "WITH goals AS (",
+      "  SELECT p.*, CASE p.team WHEN 1 THEN m.home ELSE m.away END AS tm, CASE p.team WHEN 1 THEN m.away ELSE m.home END AS other",
+      "  FROM point AS p JOIN match AS m ON m.id = p.match",
+      "), against AS (   -- games in net, from the goals scored on each goalie",
+      "  SELECT DISTINCT other AS tm, goalie AS player, match FROM goals WHERE goalie IS NOT NULL",
+      "), shots AS (     -- and from shots, for goalies nobody scored on (own side to season 25, shooting side after)",
+      "  SELECT s.goalie AS player, s.match, CASE WHEN (CASE WHEN m.season <= 25 THEN s.team ELSE 3 - s.team END) = 1 THEN m.home ELSE m.away END AS tm, MIN(s.id) AS first",
+      "  FROM shot AS s JOIN match AS m ON m.id = s.match",
+      "  WHERE s.goalie IS NOT NULL AND NOT EXISTS (SELECT 1 FROM against AS a WHERE a.player = s.goalie AND a.match = s.match)",
+      "  GROUP BY s.match, s.goalie",
+      "), rec AS (",
+      "  SELECT tm, shooter AS player, 1 AS G, 0 AS A, 0 AS net FROM goals",
+      "  UNION ALL SELECT tm, assist1, 0, 1, 0 FROM goals WHERE assist1 IS NOT NULL",
+      "  UNION ALL SELECT tm, assist2, 0, 1, 0 FROM goals WHERE assist2 IS NOT NULL",
+      "  UNION ALL SELECT tm, player, 0, 0, 1 FROM against",
+      "  UNION ALL SELECT tm, player, 0, 0, 1 FROM shots",
+      "  UNION ALL SELECT r.team, r.player, l.G, l.A, l.W + l.L + l.OTL FROM legacy AS l JOIN roster AS r ON r.id = l.roster WHERE NOT EXISTS (SELECT 1 FROM match AS m WHERE m.home = r.team OR m.away = r.team)",
+      "  UNION ALL SELECT team, player, 0, 0, 0 FROM roster",
+      ")",
+      "SELECT rec.tm AS team, pl.name, COALESCE(r.captain, 0) AS captain, r.id IS NOT NULL AS rostered, SUM(rec.G) AS G, SUM(rec.A) AS A, SUM(rec.net) AS net",
+      "FROM rec JOIN player AS pl ON pl.id = rec.player LEFT JOIN roster AS r ON r.team = rec.tm AND r.player = rec.player",
+      "WHERE pl.id NOT IN (34, 388)",
+      "GROUP BY rec.tm, rec.player ORDER BY rec.tm, captain DESC, LOWER(pl.name)"
+    ],
+    "axes": [
+      {"key": "offense", "label": "OFFENSE", "formula": "GF / GP", "value": "1.0 * GF / NULLIF(GP, 0)", "format": "{v:.1f} goals / game", "description": "goals for per game"},
+      {"key": "playmaking", "label": "PLAYMAKING", "formula": "A / GF", "value": "CASE WHEN GP > 0 THEN 1.0 * A / NULLIF(GF, 0) END", "format": "{v:.2f} assists / goal", "description": "assists per goal"},
+      {"key": "depth", "label": "DEPTH", "formula": "∑_i [P_i &#8805; 1] / N", "value": "CASE WHEN GP > 0 THEN 1.0 * scorers / NULLIF(players, 0) END", "format": "{v:%} on the scoresheet", "description": "share of the <em>N</em> players on the roster with a goal or an assist for the team"},
+      {"key": "cleanliness", "label": "CLEANLINESS", "formula": "∑_m [PEN_m = 0] / GP", "value": "CASE WHEN penalties_kept THEN 1.0 - 1.0 * penalty_games / NULLIF(GP, 0) END", "format": "{v:%} games clean", "description": "share of the team's games <em>m</em> without a penalty; not recorded for seasons with no penalties written down"},
+      {"key": "defense", "label": "DEFENSE", "formula": "GA / GP", "value": "1.0 * GA / NULLIF(GP, 0)", "format": "{v:.1f} allowed / game", "lower_is_better": true, "description": "goals against per game (fewer is better)"}
+    ],
+    "chart": {"ring": [0.05, 0.95], "centre": 0.24, "early_games": 5},
+    "styles": {
+      "max_chips": 3,
+      "min_pct": 0.75,
+      "list": [
+        {"name": "High-powered", "axis": "offense", "value": "1.0 * GF / GP", "eligible": "1", "reason": "GF || ' goals in ' || GP || ' games'", "description": "goals for per game"},
+        {"name": "Locked down", "axis": "defense", "value": "1.0 * GA / GP", "lower_is_better": true, "eligible": "1", "reason": "GA || ' goals against in ' || GP || ' games'", "description": "fewest goals against per game"},
+        {"name": "Tic-tac-toe", "axis": "playmaking", "value": "1.0 * A / GF", "eligible": "GF >= 10", "reason": "A || ' assists on ' || GF || ' goals'", "description": "assists per goal; 10 or more goals"},
+        {"name": "All hands", "axis": "depth", "value": "1.0 * scorers / players", "eligible": "players > 0", "reason": "scorers || ' of ' || players || ' players on the scoresheet'", "description": "share of the roster with a goal or an assist for the team"},
+        {"name": "Fast starters", "value": "1.0 * scored_first / GP", "eligible": "scored_first >= 3", "reason": "'scored first in ' || scored_first || ' of ' || GP || ' games'", "description": "share of games in which they scored first; 3 or more such games"},
+        {"name": "Comeback crew", "value": "1.0 * comebacks / GP", "eligible": "comebacks >= 2", "reason": "comebacks || ' wins after trailing'", "description": "wins after trailing, per game; 2 or more"},
+        {"name": "Nail-biters", "value": "1.0 * close_games / GP", "eligible": "close_games >= 3", "reason": "close_games || ' of ' || GP || ' games tied or decided by one'", "description": "share of games tied or decided by one goal; 3 or more"},
+        {"name": "Power play", "value": "1.0 * pp_goals / GP", "eligible": "pp_goals >= 3", "reason": "pp_goals || ' power-play goals'", "description": "power-play goals per game; 3 or more"}
+      ],
+      "fallback": {"name": "Team effort", "reason": "scorers || ' of ' || players || ' players on the scoresheet'", "description": "shown when a team has no other style, or has played fewer than 5 games"}
+    },
+    "max_badges": 8,
+    "badges": [
+      {"name": "Champions", "earned": "role = 'Champion'", "description": "won the season's title"},
+      {"name": "Finalists", "earned": "role = 'Runner-up'", "description": "played in the championship game"},
+      {"name": "Undefeated", "earned": "GP >= 5 AND L = 0", "description": "no losses in 5 or more games"},
+      {"name": "Beat everyone", "earned": "opponents >= 2 AND beaten = opponents", "description": "beat every other team of the season"},
+      {"name": "Win streak", "earned": "win_streak >= 3", "description": "three or more wins in a row"},
+      {"name": "Shutout", "earned": "shutout_wins > 0", "description": "won a game without allowing a goal"},
+      {"name": "Comeback win", "earned": "comebacks > 0", "description": "won a game after trailing"},
+      {"name": "Extra-time win", "earned": "late_wins > 0", "description": "won a game on a goal scored after the second period"},
+      {"name": "Full bench", "earned": "GP > 0 AND players >= 5 AND scorers = players", "description": "every player on the roster scored or assisted"},
+      {"name": "Hat trick", "earned": "hat_tricks > 0", "description": "a player scored three or more goals in a game"},
+      {"name": "Big night", "earned": "max_goals >= 6", "description": "scored six or more goals in a game"},
+      {"name": "Short-handed goal", "earned": "sh_goals > 0", "description": "scored a short-handed goal"},
+      {"name": "Clean season", "earned": "GP >= 5 AND penalties_kept AND penalty_games = 0", "description": "no penalties in 5 or more games, in a season with penalties written down"},
+      {"name": "First win", "earned": "in_progress AND W = 1", "description": "the first win of a season in progress"}
+    ]
+  },
+  "season": {
+    "label": "Season",
+    "pool": "GP >= 9 AND NOT in_progress",
+    "pool_description": "finished seasons with 9 or more recorded games",
+    "styles": {
+      "max_chips": 3,
+      "min_pct": 0.75,
+      "list": [
+        {"name": "Goal rush", "value": "1.0 * G / GP", "reason": "printf('%.1f goals a game', 1.0 * G / GP)", "description": "goals per game"},
+        {"name": "Goalie season", "value": "1.0 * G / GP", "lower_is_better": true, "reason": "printf('only %.1f goals a game', 1.0 * G / GP)", "description": "fewest goals per game"},
+        {"name": "Pass-first", "value": "1.0 * A / G", "reason": "printf('%.2f assists a goal', 1.0 * A / G)", "description": "assists per goal"},
+        {"name": "Nail-biters", "value": "1.0 * close_games / GP", "reason": "close_games || ' of ' || GP || ' games tied or decided by one'", "description": "share of games tied or decided by one goal"},
+        {"name": "Comebacks", "value": "1.0 * comebacks / GP", "reason": "comebacks || ' of ' || GP || ' games won after trailing'", "description": "share of games won after trailing"},
+        {"name": "One big web", "value": "1.0 * connected / scorers", "reason": "connected || ' of the ' || scorers || ' players on the scoresheet connect through assists'", "description": "largest share of the players with a point who are linked to each other through assists"},
+        {"name": "Mixed company", "value": "1.0 * cross_team / A", "reason": "cross_team || ' assists between players of different teams, thanks to subs'", "description": "share of assists between players of different teams, when someone subbed"}
+      ]
+    }
   }
 }

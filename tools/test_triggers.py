@@ -39,6 +39,16 @@ tests += [
   ('match with the same team twice', f'INSERT INTO match (season, home, away, week, game) VALUES ({roster[1]}, {team_a}, {team_a}, 99, 1)', False),
   ('player on two teams in a season', f'INSERT INTO roster (team, player) VALUES ({other_team}, {roster[0]})', False),
 ]
+game_spot = one("SELECT r.id FROM roster r JOIN team t ON t.id = r.team WHERE t.season IN (SELECT season FROM match) ORDER BY r.id LIMIT 1")[0]
+old_spot = one("""SELECT r.id FROM roster r JOIN team t ON t.id = r.team WHERE t.season NOT IN (SELECT season FROM match)
+                  AND r.id NOT IN (SELECT roster FROM legacy) LIMIT 1""")
+some_legacy = one("SELECT roster FROM legacy LIMIT 1")[0]
+tests += [
+  ('old total in a season with games', f'INSERT INTO legacy (roster, G) VALUES ({game_spot}, 1)', False),
+  ('old total moved to such a season', f'UPDATE legacy SET roster = {game_spot} WHERE roster = {some_legacy}', False),
+  ('old total corrected',              f'UPDATE legacy SET G = G + 1 WHERE roster = {some_legacy}', True),
+]
+if old_spot: tests += [('old total in a season without games', f'INSERT INTO legacy (roster, G) VALUES ({old_spot[0]}, 1)', True)]
 bad = 0
 for name, sql, ok in tests:
     c.execute('SAVEPOINT t')

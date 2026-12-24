@@ -122,3 +122,79 @@ table.dataTable tfoot tr.total-row th.dt-center { text-align: center; }
 .bib-list li:target { background: rgba(255, 200, 0, .15); }
 a.cite { white-space: nowrap; }
 .bib-list a { overflow-wrap: anywhere; }
+
+/* player names in the tables, linked to their profiles */
+a.player-link { text-decoration: none; }
+.player-link .chip { color: inherit; }
+.season-links { display: flex; gap: 16px; margin: -4px 0 16px; font-weight: 600; }
+a.player-link:hover, a.player-link:focus-visible { text-decoration: underline; }
+/* the Cards page's Players / Teams tabs, and the wall of teams */
+.card-tabs { display: flex; gap: 4px; margin: 4px 0 16px; border-bottom: 1px solid var(--line); }
+.card-tabs a { padding: 8px 16px 10px; font-weight: 600; color: var(--muted); text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.card-tabs a:hover { color: var(--ink); }
+.card-tabs a[aria-current] { color: var(--ink); border-bottom-color: var(--accent); }
+.team-wall h2 { font-size: 22px; margin: 16px 0 4px; }
+.team-wall h3 { font-size: 15px; font-weight: 600; margin: 18px 0 8px; }
+.team-wall-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 8px; }
+.team-tile { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 84px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--t); color: var(--i) !important; text-decoration: none !important; overflow-wrap: anywhere; }
+.team-tile b { font: 700 15px/1.15 'Space Grotesk', Inter, sans-serif; }
+.team-tile small { font-size: 12px; min-height: 17px; }
+.team-tile:hover { box-shadow: 0 0 0 2px var(--accent); }
+.team-tile:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* a team card: the CSS of prototype-1-team_gen_cards.py, as it is there (compare_team_cards.py checks) */
+.tc{width:500px;height:700px;box-sizing:border-box;border-radius:24px;background:#14213D;color:#fff;border:1px solid rgba(255,255,255,.12);overflow:hidden;display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:1.35;text-align:left;letter-spacing:normal}
+.tc *{box-sizing:border-box}
+.tc .k{font-size:11px;font-weight:700;letter-spacing:.12em;color:#A9B6D3}
+.tc .num,.tc h2{font-family:'Space Grotesk',Inter,sans-serif}
+.tc h2{margin:0;font-weight:700;letter-spacing:-.01em;color:inherit;text-transform:none}
+.tc .head{position:relative;flex:none;overflow:hidden;background:var(--t);color:var(--i);border-bottom:1px solid rgba(255,255,255,.22)}
+.tc .head .k{color:inherit}
+.tc .head svg{position:absolute;right:0;top:0;height:100%}
+.tc .chip{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;line-height:1.35;border:1.5px solid currentColor;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.tc .chip.on{background:var(--i);border-color:var(--i);color:var(--t)}
+.tc .stats{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;border-bottom:1px solid rgba(255,255,255,.14);padding:12px 24px 10px}
+.tc .stats .num{font-size:28px;font-weight:700;line-height:1.05;white-space:nowrap}
+.tc .badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;line-height:1.35;color:#DCE3F2;background:rgba(230,236,250,.07);border:1px solid rgba(230,236,250,.32);border-radius:999px;padding:3px 10px}
+.tc table{border-collapse:collapse;width:100%;font-size:12px;line-height:1.35;table-layout:fixed;margin:0;background:none;color:inherit}
+.tc table th,.tc table th:first-child{width:auto;text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.1em;color:#A9B6D3;padding:0 2px 4px;border-bottom:1px solid rgba(255,255,255,.18);background:none}
+.tc table td,.tc table td:first-child{width:auto;font-weight:400;padding:0 2px;height:var(--r,21px);border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:none;color:inherit}
+.tc table .n{text-align:right;font-variant-numeric:tabular-nums}.tc table .z,.tc .z{color:#8C99B8}
+.tc .tnote{font-size:11.5px;line-height:1.45;color:#A9B6D3}
+.tc .chart-flower{display:none}.cv-flower .tc .chart-flower{display:inline}.cv-flower .tc .chart-radar{display:none}
+/* links on a team card */
+.tc [data-go] { cursor: pointer; }
+.tc [data-go]:hover { text-decoration: underline; text-underline-offset: 2px; }
+.tc .chip[data-go]:hover, .tc .badge[data-go]:hover { text-decoration: none; box-shadow: 0 0 0 1px currentColor; }
+.tc g[data-go]:hover rect { fill: rgba(255,255,255,.07); }
+.tc [data-go]:focus-visible { outline: 2px solid #FB923C; outline-offset: 2px; border-radius: 4px; }
+/* a tile of the wall of seasons: the league's team colours along the bottom */
+.season-tile { background: var(--card, transparent); color: var(--ink) !important; position: relative; overflow: hidden; justify-content: flex-start; padding-bottom: 20px; }
+.season-tile small { color: var(--muted); }
+.season-bands { border-top: 1px solid var(--line); position: absolute; left: 0; right: 0; bottom: 0; height: 7px; display: flex; }
+.season-bands i { flex: 1; }
+/* a season card: the CSS of prototype-1-season_gen_cards.py, as it is there (compare_season_cards.py checks) */
+.sc{width:500px;height:700px;box-sizing:border-box;border-radius:24px;background:#14213D;color:#fff;border:1px solid rgba(255,255,255,.12);overflow:hidden;display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:1.35;text-align:left;letter-spacing:normal}
+.sc *{box-sizing:border-box}
+.sc .k{font-size:11px;font-weight:700;letter-spacing:.12em;color:#A9B6D3}
+.sc .h{color:#DCE3F2}
+.sc .num,.sc h2{font-family:'Space Grotesk',Inter,sans-serif}
+.sc h2{margin:0;font-weight:700;letter-spacing:-.01em;color:inherit;text-transform:none}
+.sc .cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sc .head{position:relative;overflow:hidden;background:#1D2E55;border-bottom:1px solid rgba(255,255,255,.22);flex:none}
+.sc .head>svg{position:absolute;right:0;top:0;height:100%}
+.sc .chip{font-size:11px;font-weight:700;letter-spacing:.08em;border:1.5px solid currentColor;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.sc .chip.on{background:#fff;border-color:#fff;color:#14213D}
+.sc .dot{display:inline-block;flex:none;width:11px;height:11px;border-radius:50%;border:1.2px solid rgba(255,255,255,.65)}
+.sc .nt{font-size:11.5px;line-height:1.45;color:#A9B6D3}
+.sc .sec{display:flex;flex-direction:column;gap:7px}
+.sc .bar{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.sc table{border-collapse:collapse;width:100%;font-size:12.5px;line-height:1.35;table-layout:fixed;margin:0;background:none;color:inherit}
+.sc table th,.sc table th:first-child{width:auto;background:none;text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.1em;color:#A9B6D3;padding:0 2px 4px;border-bottom:1px solid rgba(255,255,255,.18)}
+.sc table td,.sc table td:first-child{width:auto;background:none;color:inherit;font-weight:400;padding:0 2px;height:24px;border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc .n,.sc table .n{font-family:inherit;text-align:right;font-variant-numeric:tabular-nums}
+/* links on a season card */
+.sc [data-go] { cursor: pointer; }
+.sc [data-go]:hover { text-decoration: underline; text-underline-offset: 2px; }
+.sc .chip[data-go]:hover { text-decoration: none; box-shadow: 0 0 0 1px currentColor; }
+.sc g[data-go]:hover circle { stroke: #fff; stroke-width: 2; }
+.sc [data-go]:focus-visible { outline: 2px solid #FB923C; outline-offset: 2px; border-radius: 4px; }

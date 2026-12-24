@@ -108,6 +108,24 @@ function chip(color, label) {
   var dot = isNA(color) ? '' : "<i style='background:" + color + "'></i>";
   return "<span class='chip'>" + dot + label + '</span>';
 }
+// The placeholders BENCH and UNKNOWN are in capitals and have no profile. Everyone else in the records has one.
+function isPlayer(name) { return typeof name === 'string' && /[a-z]/.test(name); }
+// A player's name in a table, linked to their Profile page; a placeholder stays plain text.
+function playerLink(name) {
+  return isPlayer(name) ? "<a class='player-link' href='#profile/" + encodeURIComponent(name) + "'>" + esc(name) + '</a>' : esc(name);
+}
+// A team's name (html is what to show, usually its chip), linked to the team's profile. A team is one season, so the season
+// says which one. FREE AGENT pools and names that are no team stay as they are.
+function teamId(seasonId, name) {
+  if (!BB.teamIds) { BB.teamIds = {}; q('SELECT id, season, name FROM team').forEach(function (t) { if (!isFreeAgentTeam(t.name)) BB.teamIds[t.season + '\u0001' + t.name] = t.id; }); }
+  return BB.teamIds[seasonId + '\u0001' + name];
+}
+function teamLink(seasonId, name, html) {
+  var id = teamId(seasonId, name);
+  return id ? "<a class='player-link' href='#profile/teams/" + id + "'>" + html + '</a>' : html;
+}
+function seasonLink(id, html) { return "<a href='#profile/seasons/" + id + "'>" + html + '</a>'; }   // a season's profile
+var PLAYER_COLS = ['name', 'goalie', 'offender'];   // the columns of the statistics tables that hold a player's name
 function roleBadge(role) {
   return isNA(role) ? '' : " <span class='badge " + (role === 'Champion' ? 'champ' : 'runner') + "'>" + role + '</span>';
 }
@@ -354,12 +372,15 @@ function initTables(root) {
     var t = TABLES.filter(function (x) { return x.id === this.id; }, this)[0];
     if (!t || $.fn.dataTable.isDataTable(this) || !$(this).is(':visible')) return;   // tables on hidden tabs are drawn when shown
     var targets = []; for (var i = t.centerFrom - 1; i < t.ncol; i++) targets.push(i);
+    var players = []; t.cols.forEach(function (c, j) { if (PLAYER_COLS.indexOf(c) >= 0) players.push(j); });
     $(this).DataTable({
       data: t.data, paging: true, pageLength: 25, order: [], autoWidth: false, orderClasses: false,
       lengthMenu: [[10, 25, 50, 100, -1], ['10', '25', '50', '100', 'All']],
       columnDefs: [{ className: 'dt-center', targets: targets, render: function (d, type) {
         if (d === null || d === 'NA' || d === 'NaN') return (type === 'sort' || type === 'type') ? -1 : 'N/A';
-        return d; } }],
+        return d; } },
+        // only the display is a link: sorting, searching and the suggestions use the plain name
+        { targets: players, render: function (d, type) { return type === 'display' && typeof d === 'string' ? playerLink(d) : d; } }],
       footerCallback: t.total ? function () {
         var api = this.api(), vals = totalRow(t, api.rows({ search: 'applied' }).indexes().toArray());
         vals.forEach(function (v, i) { $(api.column(i).footer()).html(v === '' ? '' : String(v)); });
@@ -451,7 +472,7 @@ function seasonsPlayed() {
 var TITLES = { home: 'BB Dash: broomball league stats', stats: 'Stats - BB Dash', cards: 'Cards - BB Dash', profile: 'Profile - BB Dash', reference: 'Reference - BB Dash',
                about: 'About - BB Dash' };
 function route() {
-  // #page or #page/<more>: a season id, the players picked on the cards page, a player's profile, or a section of a written page
+  // #page or #page/<more>: a season id, the players picked on the cards page, a player's, team's or season's profile, or a section of a written page
   var h = location.hash.replace(/^#/, '');
   if (/^(glossary|design)(\/|$)/.test(h)) { h = 'reference/' + h; history.replaceState(null, '', '#' + h); }
   var m = /^season\/(\d+)(?:\/(.*))?$/.exec(h), seasons = seasonsPlayed();
@@ -499,7 +520,7 @@ function renderHome(seasons) {
   var sq = function (view, order) { return q('SELECT * FROM ' + view + ' WHERE season_id = ? ' + (order || ''), P); };
   var stages = sq('v_stage'), champs = sq('v_champion');
   var standings = sq('v_standing', 'ORDER BY rank, W DESC, L, "T" DESC, DIFF DESC, name').map(function (r) {
-    return { Team: chip(r.color, esc(r.name)) + roleBadge(r.role), W: r.W, T: r.T, L: r.L, OTL: r.OTL };
+    return { Team: teamLink(cur.id, r.name, chip(r.color, esc(r.name))) + roleBadge(r.role), W: r.W, T: r.T, L: r.L, OTL: r.OTL };
   });
   var games = [];
   groupBy(sq('v_result', 'ORDER BY week, game, match_id, idx'), 'match_id').forEach(function (g) {
@@ -510,15 +531,15 @@ function renderHome(seasons) {
     var when;
     if (isNA(r.date)) when = 'Week ' + r.week + ', Game ' + r.game;
     else { var d = r.date.substr(0, 10).split('-').map(Number); when = MONTHS[d[1] - 1] + ' ' + d[2] + ', Game ' + r.game; }
-    return { When: when, Result: esc(r.name1) + (r.g1 > r.g2 ? ' <strong>' + r.g1 + '</strong>' : ' ' + r.g1) + ' &ndash; ' +
-                                 (r.g2 > r.g1 ? '<strong>' + r.g2 + '</strong>' : r.g2) + ' ' + esc(r.name2) };
+    return { When: when, Result: teamLink(cur.id, r.name1, esc(r.name1)) + (r.g1 > r.g2 ? ' <strong>' + r.g1 + '</strong>' : ' ' + r.g1) + ' &ndash; ' +
+                                 (r.g2 > r.g1 ? '<strong>' + r.g2 + '</strong>' : r.g2) + ' ' + teamLink(cur.id, r.name2, esc(r.name2)) };
   });
   var leaders = q('SELECT name AS Runner, G, A, P FROM v_runner_season_stat WHERE season_id = ? AND P > 0 ORDER BY P DESC, G DESC, name LIMIT 5', P)
-    .map(function (r) { r.Runner = esc(r.Runner); return r; });
+    .map(function (r) { r.Runner = playerLink(r.Runner); return r; });
   var active = stages.some(function (s) { return s.in_progress === 1; });
   var champ = champs.filter(function (c) { return c.role === 'Champion'; });
   var eyebrow = active ? 'In progress &middot; ' + Math.max.apply(null, games.map(function (g) { return g.week; })) + ' weeks played'
-              : champ.length ? 'Champion: ' + esc(champ[0].name) : 'Most recent season';
+              : champ.length ? 'Champion: ' + teamLink(cur.id, champ[0].name, esc(champ[0].name)) : 'Most recent season';
   var chips = seasons.slice().reverse().slice(0, 6).map(function (s) {
     return "<a class='pill' href='#season/" + s.id + "'>" + esc(seasonName(s.season) + ' ' + s.year + (s.session > 1 ? ', S' + s.session : '')) + '</a>';
   }).join('');
@@ -528,7 +549,7 @@ function renderHome(seasons) {
     (champs.length ? note("The champion comes from the league's official list; the runner-up lost the championship game. Both are listed first whatever their record.") : '') +
     "</section><section class='card'><h2>Latest results</h2>" + htmlTable(recent, [{ key: 'When', label: 'When', align: 'left' }, { key: 'Result', label: 'Result', align: 'left' }]).replace('class="stats"', 'class="stats home-results"') +
     "</section><section class='card'><h2>Points leaders</h2>" + htmlTable(leaders, [col('Runner', 'left'), col('G', 'right'), col('A', 'right'), col('P', 'right')]).replace('class="stats"', 'class="stats home-leaders"') +
-    "<p><a href='#season/" + cur.id + "'>Full season stats</a></p></section></div>" +
+    "<p><a href='#season/" + cur.id + "'>Full season stats</a><br><a href='#profile/seasons/" + cur.id + "'>Season profile</a></p></section></div>" +
     "<section class='chips' aria-label='Browse seasons'><strong>Browse seasons</strong>" + chips + "<a href='#seasons'>All seasons</a></section>";
 
   // every season with game-by-game records, one row per year
@@ -547,7 +568,7 @@ function renderHome(seasons) {
   html += '<div id="seasons" class="section level2"><h2>Seasons</h2><div class="stat-panel"><table class="huxtable" style="width: 100%; margin-left: auto; margin-right: auto;"><thead><tr>' +
     cols.map(function (c, j) { return cell('th', c, 0, j, ' huxtable-header'); }).join('') + '</tr></thead><tbody>' +
     ys.map(function (y, i) { return '<tr>' + cols.map(function (c, j) { return cell('td', j === 0 ? y : (years[y][c] || ''), i + 1, j); }).join('') + '</tr>'; }).join('') +
-    '</tbody></table></div></div>' + updatedHtml();
+    '</tbody></table></div>' + "<p><a href='#profile/seasons'>Season profiles</a> also cover the older seasons, which only have season totals.</p></div>" + updatedHtml();
   document.getElementById('app').innerHTML = html;
   equalHomeTables();
 }
@@ -610,7 +631,7 @@ function teamsHtml() {
   var stat = {}; q('SELECT * FROM v_team_stat').forEach(function (r) { stat[r.season_id + '\u0001' + r.name] = r; });
   var rows = q('SELECT * FROM v_standing').map(function (r) {
     var t = stat[r.season_id + '\u0001' + r.name] || {};
-    return { season_id: r.season_id, Season: "<a href='#season/" + r.season_id + "'>" + label(r.season_id) + '</a>', Team: chip(r.color, esc(r.name)) + roleBadge(r.role),
+    return { season_id: r.season_id, Season: seasonLink(r.season_id, label(r.season_id)), Team: teamLink(r.season_id, r.name, chip(r.color, esc(r.name))) + roleBadge(r.role),
              GP: r.GP, W: r.W, T: r.T, L: r.L, OTL: r.OTL, GF: r.GF, GA: r.GA, DIFF: r.DIFF,
              'WIN%': r.GP > 0 ? rround(100 * (r.W + 0.5 * r.T) / r.GP, 1) : null,
              'PP%': rround(t['PP%'], 1), 'PK%': rround(t['PK%'], 1), PPG: nz(t.PPG), PPO: nz(t.PPO), PPGA: nz(t.PPGA), PEN: nz(t.PEN) };
@@ -623,8 +644,8 @@ function teamsHtml() {
   var score = {}; q('SELECT match_id, name, GF, GA FROM v_result').forEach(function (r) { score[r.match_id + '\u0001' + r.name] = r.GF + '-' + r.GA; });
   var champRows = champ.map(function (r) {
     var o = ru[r.season_id], m = final[r.season_id];
-    return { Season: "<a href='#season/" + r.season_id + "'>" + label(r.season_id) + '</a>', Champion: chip(r.color, esc(r.name)),
-             Record: isNA(r.GP) ? null : r.W + '-' + r.L + '-' + r.T, 'Runner-up': o ? chip(o.color, esc(o.name)) : null,
+    return { Season: seasonLink(r.season_id, label(r.season_id)), Champion: teamLink(r.season_id, r.name, chip(r.color, esc(r.name))),
+             Record: isNA(r.GP) ? null : r.W + '-' + r.L + '-' + r.T, 'Runner-up': o ? teamLink(r.season_id, o.name, chip(o.color, esc(o.name))) : null,
              Final: m && score[m + '\u0001' + r.name] ? score[m + '\u0001' + r.name] : null };
   });
   var champT = dataTable(champRows, ['Season', 'Champion', 'Record', 'Runner-up', 'Final'], 3, null, { total: false });
@@ -669,7 +690,7 @@ function renderStats() {
   }), [['P/SZN', 'desc'], ['G/SZN', 'desc'], ['SZN', 'desc']]);
   var perSeason = dataTable(psn, ['name', 'SZN', 'P/SZN', 'G/SZN', 'A/SZN', 'PIM/SZN'], 2);
   var log = dataTable(season.map(function (r) {
-    return { name: r.name, Season: r.year + ' ' + seasonName(r.season) + ' ' + r.session, Team: isNA(r.team) ? 'N/A' : isFreeAgentTeam(r.team) ? 'Substitute' : chip(r.color, esc(r.team)) + roleBadge(r.role),
+    return { name: r.name, Season: seasonLink(r.season_id, r.year + ' ' + seasonName(r.season) + ' ' + r.session), Team: isNA(r.team) ? 'N/A' : isFreeAgentTeam(r.team) ? 'Substitute' : teamLink(r.season_id, r.team, chip(r.color, esc(r.team))) + roleBadge(r.role),
              GP: r.GP, P: r.P, G: r.G, A: r.A, A1: r.A1, A2: r.A2, PIM: r.PIM };
   }), ['name', 'Season', 'Team', 'GP', 'P', 'G', 'A', 'A1', 'A2', 'PIM'], 4);
   var goalies = dataTable(arrange(goa.map(function (r) { return Object.assign({}, r, { 'SV%': rround(r['SV%'], 2), GAA: rround(r.GAA, 2), 'SH/GP': rround(r['SH/GP'], 2) }); }),
@@ -807,11 +828,12 @@ function renderSeason(sid, seasons) {
   var prev = i > 0 ? "<a rel='prev' href='#season/" + seasons[i - 1].id + "'>&larr; " + esc(seasonLabel(seasons[i - 1])) + '</a>' : '';
   var next = i < seasons.length - 1 ? "<a rel='next' href='#season/" + seasons[i + 1].id + "'>" + esc(seasonLabel(seasons[i + 1])) + ' &rarr;</a>' : "<span class='muted'>Latest season</span>";
   var html = "<div class='season-bar'><nav aria-label='Breadcrumb' class='crumbs'><a href='#seasons'>Seasons</a> / " + sea.year + ' / ' + seasonName(sea.season) + ', Session ' + sea.session +
-             "</nav><div class='season-step'>" + prev + next + '</div></div>' + "<h1 class='season-title'>" + esc(seasonLabel(sea)) + '</h1>';
+             "</nav><div class='season-step'>" + prev + next + '</div></div>' + "<h1 class='season-title'>" + esc(seasonLabel(sea)) + '</h1>' +
+             "<p class='season-links'><a href='#profile/seasons/" + sid + "'>Season profile</a><a href='#cards/seasons/" + sid + "'>Season card</a></p>";
 
   // STANDINGS > RECORD
   var record = staticTable(stand.map(function (r) {
-    return { team: chip(r.color, r.name) + roleBadge(r.role), GP: r.GP, W: r.W, T: r.T, L: r.L, OTL: r.OTL, GF: r.GF, GA: r.GA, DIFF: r.DIFF };
+    return { team: teamLink(sid, r.name, chip(r.color, r.name)) + roleBadge(r.role), GP: r.GP, W: r.W, T: r.T, L: r.L, OTL: r.OTL, GF: r.GF, GA: r.GA, DIFF: r.DIFF };
   }), [{ key: 'team', label: 'team', align: 'left' }].concat(['GP', 'W', 'T', 'L', 'OTL', 'GF', 'GA', 'DIFF'].map(function (k) { return { key: k, label: hdr(k) }; })));
   record = "<div class='stat-panel'>" + record + '</div>' + standingsNote(stage, champ);
 
@@ -820,7 +842,7 @@ function renderSeason(sid, seasons) {
   var tcols = ['1G', 'SFR', 'CB', 'SF', 'SA', 'SF%', 'SH%', 'SV%', 'PDO', 'PPG', 'PPO', 'PP%', 'PK%'];
   var teamStats = staticTable(stand.map(function (s) {
     var r = ts[s.name + '\u0001' + s.color] || {};
-    var o = { team: chip(s.color, s.name) + roleBadge(s.role), '1G': r.OGW + '-' + r.OGL, SFR: [r.SFW, r.SFL, r.SFT].join('-'), CB: r.CB,
+    var o = { team: teamLink(sid, s.name, chip(s.color, s.name)) + roleBadge(s.role), '1G': r.OGW + '-' + r.OGL, SFR: [r.SFW, r.SFL, r.SFT].join('-'), CB: r.CB,
               SF: isNA(r.SF) ? 'N/A' : String(r.SF), SA: isNA(r.SA) ? 'N/A' : String(r.SA), PPG: r.PPG, PPO: r.PPO };
     ['SF%', 'SH%', 'SV%', 'PDO', 'PP%', 'PK%'].forEach(function (k) { o[k] = fmt1(r[k]); });
     return o;
@@ -842,7 +864,7 @@ function renderSeason(sid, seasons) {
   groupBy(res, 'match_id').forEach(function (g) {
     var h = g[1].filter(function (r) { return r.idx === 1; })[0], a = g[1].filter(function (r) { return r.idx === 2; })[0];
     games.push({ week: h.week, game: h.game, stage: isNA(stageBy[h.match_id]) ? '' : stageBy[h.match_id],
-                 name1: chip(h.color, h.name), G1: h.GF, sign: h.GF < a.GF ? '&lt;' : h.GF > a.GF ? '&gt;' : '=', G2: a.GF, name2: chip(a.color, a.name) });
+                 name1: teamLink(sid, h.name, chip(h.color, h.name)), G1: h.GF, sign: h.GF < a.GF ? '&lt;' : h.GF > a.GF ? '&gt;' : '=', G2: a.GF, name2: teamLink(sid, a.name, chip(a.color, a.name)) });
   });
   games = arrange(arrange(games, [['week', 'asc'], ['game', 'asc']]), [['week', 'desc'], ['game', 'desc']]);
   var results = "<div class='stat-panel'>" + staticTable(games, [
@@ -860,7 +882,7 @@ function renderSeason(sid, seasons) {
   // RUNNERS
   var seaBy = byName(vSea);
   var tot = ros.map(function (r) {
-    var s = seaBy[r.player] || {}, o = { name: r.player, color: chip(r.color, r.color) };
+    var s = seaBy[r.player] || {}, o = { name: r.player, color: teamLink(sid, r.team, chip(r.color, r.color)) };
     Object.keys(s).forEach(function (k) { if (k !== 'season_id' && k !== 'name') o[k] = nz(s[k]); });
     return o;
   });
@@ -876,7 +898,7 @@ function renderSeason(sid, seasons) {
   function joinCounts(view, cols) {
     var by = byName(view);
     return ros.map(function (r) {
-      var s = by[r.player] || {}, o = { name: r.player, color: chip(r.color, r.color) };
+      var s = by[r.player] || {}, o = { name: r.player, color: teamLink(sid, r.team, chip(r.color, r.color)) };
       cols.forEach(function (k) { o[k] = nz(s[k]); });
       return o;
     });
@@ -888,7 +910,7 @@ function renderSeason(sid, seasons) {
                        winningHead(['color', 'name']));
   var momBy = byName(vMom);
   var mom = ros.filter(function (r) { return r.player !== 'BENCH'; }).map(function (r) {
-    var s = momBy[r.player] || {}, o = { name: r.player, color: chip(r.color, r.color) };
+    var s = momBy[r.player] || {}, o = { name: r.player, color: teamLink(sid, r.team, chip(r.color, r.color)) };
     ['P1', 'OPEN', 'TYG', 'GAG', 'UNA', 'PTG', 'G2', 'HAT', 'P2'].forEach(function (k) { o[k] = nz(s[k]); });
     o['UNA%'] = rround(s['UNA%'], 1); o.G = nz(s.G);
     return o;
@@ -899,7 +921,7 @@ function renderSeason(sid, seasons) {
   var pgMin = Math.ceil(0.5 * Math.max.apply(null, Object.keys(teamGP).map(function (k) { return teamGP[k]; })));
   var rateBy = byName(vRate);
   var pg = ros.filter(function (r) { return r.player !== 'BENCH'; }).map(function (r) {
-    var s = rateBy[r.player] || {}, o = { name: r.player, color: chip(r.color, r.color), GP: nz(s.GP) };
+    var s = rateBy[r.player] || {}, o = { name: r.player, color: teamLink(sid, r.team, chip(r.color, r.color)), GP: nz(s.GP) };
     ['G/GP', 'A/GP', 'P/GP', 'P1/GP', 'PIM/GP', 'PT%'].forEach(function (k) { o[k] = isNA(s[k]) ? null : s[k]; });
     ['G', 'A', 'P', 'PIM', 'P1', 'PTG'].forEach(function (k) { o[k] = nz(s[k]); }); o.GPR = o.GP;   // for the total row (a season's games all have records)
     o.qualified = o.GP >= pgMin;
@@ -938,7 +960,7 @@ function renderSeason(sid, seasons) {
   // GOALIES
   var goa = vGoa.map(function (r) {
     var ro = rosBy[r.goalie] || {};
-    return { color: chip(isNA(ro.color) ? null : ro.color, isNA(ro.color) ? null : ro.color), team: chip(isNA(ro.color) ? null : ro.color, isNA(ro.team) ? null : ro.team),
+    return { color: teamLink(sid, ro.team, chip(isNA(ro.color) ? null : ro.color, isNA(ro.color) ? null : ro.color)), team: teamLink(sid, ro.team, chip(isNA(ro.color) ? null : ro.color, isNA(ro.team) ? null : ro.team)),
              goalie: r.goalie, GP: r.GP, SH: r.SH, SV: r.SV, GA: r.GA, 'SV%': rround(r['SV%'], 2), GAA: rround(r.GAA, 2), 'SH/GP': rround(r['SH/GP'], 2), SHO: r.SHO, SGP: r.SGP };
   });
   var tGoa = dataTable(arrange(goa, [['GP', 'desc'], ['SV%', 'desc'], ['goalie', 'asc']]), ['color', 'team', 'goalie', 'GP', 'SH', 'SV', 'GA', 'SV%', 'GAA', 'SH/GP', 'SHO'], 4);
@@ -950,9 +972,9 @@ function renderSeason(sid, seasons) {
     'N/A means the value cannot be calculated: shots, saves and the rates built on them for a goalie with no recorded shots.');
 
   // PENALTIES
-  var pp = vPen.map(function (r) { var ro = rosBy[r.offender] || {}; return { rawcolor: isNA(ro.color) ? null : ro.color, offender: r.offender, call: r.call, PEN: r.PEN, PIM: r.PIM }; });
+  var pp = vPen.map(function (r) { var ro = rosBy[r.offender] || {}; return { rawcolor: isNA(ro.color) ? null : ro.color, team: ro.team, offender: r.offender, call: r.call, PEN: r.PEN, PIM: r.PIM }; });
   pp = arrange(arrange(pp, [['rawcolor', 'asc'], ['offender', 'asc'], ['call', 'asc']]), [['PIM', 'desc']]);
-  pp.forEach(function (o) { o.color = chip(o.rawcolor, o.rawcolor); });
+  pp.forEach(function (o) { o.color = teamLink(sid, o.team, chip(o.rawcolor, o.rawcolor)); });
   var pcols = ['color', 'offender', 'call', 'PEN', 'PIM'];
   var tPen = dataTable(pp, pcols, 4, '<tr>' + pcols.map(function (c) { return '<th>' + c + '</th>'; }).join('') + '</tr>');
   var tCall = dataTable(arrange(arrange(vCall, [['call', 'asc']]), [['PIM', 'desc']]), ['call', 'PEN', 'PIM'], 2, '<tr><th>call</th><th>PEN</th><th>PIM</th></tr>');
@@ -1120,7 +1142,7 @@ function matchCard(m, gameNo, allPoi, allSho, allPen) {
       if (c === 2 && (r === 1 || r === 2)) st += ' font-style: italic;';
       var bg = (c === 1 || c === 4) ? rColor(v) : null;
       if (bg) st += ' background-color: ' + bg + ';';
-      h += '<td class="huxtable-cell' + headerClass(C, r, c) + '"' + (cs > 1 ? ' colspan="' + cs + '"' : '') + (rs > 1 ? ' rowspan="' + rs + '"' : '') + ' style="' + st + '">' + (v === null ? '' : esc(v)) + '</td>';
+      h += '<td class="huxtable-cell' + headerClass(C, r, c) + '"' + (cs > 1 ? ' colspan="' + cs + '"' : '') + (rs > 1 ? ' rowspan="' + rs + '"' : '') + ' style="' + st + '">' + (v === null ? '' : c === 2 && (r === 1 || r === 2) ? teamLink(m[r - 1].season_id, v, esc(v)) : c === 5 && !/ hx-/.test(headerClass(C, r, c)) ? playerLink(v) : esc(v)) + '</td>';
     }
     h += '</tr>';
   }

@@ -22,6 +22,8 @@ LEFT JOIN team ON match.team == team.id
 LEFT JOIN rink ON match.rink == rink.id
 ORDER BY match.id, match.week, match.game, idx;
 
+-- v_shot: color is the team that took the shots, like the scoring team in v_point. shot.team means that from Summer 2019
+-- (season id 26) on. Up to Winter 2018 it is the goalie's own side, so it is turned around here (docs/DATA_ISSUES.md, 6).
 CREATE VIEW "stats"."v_shot" AS
 SELECT
   season_id,
@@ -31,7 +33,8 @@ SELECT
   shot.SH,
   goalie.name AS goalie
 FROM shot
-LEFT JOIN v_matchup AS matchup ON match == matchup.match_id AND team == matchup.idx
+LEFT JOIN v_matchup AS matchup ON match == matchup.match_id
+  AND matchup.idx == CASE WHEN matchup.season_id <= 25 THEN 3 - shot.team ELSE shot.team END
 LEFT JOIN player AS goalie ON goalie == goalie.id;
 
 CREATE VIEW "stats"."v_point" AS

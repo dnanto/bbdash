@@ -8,7 +8,9 @@ stats.sql, which are stored in stats.sdb.
 Pages are addresses after the `#`, so the back button and bookmarks work:
 `bbdash.html` (home), `#seasons` (home, scrolled to the seasons grid), `#stats`, `#cards`, `#profile`, `#reference`, `#about`,
 `#season/53` (a season by its id in stats.sdb), `#cards/Tim%20Kamphaus,Patrick%20Joyce` (the cards of the players named),
-`#profile/Tim%20Kamphaus` (one player), `#reference/design` (a tab of the Reference page) and `#reference/glossary/badges`
+`#cards/teams` (every team), `#cards/teams/220,219` (the cards of the teams with these ids),
+`#cards/seasons` (every season), `#cards/seasons/52,48` (the cards of the seasons with these ids),
+`#profile/Tim%20Kamphaus` (one player), `#profile/teams/220` (one team), `#profile/seasons/52` (one season), `#reference/design` (a tab of the Reference page) and `#reference/glossary/badges`
 (a section of a tab). The Reference page holds the Glossary and Design tabs; old `#glossary` and `#design` addresses
 still work and go to their tab.
 
@@ -37,6 +39,11 @@ The build needs only Python 3 (standard library).
   (cards.js ports cards_config.py). Each card holds its chart as a radar and as a flower with all three series; the
   page's Radar / Flower switch and the Best seasons and Typical player checkboxes only show or hide them (classes
   `cv-*` in app.css). If a card script's layout changes, change this file to match and run the card check below.
+  The Teams tab is in the same file (`teamData()`, `teamCard()`, `renderTeamCards()`) and reads the "team" part of
+  cards.json: one row of stats per team, compared with every team of 5+ games and with the average of its own season.
+  The Seasons tab too (`seasonData()`, `seasonCard()`, `renderSeasonCards()`). `seasonLayout()` places the players with the
+  script's own arithmetic, rounded the same way at every step, so both draw the same picture. The "season" part of cards.json
+  holds only the styles.
 - `src/refs.bib`: the bibliography (BibTeX). build.py renders it in APA style (7th edition) as Reference > Bibliography,
   with a doi link for every article and paper (web pages have their address), and turns `[@key]` or `[@key1; @key2]` in
   the written pages into in-text citations linking to it. The build stops if a mark names a key that is not in refs.bib
@@ -46,6 +53,14 @@ The build needs only Python 3 (standard library).
   page, goals, assists and points to begin with, or save %, goals against average and games in net for a goalie; each
   season or career to date, with their own career average dashed; as separate charts or as series on one chart); who they set up and who sets them up (goals in recorded
   games, filterable by season); and every season in a table. Own numbers only, no ranks.
+  Player names in every statistics table, the home page's Points leaders and the match cards' STATS side link here
+  (`playerLink()` in app.js; a new table gets the links if its player column is named in `PLAYER_COLS`).
+- `src/profile-teams.js`: the Profile page's Teams and Seasons tabs. A team's page follows its season game by game: record,
+  team numbers, charts, every game, the record against each opponent, roster, subs and who set up whom. A season's page has
+  the standings, charts week by week, leaders, the assist network and the duos; it also covers the older seasons, which have no
+  `#season` page. The data comes from `teamData()` and `seasonData()` in cards.js. The charts are those of profile.js:
+  `PF.ctx` says what a point is (a season, a game or a week) and which stats there are.
+  `teamLink()` and `seasonLink()` in app.js link team and season names everywhere to these pages.
 - `src/pages/`: the glossary, design and about pages as HTML. These were R Markdown; edit the HTML from now on.
   In design.html, `data-count` spans are filled with live counts from the database.
 - `src/assets/`: the entity-relationship diagram (light and dark SVG, Mermaid source).
@@ -64,6 +79,10 @@ The build needs only Python 3 (standard library).
     python3 tools/compare_other_pages.py path/to/site tables.json           # stats page, home page, design counts
     node tools/export_player_cards.js /abs/path/out/bbdash.html cards.json
     python3 tools/compare_player_cards.py stats.sdb path/to/player-cards cards.json   # every card against the card scripts
+    node tools/export_team_cards.js /abs/path/out/bbdash.html teams.json
+    python3 tools/compare_team_cards.py stats.sdb path/to/team-cards teams.json       # every team card against its script
+    node tools/export_season_cards.js /abs/path/out/bbdash.html seasons.json
+    python3 tools/compare_season_cards.py stats.sdb path/to/season-cards seasons.json  # every season card against its script
 The GAME-WINNING tab now holds the R site's GAME-WINNING and CHAMPIONSHIP-WINNING tables side by side, so the table
 counts differ from the R site by one per page (the values were checked to match). Match cards now have coloured header bands (classes hx-title, hx-sec, hx-sub and hx-cols in app.css); the card
 check compares structure, borders and team colours, so the bands don't count as differences. The compare scripts fold away the R build's own text defects (curly apostrophes, dropped accents, emoji and

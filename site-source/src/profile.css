@@ -86,3 +86,22 @@
 .pf-svg .line.s6, .pf-svg .pt.s6, .pf-svg .hot.s6 { stroke: var(--pf-s6); } .pf-svg .pt.s6, .pf-svg .hot.s6 { fill: var(--pf-s6); stroke: var(--card); } .pf-legend i.s6, .pf-tip-row i.s6 { border-color: var(--pf-s6); }
 .pf-svg .line.s7, .pf-svg .pt.s7, .pf-svg .hot.s7 { stroke: var(--pf-s7); } .pf-svg .pt.s7, .pf-svg .hot.s7 { fill: var(--pf-s7); stroke: var(--card); } .pf-legend i.s7, .pf-tip-row i.s7 { border-color: var(--pf-s7); }
 .pf-svg .line.s8, .pf-svg .pt.s8, .pf-svg .hot.s8 { stroke: var(--pf-s8); } .pf-svg .pt.s8, .pf-svg .hot.s8 { fill: var(--pf-s8); stroke: var(--card); } .pf-legend i.s8, .pf-tip-row i.s8 { border-color: var(--pf-s8); }
+/* team and season profiles (src/profile-teams.js) */
+.pf-tabs:first-child { margin-top: 16px; }
+.pf-scroll td .pf-muted { margin-left: 6px; }
+.pf-swatch { display: inline-block; width: .62em; height: .62em; border-radius: 50%; border: 2px solid var(--ink); margin-right: .3em; vertical-align: .02em; }
+a.pf-sig, a.pf-badge { text-decoration: none; color: var(--ink); } a.pf-sig { color: #14213D; } a.pf-sig.more { color: #C2410C; }
+:root[data-theme="dark"] a.pf-sig.more { color: #FB923C; }
+a.pf-sig:hover, a.pf-badge:hover { box-shadow: 0 0 0 1px currentColor; }
+.pf-links { flex-wrap: wrap; } .pf-more-links { margin-top: 12px; }
+.pf-scroll { overflow-x: auto; } .pf-scroll table { width: 100%; } .pf-scroll td { white-space: nowrap; }
+.pf-res { display: inline-block; min-width: 38px; } .pf-res.L, .pf-res.T { font-weight: 500; }
+.pf-cap { color: #C2410C; font-weight: 700; } :root[data-theme="dark"] .pf-cap { color: #FB923C; }
+.pf-duos li { grid-template-columns: minmax(150px, 340px) 1fr 36px; }
+.pf-net { background: #14213D; color: #DCE3F2; border-radius: 14px; padding: 14px 18px 16px; }
+.pf-net > svg { width: 100%; height: auto; max-width: 860px; margin: 0 auto; }
+.pf-net-key { font-size: 12.5px; text-align: right; margin-bottom: 4px; }
+.pf-net-teams { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 10px; font-size: 14px; }
+.pf-net-teams a { color: #DCE3F2; } .pf-net-teams .chip i { border-color: rgba(255,255,255,.65); }
+.pf-net [data-go] { cursor: pointer; } .pf-net g[data-go]:hover circle { stroke: #fff; stroke-width: 2; }
+.pf-net [data-go]:focus-visible { outline: 2px solid #FB923C; outline-offset: 2px; border-radius: 4px; }

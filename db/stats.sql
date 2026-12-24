@@ -215,7 +215,7 @@ ORDER BY t.season_id, rank, t.W DESC, t.L, t."T" DESC, t.DIFF DESC;
 -- v_team_stat: game-flow, shot and special-teams statistics of each team in each season.
 --   Game flow    OGW/OGL  wins and losses in one-goal games; SFW/SFL/SFT  record when scoring first;
 --                CB  wins after trailing (comebacks)
---   Shots        use only games where both teams' shots were recorded (SGP games)
+--   Shots        use only games where both teams' shots were recorded (SGP games); v_shot gives the shooting team
 --                SF/SA shots for/against, SF% share of shots, SH% shooting %, SV% save %, PDO = SH% + SV%
 --   Special      use only games with at least one recorded penalty (PGP games); every penalty is one power play
 --   teams        for the other team. PPG/PPO power-play goals and opportunities, PP% = PPG/PPO,

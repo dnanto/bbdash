@@ -94,77 +94,40 @@ read from the goals and shots recorded against the goalie:
 
 - `point.team` is always the scoring side (1 home, 2 away), so a goalie who allowed a goal was on the other side.
 - `shot.team` changed meaning: up to Winter 2018 (season id 25) it is the goalie's own side; from Summer 2019
-  (season id 26) on it is the shooting side, like `point.team`. Nothing in the database records the change.
+  (season id 26) on it is the shooting side, like `point.team`. Nothing in the database records the change; it was worked out
+  by comparing shots with goals: where both give a goalie one clear side, shots are on the goalie's side in 341 of 341 cases
+  up to Winter 2018, and on the shooting side in 519 of 519 after that (25 of those were corrected in 0.11.2). Since 0.11.1 the view `v_shot` allows for it, so its
+  colour is always the shooting team's. The `shot` table itself is unchanged.
 
-With that rule the side is known for 1,023 of 1,074 goalie games (894 of them agree with the goalie's roster team; in
-114 the goalie is on neither team's roster, as a substitute would be; 15 point to the other team). The 51 games below
-are left out of wins and ties (53 before the December 2026 cleanup, which fixed some goalies). Regenerate the list with
+With that rule the side is known for 1,083 of 1,095 goalie games (950 of them agree with the goalie's roster team; in
+123 the goalie is on neither team's roster, as a substitute would be; 10 point to the other team). The 12 games below
+are left out of wins and ties (53 before the December 2026 cleanup, 51 before 0.11.2). Regenerate the list with
 `python3 prototype-2-goalie_gen_cards.py stats.sdb --issues`.
 
-- **Entered on both sides (7):** the goalie's goals or shots are on both sides in the same game. In 2021 Autumn 2 this
+- **Entered on both sides (6):** the goalie's goals or shots are on both sides in the same game. In 2021 Autumn 2 this
   is every Patrick Joyce game, so he may have been the only goalie and played for both teams.
-- **Goals and shots disagree (36):** all from Summer 2019 on; probably an entry error in one of them.
-- **Nothing recorded (8):** no goals or shots against the goalie, so there is no side to read. One of them is UNKNOWN, the
+- **Nothing recorded (6):** no goals or shots against the goalie, so there is no side to read. One of them is UNKNOWN, the
   goalie of an estimated penalty (2023 Autumn week 8 game 2).
 
 | Season | Week | Game | Goalie | Why the side is unclear |
 |:--|--:|--:|:--|:--|
-| 2019 Autumn 1 | 2 | 2 | Jesse Lehman | goals and shots put the goalie on different sides |
 | 2021 Autumn 2 | 1 | 1 | Patrick Joyce | entered on both sides within one table |
 | 2021 Autumn 2 | 2 | 1 | Patrick Joyce | entered on both sides within one table |
 | 2021 Autumn 2 | 3 | 1 | Patrick Joyce | entered on both sides within one table |
 | 2021 Autumn 2 | 4 | 1 | Patrick Joyce | entered on both sides within one table |
 | 2021 Autumn 2 | 5 | 1 | Patrick Joyce | entered on both sides within one table |
 | 2021 Autumn 2 | 5 | 1 | Sean Greeney | entered on both sides within one table |
-| 2022 Spring 1 | 1 | 1 | Patrick Joyce | goals and shots put the goalie on different sides |
-| 2022 Spring 1 | 1 | 1 | Paul Seiffert | goals and shots put the goalie on different sides |
-| 2022 Spring 1 | 4 | 1 | AJ Bolyard | goals and shots put the goalie on different sides |
-| 2022 Spring 1 | 4 | 1 | Paul Seiffert | goals and shots put the goalie on different sides |
-| 2022 Autumn 1 | 1 | 1 | Patrick Joyce | goals and shots put the goalie on different sides |
-| 2022 Autumn 1 | 1 | 1 | Spencer Langrock | goals and shots put the goalie on different sides |
 | 2022 Autumn 1 | 7 | 1 | Patrick Joyce | no goals or shots recorded for the goalie |
 | 2023 Spring 1 | 2 | 2 | Nathan Centofanti | no goals or shots recorded for the goalie |
-| 2023 Autumn 1 | 3 | 1 | AJ Bolyard | goals and shots put the goalie on different sides |
-| 2023 Autumn 1 | 8 | 1 | Spencer Langrock | goals and shots put the goalie on different sides |
 | 2023 Autumn 1 | 8 | 2 | UNKNOWN | no goals or shots recorded for the goalie |
-| 2023 Winter 1 | 1 | 2 | John Ormonde | goals and shots put the goalie on different sides |
-| 2023 Winter 1 | 1 | 2 | Patrick Joyce | goals and shots put the goalie on different sides |
 | 2023 Winter 1 | 4 | 1 | Nathan Centofanti | no goals or shots recorded for the goalie |
 | 2023 Winter 1 | 4 | 2 | Jesse Lehman | no goals or shots recorded for the goalie |
-| 2024 Summer 1 | 11 | 1 | Patrick Joyce | goals and shots put the goalie on different sides |
-| 2024 Summer 1 | 11 | 1 | Spencer Langrock | goals and shots put the goalie on different sides |
-| 2024 Autumn 1 | 6 | 1 | Patrick Joyce | goals and shots put the goalie on different sides |
-| 2024 Autumn 1 | 6 | 1 | Ryan Schradin | goals and shots put the goalie on different sides |
 | 2024 Winter 1 | 7 | 2 | Spencer Langrock | no goals or shots recorded for the goalie |
-| 2024 Winter 1 | 8 | 2 | Spencer Langrock | no goals or shots recorded for the goalie |
-| 2025 Winter 1 | 1 | 2 | Catherine Szkop | goals and shots put the goalie on different sides |
-| 2025 Winter 1 | 1 | 2 | Patrick Joyce | goals and shots put the goalie on different sides |
-| 2025 Winter 1 | 5 | 2 | Catherine Szkop | goals and shots put the goalie on different sides |
-| 2025 Winter 1 | 5 | 2 | Jesse Lehman | goals and shots put the goalie on different sides |
-| 2025 Spring 1 | 6 | 1 | Patrick Joyce | goals and shots put the goalie on different sides |
-| 2025 Spring 1 | 6 | 1 | Spencer Langrock | goals and shots put the goalie on different sides |
-| 2025 Spring 1 | 8 | 2 | Phil Karash | goals and shots put the goalie on different sides |
-| 2025 Spring 1 | 8 | 2 | Simon Guggenheim | goals and shots put the goalie on different sides |
-| 2025 Summer 1 | 1 | 1 | Patrick Joyce | goals and shots put the goalie on different sides |
-| 2025 Summer 1 | 1 | 1 | Simon Guggenheim | entered on both sides within one table |
-| 2025 Summer 1 | 6 | 1 | Simon Guggenheim | no goals or shots recorded for the goalie |
-| 2025 Autumn 1 | 1 | 1 | David Cook | goals and shots put the goalie on different sides |
-| 2025 Autumn 1 | 1 | 1 | Phil Karash | goals and shots put the goalie on different sides |
-| 2026 Winter 1 | 1 | 1 | David Cook | goals and shots put the goalie on different sides |
-| 2026 Winter 1 | 1 | 1 | Patrick Joyce | goals and shots put the goalie on different sides |
-| 2026 Winter 1 | 1 | 1 | Spencer Langrock | goals and shots put the goalie on different sides |
-| 2026 Winter 1 | 5 | 1 | Simon Guggenheim | goals and shots put the goalie on different sides |
-| 2026 Spring 1 | 3 | 1 | David Cook | goals and shots put the goalie on different sides |
-| 2026 Spring 1 | 3 | 1 | Patrick Joyce | goals and shots put the goalie on different sides |
-| 2026 Spring 1 | 6 | 2 | David Cook | goals and shots put the goalie on different sides |
-| 2026 Spring 1 | 6 | 2 | Simon Guggenheim | goals and shots put the goalie on different sides |
-| 2026 Spring 1 | 7 | 2 | David Cook | goals and shots put the goalie on different sides |
-| 2026 Spring 1 | 7 | 2 | Simon Guggenheim | goals and shots put the goalie on different sides |
 
 ## 7. Gaps in record-keeping (kept as they are)
 
 These are things that were not written down. They are not errors, and the database keeps what is available
-(`python3 tools/audit_findings.py stats.sdb audit.csv` counts them): 446 goals have no time and 16 no period, 108 goals
+(`python3 tools/audit_findings.py stats.sdb audit.csv` counts them): 446 goals have no time and 16 no period, 23 goals
 that are not empty-net have no goalie, 168 penalties have no time, 676 penalties have no `scored` value, 190 matches have
 no date and 54 games have no shots. A time without a period is kept as recorded.
 
@@ -173,6 +136,37 @@ may reach) keep the flag that was entered.
 
 ## 8. Estimated penalties
 
-Penalties 828 to 837 were added in the December 2026 cleanup for goals marked PP or SH with no penalty to explain them
+Penalties 828, 831 to 835 and 837 (829, 830 and 836 were deleted in 0.11.2) were added in the December 2026 cleanup for goals marked PP or SH with no penalty to explain them
 (offender UNKNOWN, MINOR, 2 minutes, goalie inferred from the game, time placed so the goal falls in the middle). Their
 times are estimates; replace them if the real penalties turn up. See `history/2026-12-18-cleanup/added_penalties.csv`.
+
+## 9. Goalie results with no roster spot: Ryan Schradin, 2014 Winter
+
+Ryan Schradin (player 331) played in goal for four teams in 2014 Winter (season id 13) without a roster spot. An old
+season total needs a roster spot, so these four lines are not in the database:
+
+| Team | W | L | GA |
+|:--|--:|--:|--:|
+| NUDI BAR | 1 | 0 | 1 |
+| RED BARONS | 1 | 0 | 2 |
+| CONNECT FOUR LOKO | 1 | 0 | 2 |
+| SNOWBALLIN' | 1 | 1 | 4 |
+
+No table on the site uses old goalie totals, so nothing shown is wrong. A FREE AGENT team for that season would hold them,
+but the site would then count 8 games and a season for Schradin, more than the lines show.
+
+In the same way, `legacy` can't say that a player's old points were made as a sub for another team. The 16 lines moved
+in 0.9.1 count under the player's own team; `history/2026-12-23-sub-stats/unmatched-lines.csv` keeps the team they were
+made for.
+
+## 10. Still to clear up (ongoing)
+
+The December 2026 check found 22 kinds of entry error; `broomball-data-check.xlsx` has the evidence (sheet "Errors found"). 21 were
+settled in 0.11.2. What is left is worked through as answers turn up, one release at a time. Take a line off this list when it is settled.
+
+1. **Goals out of clock order (18 games).** Nothing is changed yet. Don't reorder them blindly: some have a wrong time or period instead. The
+   sheet "Clock order" has the likely cause and suggested fix of each, lines C1 to C18: C1 to C3 are clear, C4 to C10 likely, C11 to C18 unsure.
+2. **Goals with no goalie (23).** 6 may be empty-net goals (1716, 1837, 1954, 2737, 2738 and 2740; SD decided that 1716 stays blank), 10 have conflicting records
+   (387 to 390 and 2214 to 2219) and 7 are against Beads n' Beans in 2024 Spring, who had no usual goalie.
+3. **Goalies filled in as the usual one (51).** Assumptions, listed in `history/2026-12-24-resolutions/changes.csv`. Correct them if someone remembers.
+4. **Estimated times.** Penalties 742 (starts 14:15) and 744 (starts 11:25) were moved to fit the goals; use the real times if they turn up.

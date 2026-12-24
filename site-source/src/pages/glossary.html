@@ -679,7 +679,7 @@ align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><
 </tr>
 <tr class="even">
 <td align="left">SHO</td>
-<td align="left">Shutouts: games with no goals against</td>
+<td align="left">Shutouts: games with no goals against. The goalie need not have played the whole game</td>
 <td
 align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>m</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><mi>G</mi><msub><mi>A</mi><mi>m</mi></msub><mo>=</mo><mn>0</mn><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\sum_m [GA_m = 0]</annotation></semantics></math></td>
 </tr>
@@ -769,6 +769,11 @@ petal per axis. The flower avoids lines between neighbouring axes, which a radar
 stats are related [@odds2011], and people read it better in a comparison of radial charts [@albo2016].</li>
 <li><strong>Early read.</strong> Under 10 recorded games (games in net for goalies), the card says the shape is
 an early read: a few games move it a lot.</li>
+<li><strong>Team cards.</strong> A team plays one season, so its chart is that season: the filled shape is the team, and
+the pink dotted line the average of that season's teams. The outer ring is the level that only the top 5% of all
+teams reach, among <!--CARDS:team-pool-->. Goals and assists count for the team they were made for, so a player who
+also subbed elsewhere can have more on the season page than on the team's roster. Older seasons without
+game-by-game records have no chart; the card shows the players' goals and assists instead.</li>
 </ul>
 <table class="table table-condensed">
 <colgroup>
@@ -789,6 +794,25 @@ an early read: a few games move it a lot.</li>
 <!--CARDS:axes-->
 </tbody>
 </table>
+</div>
+<div id="season-network" class="section level2">
+<h2>Season network</h2>
+<p>The front of a season card draws the whole league as one network, the same as the assist network on the season's page
+but with one line for all goals of a kind.</p>
+<ul>
+<li><strong>Dots</strong> are players, with their initials, in their team's colour. More points make a bigger dot, and a dot
+without lines had no assists, given or received. A dashed dot is a substitute, who had no roster spot that season.</li>
+<li><strong>Arrows</strong> follow the ball: a solid one from the player with the first assist to the scorer, a dotted
+one from the player with the second assist to the player with the first. Thicker means more goals, and the colour is that of the team that scored, so an
+arrow between two teams is a sub at work.</li>
+<li><strong>Loops</strong> are unassisted goals.</li>
+<li><strong>Position</strong> only keeps the picture readable: players who set each other up are drawn together, and each
+team has its own area.</li>
+<li><strong>Dynamic duos</strong>, on the back, are the pairs who made the most goals together: one scored and the
+other had the first or second assist.</li>
+</ul>
+<p>The season's <a href="#profile/seasons">profile</a> shows the same picture, larger, and every duo. Hover over a dot, arrow or loop for the names and numbers. Seasons that only have season totals show the dots
+without lines.</p>
 </div>
 <div id="styles" class="section level2">
 <h2>Styles</h2>
@@ -811,6 +835,10 @@ happened, not that the player rises to the occasion: the evidence for a lasting 
 [@solomonov2015; @schweickle2021].
 Goals in a game are taken in the order they were entered; the last five minutes are those of the second half by
 the game clock.</li>
+<li><strong>Team styles</strong> compare a team with <!--CARDS:team-pool-->, of any season, and need the top quarter. A
+champion or finalist shows that first, then up to two styles; other teams show up to three.</li>
+<li><strong>Season styles</strong> compare a season with the <!--CARDS:season-pool-->, and need the top quarter. A season
+shows up to three; many have none.</li>
 </ul>
 <table class="table table-condensed">
 <colgroup>
@@ -835,7 +863,8 @@ the game clock.</li>
 <p>The player cards on the <a href="#cards">Cards</a> page show the badges a player has earned, at most eight,
 in the order of this table. Where a player has earned several steps of one kind, such as 50 and 100
 games, the card shows only the biggest. Career counts include the older seasons that only have season totals;
-badges about a single game count only games with game-by-game records.</p>
+badges about a single game count only games with game-by-game records.
+Team cards have their own badges, for that team's season.</p>
 <table class="table table-condensed">
 <colgroup>
 <col width="26%" />
@@ -899,7 +928,9 @@ tying goals, go-ahead goals and comeback wins.</li>
 as unassisted.</li>
 <li><strong>Shots.</strong> Team shot statistics (SF, SA, SF%, SH%, SV%,
 PDO) use only games where shots were recorded for both teams. Goalie
-saves use only games where shots were recorded.</li>
+saves use only games where shots were recorded. Up to Winter 2018 shots
+were written down under the goalie's own team, and from Summer 2019 on
+under the team that took them; the statistics allow for this.</li>
 <li><strong>Power plays.</strong> Power-play statistics use only games
 with at least one recorded penalty. Every penalty counts as one
 opportunity for the other team, whatever its length, and overlapping

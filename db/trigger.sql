@@ -13,6 +13,8 @@ DROP TRIGGER IF EXISTS "stats"."penalty_strength_update";
 DROP TRIGGER IF EXISTS "stats"."penalty_strength_delete";
 DROP TRIGGER IF EXISTS "stats"."point_goalie_side_insert";
 DROP TRIGGER IF EXISTS "stats"."point_goalie_side_update";
+DROP TRIGGER IF EXISTS "stats"."legacy_season_insert";
+DROP TRIGGER IF EXISTS "stats"."legacy_season_update";
 
 -- Matches -----------------------------------------------------------------------------------------------------------
 -- a match is between two different teams
@@ -49,6 +51,23 @@ WHEN EXISTS (
 )
 BEGIN
   SELECT RAISE(FAIL, "this player is already assigned to another team in this season!");
+END;
+
+-- Old season totals --------------------------------------------------------------------------------------------------
+-- legacy holds totals of seasons without game records only. The roster column numbers itself when it is left empty,
+-- so without this check a total with no roster spot lands on whichever spot has the next number.
+CREATE TRIGGER "stats"."legacy_season_insert"
+AFTER INSERT ON legacy
+BEGIN
+  SELECT RAISE(ABORT, 'this season has game records, so it cannot have an old season total (legacy)')
+  WHERE EXISTS (SELECT 1 FROM roster r JOIN team t ON t.id == r.team JOIN match m ON m.season == t.season WHERE r.id == NEW.roster);
+END;
+
+CREATE TRIGGER "stats"."legacy_season_update"
+AFTER UPDATE OF roster ON legacy
+BEGIN
+  SELECT RAISE(ABORT, 'this season has game records, so it cannot have an old season total (legacy)')
+  WHERE EXISTS (SELECT 1 FROM roster r JOIN team t ON t.id == r.team JOIN match m ON m.season == t.season WHERE r.id == NEW.roster);
 END;
 
 -- Goal strength (EV/PP/SH) against the penalties -------------------------------------------------------------------

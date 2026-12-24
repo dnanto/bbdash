@@ -1,0 +1,222 @@
+table,id,column,old,new,why
+point,2400,team,2,1,"Adam Kleven from Greg Conway, both on Nathan's Famous Shotdogs"
+point,1869,team,1,2,"Brad Lintner from Mike Pawlo, both on The Brad Boys III"
+penalty,206,team,1,2,Mariam Mehter plays for GANGREEN
+penalty,207,team,2,1,Chris Matroniano plays for THE MOOSE IS LOOSE
+point,2475,team,1,2,John Bowman's goal is for Death to Squirrels (orange)
+point,2475,goalie,108,309,Karash was in the other net on every orange goal
+penalty,742,time,14:10.000,14:15.000,No goal during this penalty; Scott Baker scored at 12:15
+point,2408,strength,PP,EV,No goal during Tom Zohlen's penalty; as first entered
+penalty,742,team,2,1,Tom Zohlen plays for blue
+penalty,742,scored,1,0,No goal during this penalty; as first entered
+penalty,525,match,202,201,"Penalties of 1-800-382-5633, who played game 1"
+penalty,526,match,202,201,"Penalties of 1-800-382-5633, who played game 1"
+penalty,527,match,202,201,"Penalties of 1-800-382-5633, who played game 1"
+penalty,528,match,202,201,"Penalties of 1-800-382-5633, who played game 1"
+penalty,528,scored,0,1,"Nathan Hauke scored at 01:55, during this penalty"
+penalty,829,row,"Estimated penalty, period 2, 07:10",,The real penalty is on record
+penalty,830,row,"Estimated penalty, period 2, 02:55",,The real penalty is on record
+point,1129,strength,SH,EV,No penalty in this game; as first entered
+penalty,743,match,454,455,"Week 6 was blue v black, week 7 black v red"
+penalty,744,match,454,455,"Week 6 was blue v black, week 7 black v red"
+penalty,745,match,454,455,"Week 6 was blue v black, week 7 black v red"
+penalty,746,match,454,455,"Week 6 was blue v black, week 7 black v red"
+penalty,743,team,2,1,Dan Negrón plays for black
+penalty,745,team,2,1,Dave Laux plays for black
+penalty,744,time,12:00.000,11:25.000,It covers John Bowman's short-handed goal at 09:25
+penalty,744,scored,0,1,It covers John Bowman's short-handed goal at 09:25
+penalty,746,scored,1,0,No goal during this penalty; as first entered
+penalty,836,row,"Estimated penalty, period 2, 10:25",,The real penalty (William R. Yurasko) is on record
+point,2431,strength,SH,EV,No penalty in this game; as first entered
+point,653,strength,SH,PP,Scored during Shane Mitchell's penalty for That's No Broom
+point,1123,EN,0,1,Likely an empty net: The Fighting Mongooses had probably pulled their goalie
+point,1583,goalie,,303,The shots name only Patrick Joyce in that net in that period
+point,2050,goalie,,303,The shots name only Patrick Joyce in that net in that period
+point,2053,goalie,,303,The shots name only Patrick Joyce in that net in that period
+point,2054,goalie,,303,The shots name only Patrick Joyce in that net in that period
+point,1584,goalie,,354,The shots name only Spencer Langrock in that net in that period
+point,1710,goalie,,354,The shots name only Spencer Langrock in that net in that period
+point,1712,goalie,,354,The shots name only Spencer Langrock in that net in that period
+point,1713,goalie,,354,The shots name only Spencer Langrock in that net in that period
+point,1714,goalie,,354,The shots name only Spencer Langrock in that net in that period
+point,1709,goalie,,282,The shots name only Nathan Centofanti in that net in that period
+point,1711,goalie,,282,The shots name only Nathan Centofanti in that net in that period
+point,1715,goalie,,282,The shots name only Nathan Centofanti in that net in that period
+point,1778,goalie,,109,The shots name only David Horner in that net in that period
+point,1998,goalie,,186,The shots name only John Ormonde in that net in that period
+point,2046,goalie,,351,The shots name only Simon Guggenheim in that net in that period
+point,2047,goalie,,351,The shots name only Simon Guggenheim in that net in that period
+point,2049,goalie,,351,The shots name only Simon Guggenheim in that net in that period
+point,2051,goalie,,351,The shots name only Simon Guggenheim in that net in that period
+point,2052,goalie,,351,The shots name only Simon Guggenheim in that net in that period
+point,2055,goalie,,351,The shots name only Simon Guggenheim in that net in that period
+point,2056,goalie,,351,The shots name only Simon Guggenheim in that net in that period
+point,2122,goalie,,351,The shots name only Simon Guggenheim in that net in that period
+point,2151,goalie,,351,The shots name only Simon Guggenheim in that net in that period
+point,2123,goalie,,331,The shots name only Ryan Schradin in that net in that period
+point,2124,goalie,,331,The shots name only Ryan Schradin in that net in that period
+point,2150,goalie,,1,The shots name only AJ Bolyard in that net in that period
+point,554,goalie,,147,James Cargo was likely in that net
+shot,171,team,2,1,James Cargo was likely in the other net
+point,980,goalie,,270,Mickey Senate was likely in that net
+point,985,goalie,,270,Mickey Senate was likely in that net
+shot,334,team,2,1,Mickey Senate was likely in the other net
+point,2224,goalie,,354,Spencer Langrock was likely in that net
+point,2225,goalie,,354,Spencer Langrock was likely in that net
+point,2226,goalie,,354,Spencer Langrock was likely in that net
+point,101,EN,0,1,"Likely an empty net, like the other ten goals of the game"
+point,840,goalie,,370,Theo Weber was the team's usual goalie that season
+point,841,goalie,,370,Theo Weber was the team's usual goalie that season
+point,1832,goalie,,354,Spencer Langrock was the team's usual goalie that season
+point,1834,goalie,,354,Spencer Langrock was the team's usual goalie that season
+point,2206,goalie,,354,Spencer Langrock was the team's usual goalie that season
+point,2735,goalie,,354,Spencer Langrock was the team's usual goalie that season
+point,2736,goalie,,354,Spencer Langrock was the team's usual goalie that season
+point,1833,goalie,,303,Patrick Joyce was the team's usual goalie that season
+point,1835,goalie,,303,Patrick Joyce was the team's usual goalie that season
+point,1836,goalie,,303,Patrick Joyce was the team's usual goalie that season
+point,1872,goalie,,303,Patrick Joyce was the team's usual goalie that season
+point,1873,goalie,,303,Patrick Joyce was the team's usual goalie that season
+point,1876,goalie,,303,Patrick Joyce was the team's usual goalie that season
+point,1942,goalie,,303,Patrick Joyce was the team's usual goalie that season
+point,1943,goalie,,303,Patrick Joyce was the team's usual goalie that season
+point,1953,goalie,,303,Patrick Joyce was the team's usual goalie that season
+point,2007,goalie,,303,Patrick Joyce was the team's usual goalie that season
+point,2010,goalie,,303,Patrick Joyce was the team's usual goalie that season
+point,1871,goalie,,282,Nathan Centofanti was the team's usual goalie that season
+point,1874,goalie,,282,Nathan Centofanti was the team's usual goalie that season
+point,1875,goalie,,282,Nathan Centofanti was the team's usual goalie that season
+point,1946,goalie,,108,David Cook was the team's usual goalie that season
+point,1949,goalie,,108,David Cook was the team's usual goalie that season
+point,1974,goalie,,108,David Cook was the team's usual goalie that season
+point,1975,goalie,,108,David Cook was the team's usual goalie that season
+point,1979,goalie,,108,David Cook was the team's usual goalie that season
+point,1980,goalie,,108,David Cook was the team's usual goalie that season
+point,1981,goalie,,108,David Cook was the team's usual goalie that season
+point,1982,goalie,,108,David Cook was the team's usual goalie that season
+point,1983,goalie,,108,David Cook was the team's usual goalie that season
+point,1984,goalie,,108,David Cook was the team's usual goalie that season
+point,2004,goalie,,108,David Cook was the team's usual goalie that season
+point,2008,goalie,,108,David Cook was the team's usual goalie that season
+point,2009,goalie,,108,David Cook was the team's usual goalie that season
+point,2205,goalie,,108,David Cook was the team's usual goalie that season
+point,2207,goalie,,108,David Cook was the team's usual goalie that season
+point,2739,goalie,,108,David Cook was the team's usual goalie that season
+point,1945,goalie,,186,John Ormonde was the team's usual goalie that season
+point,1947,goalie,,186,John Ormonde was the team's usual goalie that season
+point,1948,goalie,,186,John Ormonde was the team's usual goalie that season
+point,1950,goalie,,186,John Ormonde was the team's usual goalie that season
+point,1951,goalie,,186,John Ormonde was the team's usual goalie that season
+point,1952,goalie,,186,John Ormonde was the team's usual goalie that season
+point,1962,goalie,,186,John Ormonde was the team's usual goalie that season
+point,1972,goalie,,186,John Ormonde was the team's usual goalie that season
+point,1973,goalie,,186,John Ormonde was the team's usual goalie that season
+point,1976,goalie,,186,John Ormonde was the team's usual goalie that season
+point,1977,goalie,,186,John Ormonde was the team's usual goalie that season
+point,1978,goalie,,186,John Ormonde was the team's usual goalie that season
+point,2195,goalie,,351,Simon Guggenheim was the team's usual goalie that season
+point,2198,goalie,,351,Simon Guggenheim was the team's usual goalie that season
+shot,495,team,1,2,These shots were taken by the other team
+shot,496,team,1,2,These shots were taken by the other team
+shot,497,team,2,1,These shots were taken by the other team
+shot,498,team,2,1,These shots were taken by the other team
+shot,568,team,1,2,These shots were taken by the other team
+shot,569,team,1,2,These shots were taken by the other team
+shot,570,team,2,1,These shots were taken by the other team
+shot,571,team,2,1,These shots were taken by the other team
+shot,592,team,1,2,These shots were taken by the other team
+shot,593,team,1,2,These shots were taken by the other team
+shot,594,team,2,1,These shots were taken by the other team
+shot,595,team,2,1,These shots were taken by the other team
+shot,596,team,2,1,These shots were taken by the other team
+shot,794,team,1,2,These shots were taken by the other team
+shot,795,team,1,2,These shots were taken by the other team
+shot,796,team,2,1,These shots were taken by the other team
+shot,797,team,2,1,These shots were taken by the other team
+shot,927,team,1,2,These shots were taken by the other team
+shot,928,team,1,2,These shots were taken by the other team
+shot,929,team,2,1,These shots were taken by the other team
+shot,930,team,2,1,These shots were taken by the other team
+shot,1006,team,1,2,These shots were taken by the other team
+shot,1007,team,1,2,These shots were taken by the other team
+shot,1008,team,2,1,These shots were taken by the other team
+shot,1009,team,2,1,These shots were taken by the other team
+shot,1104,team,1,2,These shots were taken by the other team
+shot,1105,team,2,1,These shots were taken by the other team
+shot,1106,team,1,2,These shots were taken by the other team
+shot,1107,team,2,1,These shots were taken by the other team
+shot,1172,team,1,2,These shots were taken by the other team
+shot,1173,team,2,1,These shots were taken by the other team
+shot,1174,team,1,2,These shots were taken by the other team
+shot,1175,team,2,1,These shots were taken by the other team
+shot,1192,team,1,2,These shots were taken by the other team
+shot,1193,team,2,1,These shots were taken by the other team
+shot,1194,team,1,2,These shots were taken by the other team
+shot,1195,team,2,1,These shots were taken by the other team
+shot,1196,team,1,2,These shots were taken by the other team
+shot,1197,team,2,1,These shots were taken by the other team
+shot,1198,team,1,2,These shots were taken by the other team
+shot,1199,team,2,1,These shots were taken by the other team
+shot,1244,team,1,2,These shots were taken by the other team
+shot,1245,team,2,1,These shots were taken by the other team
+shot,1246,team,1,2,These shots were taken by the other team
+shot,1247,team,2,1,These shots were taken by the other team
+shot,1325,team,1,2,These shots were taken by the other team
+shot,1326,team,2,1,These shots were taken by the other team
+shot,1327,team,1,2,These shots were taken by the other team
+shot,1328,team,2,1,These shots were taken by the other team
+shot,1407,team,1,2,These shots were taken by the other team
+shot,1408,team,2,1,These shots were taken by the other team
+shot,1409,team,1,2,These shots were taken by the other team
+shot,1410,team,2,1,These shots were taken by the other team
+point,2234,goalie,66,303,"Szkop was in net for orange, Joyce for red"
+point,2235,goalie,66,303,"Szkop was in net for orange, Joyce for red"
+point,2236,goalie,66,303,"Szkop was in net for orange, Joyce for red"
+point,2237,goalie,303,66,"Szkop was in net for orange, Joyce for red"
+point,2238,goalie,66,303,"Szkop was in net for orange, Joyce for red"
+point,2239,goalie,303,66,"Szkop was in net for orange, Joyce for red"
+point,2240,goalie,66,303,"Szkop was in net for orange, Joyce for red"
+point,2241,goalie,303,66,"Szkop was in net for orange, Joyce for red"
+point,2608,goalie,351,1,"Guggenheim was in net for blue, who scored; the shots name AJ Bolyard"
+point,2609,goalie,351,1,"Guggenheim was in net for blue, who scored; the shots name AJ Bolyard"
+point,2610,goalie,351,1,"Guggenheim was in net for blue, who scored; the shots name AJ Bolyard"
+point,2611,goalie,351,354,"Guggenheim was in net for blue, who scored; the shots name Spencer Langrock"
+point,1878,goalie,303,186,"Ormonde was in net for green, Joyce for blue"
+point,1879,goalie,303,186,"Ormonde was in net for green, Joyce for blue"
+point,1880,goalie,186,303,"Ormonde was in net for green, Joyce for blue"
+point,1881,goalie,186,303,"Ormonde was in net for green, Joyce for blue"
+point,2713,goalie,108,351,"Cook was in net for black, Guggenheim for blue"
+point,2714,goalie,351,108,"Cook was in net for black, Guggenheim for blue"
+point,1555,goalie,354,303,"Langrock was in net for black, Joyce for white"
+point,1556,goalie,303,354,"Langrock was in net for black, Joyce for white"
+point,1557,goalie,354,303,"Langrock was in net for black, Joyce for white"
+point,1558,goalie,303,354,"Langrock was in net for black, Joyce for white"
+penalty,596,goalie,354,303,"Langrock was in net for black, Joyce for white"
+point,2722,goalie,351,108,"Cook was in net for black, Guggenheim for pink"
+point,2723,goalie,351,108,"Cook was in net for black, Guggenheim for pink"
+point,2724,goalie,351,108,"Cook was in net for black, Guggenheim for pink"
+point,2725,goalie,108,351,"Cook was in net for black, Guggenheim for pink"
+point,2726,goalie,351,108,"Cook was in net for black, Guggenheim for pink"
+penalty,800,goalie,108,351,"Cook was in net for black, Guggenheim for pink"
+penalty,801,goalie,108,351,"Cook was in net for black, Guggenheim for pink"
+match,191,time,,09:15,Start time from the older database
+match,192,time,,10:00,Start time from the older database
+match,193,time,,09:15,Start time from the older database
+match,194,time,,10:00,Start time from the older database
+match,195,time,,09:15,Start time from the older database
+match,196,time,,10:00,Start time from the older database
+match,197,time,,09:15,Start time from the older database
+match,198,time,,10:00,Start time from the older database
+match,199,time,,09:15,Start time from the older database
+match,200,time,,10:00,Start time from the older database
+match,201,time,,09:15,Start time from the older database
+match,202,time,,10:00,Start time from the older database
+roster,706,player,171,190,Joe Halperin is Jon Halperin
+point,2789,goalie,171,190,Joe Halperin is Jon Halperin
+player,171,name,Joe Halperin,,Joe Halperin is Jon Halperin
+roster,1576,player,380,31,Tony Pappas is Anthony Pappas
+roster,1577,player,380,31,Tony Pappas is Anthony Pappas
+roster,1578,player,380,31,Tony Pappas is Anthony Pappas
+roster,1579,player,380,31,Tony Pappas is Anthony Pappas
+roster,1580,player,380,31,Tony Pappas is Anthony Pappas
+player,380,name,Tony Pappas,,Tony Pappas is Anthony Pappas

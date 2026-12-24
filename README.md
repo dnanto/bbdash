@@ -1,4 +1,4 @@
-# BB Dash 0.7.0, December 22, 2026
+# BB Dash 0.11.2, December 24, 2026
 
 - `bbdash.html`: the whole site in one file. Double-click it; no server or internet connection needed.
 - `db/`: the database (`stats.sdb`) and the SQL that defines it: tables and checks, views, statistics and triggers.
@@ -8,8 +8,12 @@
 - `player-cards/`: the card scripts. The prototype-2 runner and goalie scripts read `cards.json` beside them
   (style chart, styles and badges); `cards_config.py` is their shared helper. `--flower`, `--typical` and
   `--no-highs` choose what the chart shows. prototype-1-runner is unchanged.
+- `team-cards/`: the team card script (one team in one season). It reads the "team" part of `player-cards/cards.json`
+  and uses `cards_config.py`, so keep the two folders side by side. `--flower` shows the flower chart.
+- `season-cards/`: the season card script (one season with its assist network). It reads the "season" part of
+  `player-cards/cards.json` and uses `cards_config.py` too.
 - `docs/`: CHANGES.md (every change to the data and schema) and DATA_ISSUES.md (what is still open).
-- `history/`: the row-by-row record of the December 2026 cleanup.
+- `history/`: the row-by-row record of the December 2026 cleanup and of the sub stats moved in 0.9.1, and of the corrections in 0.11.2.
 
 The database is now the record: update.R and the season workbooks are no longer used. After editing it:
 

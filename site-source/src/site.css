@@ -33,6 +33,7 @@ div.container-fluid.main-container > .home-hero, div.container-fluid.main-contai
 .home-hero h1 { margin: 4px 0 20px; font-size: 40px; line-height: 1.1; }
 .home-grid { display: grid; grid-template-columns: auto auto auto; gap: 24px; align-items: stretch; }
 .home-grid table.stats td:first-child { white-space: nowrap; }
+.home-grid table.home-standings td:first-child { white-space: normal; }
 @media (max-width: 1000px) { .home-grid { grid-template-columns: 1fr; } }
 .card, .stat-panel { background: var(--card); border-radius: 12px; padding: 20px 24px; overflow-x: auto; }
 .stat-panel { padding: 12px 16px; margin-bottom: 16px; }

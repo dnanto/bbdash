@@ -35,12 +35,18 @@ var PF_METRICS = [
   { key: 'SHGP', group: 'goalie', label: 'Shots faced per game', kind: 'rate', dec: 1, num: function (s) { return s.g && s.g.SH; }, den: function (s) { return s.g && s.g.SGP; } }
 ];
 var PF_BASIC = { runner: ['G', 'A', 'P'], goalie: ['SVP', 'GAA', 'GGP2'] };
-var PF = { sel: null, mode: 'season', layout: 'separate', charts: [], linkSeason: 'all' };   // the picked stats, mode and layout stay when another player is opened
+// What the charts are about. A player's points are their seasons; a team's are its games and a season's its weeks
+// (src/profile-teams.js). name: a point in words; sub: what else the tooltip says; tick: the label under the axis, shown
+// where it changes; cols: the first columns of the table; own: whose high a mixed chart is a share of.
+var PF_PLAYER = { key: 'player', metrics: PF_METRICS, name: function (s) { return pfSeasonName(s); }, sub: function (s) { return s.team || ''; }, tick: function (s) { return s.year; },
+  avg: 'Career average', per: ' a season', each: 'Each season', toDate: 'Career to date', read: 'each season', own: "the player's",
+  cols: [['Season', function (s) { return pfSeasonName(s); }], ['Team', function (s) { return s.team || 'Substitute'; }]] };
+var PF = { ctx: PF_PLAYER, sels: {}, mode: 'season', layout: 'separate', charts: [], linkSeason: 'all' };   // the picked stats, mode and layout stay when another player is opened
 var PF_MAX_SERIES = 8;   // one chart holds at most eight stats, one colour each (the eight categorical colours in profile.css)
 // stats share an axis on one chart only when they are the same kind of number
 function pfUnit(m) { return m.kind === 'count' ? 'count' : m.unit === '%' ? 'pct' : 'pergame'; }
 
-function pfMetric(k) { return PF_METRICS.filter(function (m) { return m.key === k; })[0]; }
+function pfMetric(k) { return PF.ctx.metrics.filter(function (m) { return m.key === k; })[0]; }
 function pfFmt(m, v) {
   if (isNA(v)) return 'N/A';
   var d = m.kind === 'rate' ? (m.dec || 0) : 0;
@@ -55,7 +61,7 @@ function pfPlayers() {
   materialize(BB.db, ['v_runner_season', 'v_goalie_season']);
   BB.pfPlayers = q("SELECT name, MAX(r) AS runner, MAX(g) AS goalie FROM (SELECT name, 1 AS r, 0 AS g FROM v_runner_season UNION ALL " +
                    'SELECT goalie, 0, 1 FROM v_goalie_season) GROUP BY name ORDER BY name')
-    .filter(function (p) { return p.name && /[a-z]/.test(p.name); })
+    .filter(function (p) { return isPlayer(p.name); })
     .sort(function (a, b) { return a.name.localeCompare(b.name, 'en'); });
   return BB.pfPlayers;
 }
@@ -157,8 +163,8 @@ function pfChart(m, seasons, mode, i, W) {
   }
   // year labels: the first season of a year, thinned so they don't collide
   var marks = [], last = -1, gap = Math.max(1, Math.ceil(n / 6));
-  seasons.forEach(function (s, j) { if ((j === 0 || s.year !== seasons[j - 1].year) && (last < 0 || j - last >= gap)) { marks.push(j); last = j; } });
-  marks.forEach(function (j) { o.push("<text class='ax' x='" + x(j).toFixed(1) + "' y='" + (H - 8) + "' text-anchor='middle'>" + seasons[j].year + '</text>'); });
+  seasons.forEach(function (s, j) { if ((j === 0 || PF.ctx.tick(s) !== PF.ctx.tick(seasons[j - 1])) && (last < 0 || j - last >= gap)) { marks.push(j); last = j; } });
+  marks.forEach(function (j) { o.push("<text class='ax' x='" + x(j).toFixed(1) + "' y='" + (H - 8) + "' text-anchor='middle'>" + PF.ctx.tick(seasons[j]) + '</text>'); });
   o.push("<line class='axis' x1='" + L + "' x2='" + (W - R) + "' y1='" + (T + ph) + "' y2='" + (T + ph) + "'></line>");
   if (avg !== null) {
     o.push("<line class='avg' x1='" + L + "' x2='" + (W - R) + "' y1='" + y(avg).toFixed(1) + "' y2='" + y(avg).toFixed(1) + "'></line>");
@@ -174,12 +180,12 @@ function pfChart(m, seasons, mode, i, W) {
   PF.charts[i] = { series: [{ m: m, ys: ys }], x: x, y: function (v) { return y(v); }, seasons: seasons, n: n, W: W };
   var latest = null; for (var j = ys.length - 1; j >= 0; j--) if (ys[j] !== null) { latest = j; break; }
   var sub = mode === 'season'
-    ? (avg === null ? '' : 'Career average ' + (m.kind === 'count' ? avg.toFixed(1) + ' a season' : pfFmt(m, avg)) + ' (dashed line)')
-    : (latest === null ? '' : pfFmt(m, ys[latest]) + ' after ' + pfSeasonName(seasons[latest]));
+    ? (avg === null ? '' : PF.ctx.avg + ' ' + (m.kind === 'count' ? avg.toFixed(1) + PF.ctx.per : pfFmt(m, avg)) + ' (dashed line)')
+    : (latest === null ? '' : pfFmt(m, ys[latest]) + ' after ' + PF.ctx.name(seasons[latest]));
   return "<figure class='pf-chart'><figcaption><b>" + esc(m.label) + '</b>' + (m.rec ? " <span class='pf-rec' title='Only seasons with game-by-game records (from Autumn 2014) have this stat'>recorded games</span>" : '') +
     "<span class='pf-sub'>" + sub + '</span></figcaption>' +
-    "<svg class='pf-svg' data-chart='" + i + "' tabindex='0' viewBox='0 0 " + W + ' ' + H + "' role='img' aria-label='" + esc(m.label) + (mode === 'season' ? ' each season' : ' career to date') +
-    '. Use the left and right arrow keys to read each season.' + "'>" + o.join('') + '</svg></figure>';
+    "<svg class='pf-svg' data-chart='" + i + "' tabindex='0' viewBox='0 0 " + W + ' ' + H + "' role='img' aria-label='" + esc(m.label) + ' ' + (mode === 'season' ? PF.ctx.each : PF.ctx.toDate).toLowerCase() +
+    '. Use the left and right arrow keys to read ' + PF.ctx.read + '.' + "'>" + o.join('') + '</svg></figure>';
 }
 
 // Every picked stat as a series on one chart. Stats of one kind (all counts, all per-game rates or all percentages) share
@@ -207,8 +213,8 @@ function pfCombined(ms, seasons, mode, W) {
     o.push("<text class='ax' x='" + (L - 8) + "' y='" + (y(t) + 4).toFixed(1) + "' text-anchor='end'>" + (+t.toFixed(2)) + unit + '</text>');
   }
   var marks = [], last = -1, gap = Math.max(1, Math.ceil(n / Math.max(3, Math.floor(pw / 80))));
-  seasons.forEach(function (s, j) { if ((j === 0 || s.year !== seasons[j - 1].year) && (last < 0 || j - last >= gap)) { marks.push(j); last = j; } });
-  marks.forEach(function (j) { o.push("<text class='ax' x='" + x(j).toFixed(1) + "' y='" + (H - 8) + "' text-anchor='middle'>" + seasons[j].year + '</text>'); });
+  seasons.forEach(function (s, j) { if ((j === 0 || PF.ctx.tick(s) !== PF.ctx.tick(seasons[j - 1])) && (last < 0 || j - last >= gap)) { marks.push(j); last = j; } });
+  marks.forEach(function (j) { o.push("<text class='ax' x='" + x(j).toFixed(1) + "' y='" + (H - 8) + "' text-anchor='middle'>" + PF.ctx.tick(seasons[j]) + '</text>'); });
   o.push("<line class='axis' x1='" + L + "' x2='" + (L + pw) + "' y1='" + (T + ph) + "' y2='" + (T + ph) + "'></line>");
   var ends = [];
   raw.forEach(function (ys, k) {
@@ -237,11 +243,11 @@ function pfCombined(ms, seasons, mode, W) {
   o.push("<rect class='hit' x='" + (L - 10) + "' y='0' width='" + (pw + 20) + "' height='" + H + "'></rect>");
   PF.charts[0] = { series: ms.map(function (m, k) { return { m: m, ys: raw[k] }; }), x: x, y: function (v, k) { return y(sv(v, k)); }, seasons: seasons, n: n, W: W };
   var legend = "<ul class='pf-legend'>" + ms.map(function (m, k) { return "<li><i class='s" + (k + 1) + "'></i>" + esc(m.label) + '</li>'; }).join('') + '</ul>';
-  var sub = same ? (mode === 'season' ? 'Each season' : 'Career to date') + ', on one scale'
-    : 'Different kinds of stats, so each line is shown as a share of the player\'s own highest value for that stat (100% = their high). Hover or open the table for the real numbers.';
+  var sub = same ? (mode === 'season' ? PF.ctx.each : PF.ctx.toDate) + ', on one scale'
+    : 'Different kinds of stats, so each line is shown as a share of ' + PF.ctx.own + ' own highest value for that stat (100% = their high). Hover or open the table for the real numbers.';
   return "<figure class='pf-chart pf-wide'><figcaption><b>" + ms.map(function (m) { return esc(m.label); }).join(', ') + "</b><span class='pf-sub'>" + sub + '</span></figcaption>' + legend +
     "<svg class='pf-svg' data-chart='0' tabindex='0' viewBox='0 0 " + W + ' ' + H + "' role='img' aria-label='" + esc(ms.map(function (m) { return m.label; }).join(', ')) +
-    ' on one chart. Use the left and right arrow keys to read each season.' + "'>" + o.join('') + '</svg></figure>';
+    ' on one chart. Use the left and right arrow keys to read ' + PF.ctx.read + '.' + "'>" + o.join('') + '</svg></figure>';
 }
 
 // who they set up and who sets them up, from goals in recorded games
@@ -292,6 +298,9 @@ function pfLinks(d) {
 }
 
 function renderProfile(arg) {
+  var kind = /^(teams|seasons)(?:\/(.*))?$/.exec(arg || '');
+  if (kind) { (kind[1] === 'teams' ? renderTeamProfile : renderSeasonProfile)(kind[2]); return; }
+  PF.ctx = PF_PLAYER;
   var players = pfPlayers(), byName = {};
   players.forEach(function (p) { byName[p.name] = p; });
   var name = null; try { name = decodeURIComponent(arg || ''); } catch (e) { name = null; }
@@ -307,7 +316,7 @@ function renderProfile(arg) {
     while (top.length < 3 && pool.length) top.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
     app.innerHTML = "<div class='page-head'><h1>Profile</h1><p class='lede'>One player's page: their teams and seasons, career numbers, " +
       'personal bests, who they set up and who sets them up, and charts of how their numbers have changed season by season. ' +
-      'It shows their own numbers only, never ranks.</p></div>' + picker +
+      'It shows their own numbers only, never ranks. Teams and seasons have profiles too.</p></div>' + pfTabs('Players') + picker +
       "<p class='card-empty'>No player picked yet." + (top.length ? ' Try ' + top.map(function (n) { return "<a href='#profile/" + encodeURIComponent(n) + "'>" + esc(n) + '</a>'; }).join(', ').replace(/, ([^,]*)$/, ' or $1') + '.' : '') + '</p>' + updatedHtml();
     pfWirePicker(players, byName);
     return;
@@ -332,8 +341,8 @@ function renderProfile(arg) {
     });
   });
   var nSeasons = S.length, titles = c.CH || 0;
-  var teamLine = lastTeam ? chip(lastTeam.color, esc(lastTeam.team)) + " <span class='pf-muted'>&middot; " + (lastTeam.id === curId ? 'this season' : pfSeasonName(lastTeam)) + '</span>' : '';
-  var head = "<div class='page-head pf-top'><div class='pf-id'>" + "<div class='pf-tags'>" + tags.join('') + sig.join('') + '</div>' +
+  var teamLine = lastTeam ? teamLink(lastTeam.id, lastTeam.team, chip(lastTeam.color, esc(lastTeam.team))) + " <span class='pf-muted'>&middot; " + (lastTeam.id === curId ? 'this season' : pfSeasonName(lastTeam)) + '</span>' : '';
+  var head = pfTabs('Players') + "<div class='page-head pf-top'><div class='pf-id'>" + "<div class='pf-tags'>" + tags.join('') + sig.join('') + '</div>' +
     '<h1>' + esc(name) + '</h1>' +
     "<p class='pf-line'>" + teamLine + "</p><p class='pf-muted'>Playing since " + y0 + ' &middot; ' + nSeasons + ' season' + (nSeasons === 1 ? '' : 's') +
     (lastS.id === curId ? '' : ' &middot; last played ' + pfSeasonName(lastS)) + '</p>' +
@@ -373,33 +382,14 @@ function renderProfile(arg) {
       "<p class='pf-muted'>From their <a href='#cards/" + encodeURIComponent(name) + "'>cards</a>; the <a href='#reference/glossary/badges'>glossary</a> explains each badge.</p>" : '') +
     '</section>';
   // performance over time
-  var avail = PF_METRICS.filter(function (m) { return pfHas(d, m); });
-  var sel = (PF.sel || PF_BASIC[prim]).filter(function (k) { return avail.some(function (m) { return m.key === k; }); });
-  if (!sel.length) sel = PF_BASIC[prim].filter(function (k) { return avail.some(function (m) { return m.key === k; }); });
-  if (!sel.length && avail.length) sel = [avail[0].key];
-  var groups = ['runner', 'goalie'].filter(function (gname) { return avail.some(function (m) { return m.group === gname; }); });
-  html += "<section class='card pf-card' id='pf-over-time'><div class='pf-head-row'><h2>Season by season</h2>" +
-    "<div class='pf-switches'><div class='pf-mode' role='radiogroup' aria-label='Charts'>" +
-    [['separate', 'Separate charts'], ['together', 'One chart']].map(function (x) {
-      return "<button type='button' role='radio' aria-checked='" + (PF.layout === x[0]) + "' data-layout='" + x[0] + "'>" + x[1] + '</button>';
-    }).join('') + "</div><div class='pf-mode' role='radiogroup' aria-label='What each point shows'>" +
-    [['season', 'Each season'], ['career', 'Career to date']].map(function (x) {
-      return "<button type='button' role='radio' aria-checked='" + (PF.mode === x[0]) + "' data-mode='" + x[0] + "'>" + x[1] + '</button>';
-    }).join('') + '</div></div></div>' +
-    "<fieldset class='pf-picks'><legend class='sr-only'>Stats to plot</legend>" + groups.map(function (gname) {
-      return "<div class='pf-group'><span class='pf-group-k'>" + (gname === 'runner' ? 'Runner' : 'Goalie') + '</span>' + avail.filter(function (m) { return m.group === gname; }).map(function (m) {
-        return "<label class='pf-pick" + (sel.indexOf(m.key) >= 0 ? ' on' : '') + "'><input type='checkbox' value='" + m.key + "'" + (sel.indexOf(m.key) >= 0 ? ' checked' : '') + '>' + esc(m.label) + '</label>';
-      }).join('') + '</div>';
-    }).join('') + "<button type='button' class='card-clear' id='pf-basic'>Back to the basic stats</button></fieldset>" +
-    "<div class='pf-charts' id='pf-charts'></div>" +
-    "<details class='pf-table'><summary>Show these numbers as a table</summary><div id='pf-table'></div></details>" +
-    "<p class='pf-muted'>Each point is a season the player was on a roster or in net, in order; seasons they missed are skipped. " +
+  html += pfPerf(d, PF_BASIC[prim], 'Season by season', [['runner', 'Runner'], ['goalie', 'Goalie']],
+    'Each point is a season the player was on a roster or in net, in order; seasons they missed are skipped. ' +
     'Stats marked <i>recorded games</i> exist only for seasons with game-by-game records (from Autumn 2014). In <i>Career to date</i> rates are worked out from all their games so far, ' +
-    'not averaged across seasons.</p></section>';
+    'not averaged across seasons.');
   html += pfLinks(d);
   // every season
   var trows = S.slice().reverse().map(function (s) {
-    var o = { Season: "<a href='#season/" + s.id + "'>" + esc(pfSeasonName(s)) + '</a>', Team: s.team ? chip(s.color, esc(s.team)) + roleBadge(s.role) : "<span class='pf-muted'>Substitute</span>" };
+    var o = { Season: seasonLink(s.id, esc(pfSeasonName(s))), Team: s.team ? teamLink(s.id, s.team, chip(s.color, esc(s.team))) + roleBadge(s.role) : "<span class='pf-muted'>Substitute</span>" };
     if (hasR) ['GP', 'G', 'A', 'P', 'PIM'].forEach(function (k) { o[k] = s.r ? s.r[k] : '&ndash;'; });
     if (hasG) { o.GGP = s.g ? s.g.GP : '&ndash;'; o.SV = s.g && s.g.SH ? s.g.SV : '&ndash;'; o.GA = s.g ? s.g.GA : '&ndash;'; o.SVP = s.g && s.g.SH ? (100 * s.g.SV / s.g.SH).toFixed(1) : '&ndash;'; }
     return o;
@@ -412,18 +402,45 @@ function renderProfile(arg) {
     "<div class='pf-tip' id='pf-tip' role='tooltip' hidden></div>" + updatedHtml();
   app.innerHTML = html;
   pfWirePicker(players, byName);
-  PF.data = d; PF.current = sel;
   pfDrawCharts();
   pfWireLinks();
+  pfWirePerf(PF_BASIC[prim]);
+}
+// The section with the charts: which stats to plot, one chart or several, each point or the running total. d.seasons
+// holds the points; basic the stats picked at first; groups [key, name] the rows of stats. Picks stay for the next profile.
+function pfPerf(d, basic, title, groups, foot) {
+  var avail = PF.ctx.metrics.filter(function (m) { return pfHas(d, m); }), has = function (k) { return avail.some(function (m) { return m.key === k; }); };
+  var sel = (PF.sels[PF.ctx.key] || basic).filter(has);
+  if (!sel.length) sel = basic.filter(has);
+  if (!sel.length && avail.length) sel = [avail[0].key];
+  PF.data = d; PF.current = sel;
+  return "<section class='card pf-card' id='pf-over-time'><div class='pf-head-row'><h2>" + title + '</h2>' +
+    "<div class='pf-switches'><div class='pf-mode' role='radiogroup' aria-label='Charts'>" +
+    [['separate', 'Separate charts'], ['together', 'One chart']].map(function (x) {
+      return "<button type='button' role='radio' aria-checked='" + (PF.layout === x[0]) + "' data-layout='" + x[0] + "'>" + x[1] + '</button>';
+    }).join('') + "</div><div class='pf-mode' role='radiogroup' aria-label='What each point shows'>" +
+    [['season', PF.ctx.each], ['career', PF.ctx.toDate]].map(function (x) {
+      return "<button type='button' role='radio' aria-checked='" + (PF.mode === x[0]) + "' data-mode='" + x[0] + "'>" + x[1] + '</button>';
+    }).join('') + '</div></div></div>' +
+    "<fieldset class='pf-picks'><legend class='sr-only'>Stats to plot</legend>" + groups.filter(function (g) { return avail.some(function (m) { return m.group === g[0]; }); }).map(function (g) {
+      return "<div class='pf-group'><span class='pf-group-k'>" + g[1] + '</span>' + avail.filter(function (m) { return m.group === g[0]; }).map(function (m) {
+        return "<label class='pf-pick" + (sel.indexOf(m.key) >= 0 ? ' on' : '') + "'><input type='checkbox' value='" + m.key + "'" + (sel.indexOf(m.key) >= 0 ? ' checked' : '') + '>' + esc(m.label) + '</label>';
+      }).join('') + '</div>';
+    }).join('') + "<button type='button' class='card-clear' id='pf-basic'>Back to the basic stats</button></fieldset>" +
+    "<div class='pf-charts' id='pf-charts'></div>" +
+    "<details class='pf-table'><summary>Show these numbers as a table</summary><div id='pf-table'></div></details>" +
+    "<p class='pf-muted'>" + foot + '</p></section>';
+}
+function pfWirePerf(basic) {
   document.querySelectorAll('.pf-picks input').forEach(function (cb) {
     cb.addEventListener('change', function () {
       var on = Array.prototype.filter.call(document.querySelectorAll('.pf-picks input'), function (x) { return x.checked; }).map(function (x) { return x.value; });
       cb.parentNode.classList.toggle('on', cb.checked);
-      PF.sel = on; PF.current = on; pfDrawCharts();
+      PF.sels[PF.ctx.key] = on; PF.current = on; pfDrawCharts();
     });
   });
   document.getElementById('pf-basic').addEventListener('click', function () {
-    PF.sel = null; PF.current = PF_BASIC[prim].filter(function (k) { return avail.some(function (m) { return m.key === k; }); });
+    delete PF.sels[PF.ctx.key]; PF.current = basic.filter(function (k) { return pfHas(PF.data, pfMetric(k)); });
     document.querySelectorAll('.pf-picks input').forEach(function (x) { x.checked = PF.current.indexOf(x.value) >= 0; x.parentNode.classList.toggle('on', x.checked); });
     pfDrawCharts();
   });
@@ -458,10 +475,10 @@ function pfDrawCharts() {
         (ms.length > PF_MAX_SERIES ? "<p class='pf-muted'>One chart shows up to " + PF_MAX_SERIES + ' stats, so the first ' + PF_MAX_SERIES + ' picked are drawn; the table has them all.</p>' : '')
     : ms.map(function (m, i) { return pfChart(m, S, PF.mode, i, W); }).join('');
   // the same numbers as a table
-  var t = '<table class="stats"><thead><tr><th style="text-align:left">Season</th><th style="text-align:left">Team</th>' + ms.map(function (m) { return '<th>' + esc(m.label) + '</th>'; }).join('') + '</tr></thead><tbody>';
+  var t = '<table class="stats"><thead><tr>' + PF.ctx.cols.map(function (c) { return '<th style="text-align:left">' + c[0] + '</th>'; }).join('') + ms.map(function (m) { return '<th>' + esc(m.label) + '</th>'; }).join('') + '</tr></thead><tbody>';
   var series = ms.map(function (m) { return pfSeries(m, S, PF.mode); });
   S.forEach(function (s, j) {
-    t += '<tr><td style="text-align:left">' + esc(pfSeasonName(s)) + '</td><td style="text-align:left">' + (s.team ? esc(s.team) : 'Substitute') + '</td>' +
+    t += '<tr>' + PF.ctx.cols.map(function (c) { return '<td style="text-align:left">' + esc(c[1](s)) + '</td>'; }).join('') +
       ms.map(function (m, k) { return '<td style="text-align:center">' + pfFmt(m, series[k][j]) + '</td>'; }).join('') + '</tr>';
   });
   document.getElementById('pf-table').innerHTML = ms.length ? t + '</tbody></table>' : '';
@@ -481,10 +498,10 @@ function pfDrawCharts() {
       if (one) {
         var m = c.series[0].m, v = c.series[0].ys[j];
         tip.appendChild(add('b', '', pfFmt(m, v)));
-        tip.appendChild(add('span', '', ' ' + m.label + (PF.mode === 'career' ? ' (career to date)' : '')));
-        tip.appendChild(add('div', '', pfSeasonName(s) + (s.team ? ' · ' + s.team : '') + (v === null && m.rec && !s.rec ? ' · no game records' : '')));
+        tip.appendChild(add('span', '', ' ' + m.label + (PF.mode === 'career' ? ' (' + PF.ctx.toDate.toLowerCase() + ')' : '')));
+        tip.appendChild(add('div', '', PF.ctx.name(s) + (PF.ctx.sub(s) ? ' · ' + PF.ctx.sub(s) : '') + (v === null && m.rec && !s.rec ? ' · no game records' : '')));
       } else {   // one row per stat: a key in the line's colour, the value, then the stat
-        tip.appendChild(add('div', 'pf-tip-h', pfSeasonName(s) + (s.team ? ' · ' + s.team : '') + (PF.mode === 'career' ? ' · career to date' : '')));
+        tip.appendChild(add('div', 'pf-tip-h', PF.ctx.name(s) + (PF.ctx.sub(s) ? ' · ' + PF.ctx.sub(s) : '') + (PF.mode === 'career' ? ' · ' + PF.ctx.toDate.toLowerCase() : '')));
         c.series.forEach(function (se, k) {
           var row = add('div', 'pf-tip-row', ''); row.appendChild(add('i', 's' + (k + 1), ''));
           row.appendChild(add('b', '', pfFmt(se.m, se.ys[j]))); row.appendChild(add('span', '', ' ' + se.m.label)); tip.appendChild(row);

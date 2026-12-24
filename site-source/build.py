@@ -3,7 +3,7 @@
 Usage: python3 build.py [--cards CARDS_JSON] STATS_SDB OUTPUT_HTML
 Run it again after every database update; that is the whole publishing step. The version shown on the site is
 read from the VERSION file beside this script (see "Versioning" in docs/CHANGES.md). The style chart, styles and badges of the
-player cards come from src/cards.json unless --cards names another file (such as the one beside the card scripts);
+player, team and season cards come from src/cards.json unless --cards names another file (such as the one beside the card scripts);
 the build checks every expression in it against the database first."""
 import base64, datetime, html, json, os, re, sqlite3, sys
 
@@ -92,7 +92,56 @@ def check_cards(path, db):
             test(b['earned'], 'badge "%s"' % b['name'])
             for r in b.get('replaces', []):
                 if r not in names: sys.exit('%s, badge "%s": replaces an unknown badge "%s"' % (where, b['name'], r))
+    check_team(cfg, c, text)
+    check_season(cfg, c)
     return cfg
+
+
+def check_season(cfg, c):
+    """The "season" part: only styles, over one row per season that the card script and src/cards.js work out themselves."""
+    where = 'cards.json, season'; k = cfg.get('season') or sys.exit('cards.json: no "season" section')
+    def need(x, fields, what):
+        for f in fields:
+            if f not in x: sys.exit('%s, %s: "%s" is missing' % (where, what, f))
+    need(k, ('label', 'pool', 'pool_description', 'styles'), 'section'); need(k['styles'], ('max_chips', 'min_pct', 'list'), 'styles')
+    row = 'SELECT 1 AS GP, 1 AS G, 1 AS A, 1 AS scorers, 1 AS close_games, 1 AS comebacks, 1 AS connected, 1 AS cross_team, 0 AS in_progress'
+    def test(expr, what):
+        try:
+            c.execute('SELECT (%s) FROM (%s)' % (expr, row)).fetchone()
+        except sqlite3.Error as e:
+            sys.exit('%s, %s: %s' % (where, what, e))
+    test(k['pool'], 'pool')
+    for s in k['styles']['list']:
+        need(s, ('name', 'value', 'reason', 'description'), 'style %s' % s.get('name', '?'))
+        for f in ('value', 'reason'): test(s[f], 'style "%s", %s' % (s['name'], f))
+
+
+def check_team(cfg, c, text):
+    """The same for the "team" part, which has its own shape (one season per team, so no stages or season highs)."""
+    where = 'cards.json, team'; k = cfg.get('team') or sys.exit('cards.json: no "team" section')
+    def need(x, fields, what):
+        for f in fields:
+            if f not in x: sys.exit('%s, %s: "%s" is missing' % (where, what, f))
+    need(k, ('label', 'stats', 'games', 'players', 'pool', 'axes', 'chart', 'styles', 'badges', 'max_badges', 'pool_description'), 'section')
+    def run(sql, what):
+        try:
+            return c.execute(sql)
+        except sqlite3.Error as e:
+            sys.exit('%s, %s: %s' % (where, what, e))
+    for f in ('stats', 'games', 'players'): run('SELECT * FROM (\n%s\n) AS s LIMIT 0' % text(k[f]), f + ' query')
+    test = lambda expr, what: run('SELECT (%s) FROM (\n%s\n) AS s LIMIT 0' % (expr, text(k['stats'])), what)
+    test(k['pool'], 'pool'); need(k['chart'], ('ring', 'centre', 'early_games'), 'chart'); need(k['styles'], ('max_chips', 'min_pct', 'list', 'fallback'), 'styles')
+    if len(k['axes']) < 3: sys.exit('%s: the chart needs at least 3 axes, not %d' % (where, len(k['axes'])))
+    for a in k['axes']:
+        need(a, ('key', 'label', 'formula', 'value', 'format', 'description'), 'axis %s' % a.get('key', '?')); test(a['value'], 'axis %s' % a['key'])
+        for spec in re.findall(r'\{([^}]*)\}', a['format']):
+            if not re.fullmatch(r'v(:(%|\.\d+f))?|s', spec): sys.exit('%s, axis %s: unknown format {%s}' % (where, a['key'], spec))
+    for s in k['styles']['list']:
+        need(s, ('name', 'value', 'eligible', 'reason', 'description'), 'style %s' % s.get('name', '?'))
+        if s.get('axis') is not None and s['axis'] not in [a['key'] for a in k['axes']]: sys.exit('%s, style "%s": no axis "%s"' % (where, s['name'], s['axis']))
+        for f in ('value', 'eligible', 'reason'): test(s[f], 'style "%s", %s' % (s['name'], f))
+    need(k['styles']['fallback'], ('name', 'reason', 'description'), 'fallback style'); test(k['styles']['fallback']['reason'], 'fallback style, reason')
+    for b in k['badges']: need(b, ('name', 'earned', 'description'), 'badge %s' % b.get('name', '?')); test(b['earned'], 'badge "%s"' % b['name'])
 
 
 
@@ -212,21 +261,25 @@ dt_css = re.sub(r'url\("\.\./images/[^"]+"\)', 'none', read('lib', 'jquery.dataT
 css = '\n'.join([bootstrap, read('lib', 'lightable.css'), dt_css, read('lib', 'jquery.dataTables.extra.css'),
                  read('lib', 'vis-network.min.css'), read('src', 'site.css'), read('src', 'app.css'), read('src', 'profile.css')])
 libs = '\n'.join([read('lib', f) for f in ['jquery-3.6.1.min.js', 'jquery.dataTables.min.js', 'vis-network.min.js', 'sql-wasm.js']])
-app = read('src', 'app.js') + '\n' + read('src', 'cards.js') + '\n' + read('src', 'profile.js')
+app = read('src', 'app.js') + '\n' + read('src', 'cards.js') + '\n' + read('src', 'profile.js') + '\n' + read('src', 'profile-teams.js')
 for name, text in [('libraries', libs), ('app', app), ('footer', footer)]:
     if '</script' in text.lower():
         sys.exit(name + ' contains </script and cannot be inlined')
 
 # the written pages, kept as templates and shown by the app
+sentence = lambda s: s[0].upper() + s[1:] + '.'
 def glossary_rows(field):
     if field == 'styles':
         items = [(s['name'], kind, s['description']) for kind in ('runner', 'goalie') for s in cards[kind]['styles']['list'] + cards[kind]['styles']['fallbacks']]
+        items += [(s['name'], 'team', sentence(s['description'])) for s in cards['team']['styles']['list'] + [cards['team']['styles']['fallback']]]
+        items += [(s['name'], 'season', sentence(s['description'])) for s in cards['season']['styles']['list']]
     elif field == 'axes':   # four columns: the formula printed under the axis name on the card, as written there
         return ''.join('<tr class="%s">\n<td align="left">%s</td>\n<td align="left">%s</td>\n<td align="left">%s</td>\n<td align="left">%s</td>\n</tr>\n'
                        % ('odd' if i % 2 == 0 else 'even', html.escape(a['label'].capitalize()), html.escape(cards[kind]['label']), re.sub(r'_(\{[^}]*\}|[A-Za-z0-9])', lambda m: '<sub>%s</sub>' % m.group(1).strip('{}'), a.get('formula', '')), a['description'])
-                       for i, (kind, a) in enumerate((kind, a) for kind in ('runner', 'goalie') for a in cards[kind]['axes']))
+                       for i, (kind, a) in enumerate((kind, a) for kind in ('runner', 'goalie', 'team') for a in cards[kind]['axes']))
     else:
         items = [(b['name'], kind, b['description']) for kind in ('runner', 'goalie') for b in cards[kind]['badges']]
+        items += [(b['name'], 'team', sentence(b['description'])) for b in cards['team']['badges']]
     rows = [(a, cards[kind]['label'], c) for a, kind, c in items]
     return ''.join('<tr class="%s">\n<td align="left">%s</td>\n<td align="left">%s</td>\n<td align="left">%s</td>\n</tr>\n'
                    % ('odd' if i % 2 == 0 else 'even', html.escape(a), html.escape(b), c) for i, (a, b, c) in enumerate(rows))
@@ -236,7 +289,7 @@ def stage_text(kind):
 glossary = read('src', 'pages', 'glossary.html')
 for mark, value in [('<!--CARDS:styles-->\n', glossary_rows('styles')), ('<!--CARDS:axes-->\n', glossary_rows('axes')),
                     ('<!--CARDS:badges-->\n', glossary_rows('badges')),
-                    ('<!--CARDS:runner-pool-->', cards['runner']['pool_description']), ('<!--CARDS:goalie-pool-->', cards['goalie']['pool_description']),
+                    ('<!--CARDS:runner-pool-->', cards['runner']['pool_description']), ('<!--CARDS:goalie-pool-->', cards['goalie']['pool_description']), ('<!--CARDS:team-pool-->', cards['team']['pool_description']), ('<!--CARDS:season-pool-->', cards['season']['pool_description']),
                     ('<!--CARDS:runner-stages-->', stage_text('runner')), ('<!--CARDS:goalie-stages-->', stage_text('goalie'))]:
     glossary = glossary.replace(mark, value)
 bib = read_bib(os.path.join(here, 'src', 'refs.bib'))

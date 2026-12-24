@@ -107,7 +107,7 @@ def card(name):
 <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-width:0">
 {cards_config.chips(r)}
 <h1{G(cards_config.profile_link(name))} style="margin:0;font-family:'Space Grotesk',Inter,sans-serif;font-size:36px;line-height:1;font-weight:700;letter-spacing:-.01em">{E(first)}<br>{E(last)}</h1>
-<div{G('#season/%d' % cur['season_id'])} style="display:flex;align-items:center;gap:8px;font-size:13px;color:#DCE3F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><i class="dot" style="background:{E(cur['color'] or '#666')};margin-right:0;flex:none"></i>{E(cur['team'] or 'Substitute')} &middot; {SEAS[cur['season']]} {cur['year']}</div>
+<div{G('#profile/seasons/%d' % cur['season_id'])} style="display:flex;align-items:center;gap:8px;font-size:13px;color:#DCE3F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><i class="dot" style="background:{E(cur['color'] or '#666')};margin-right:0;flex:none"></i>{E(cur['team'] or 'Substitute')} &middot; {SEAS[cur['season']]} {cur['year']}</div>
 <div style="font-size:13px;color:#A9B6D3">Playing since {y0}</div>
 </div>
 </div>
@@ -146,7 +146,7 @@ def card(name):
     pu, pb = top2(SETS_UP.get(name, {})), top2(SET_BY.get(name, {}))
     for s in seas[:3]:
         team = f'<i class="dot" style="background:{E(s["color"])}"></i>{E(s["team"])}' if s['team'] else '<span style="color:#A9B6D3">Substitute</span>'
-        rows.append(f'<tr{G("#season/%d" % s["season_id"])}><td>{SEAS[s["season"]]} {s["year"]}</td><td>{team}</td><td class="n">{s["GP"]}</td><td class="n">{s["G"]}</td><td class="n">{s["A"]}</td><td class="n">{s["P"]}</td></tr>')
+        rows.append(f'<tr{G("#profile/seasons/%d" % s["season_id"])}><td>{SEAS[s["season"]]} {s["year"]}</td><td>{team}</td><td class="n">{s["GP"]}</td><td class="n">{s["G"]}</td><td class="n">{s["A"]}</td><td class="n">{s["P"]}</td></tr>')
     prow = []
     for i in range(max(len(pu), len(pb))):
         cell = []
@@ -181,8 +181,8 @@ def card(name):
 <div style="display:flex;flex-direction:column;gap:8px">
 <span class="k" style="color:#DCE3F2">PERSONAL BESTS</span>
 <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
-<div class="tile"{G('#season/%d' % bg['season_id']) if bg and bg['P'] else ''}><span class="num" style="font-size:{22 if bg and bg['P'] else 15}px;line-height:1.2;font-weight:700;color:#FB923C">{bgtxt}</span><span class="k">BEST GAME</span><span style="font-size:11px;color:#A9B6D3">{bgsub}</span></div>
-<div class="tile"{G('#season/%d' % bs['season_id'])}><span class="num" style="font-size:22px;font-weight:700">{bstxt}</span><span class="k">BEST SEASON</span><span style="font-size:11px;color:#A9B6D3">{SEAS[bs['season']]} {bs['year']}</span></div>
+<div class="tile"{G('#profile/seasons/%d' % bg['season_id']) if bg and bg['P'] else ''}><span class="num" style="font-size:{22 if bg and bg['P'] else 15}px;line-height:1.2;font-weight:700;color:#FB923C">{bgtxt}</span><span class="k">BEST GAME</span><span style="font-size:11px;color:#A9B6D3">{bgsub}</span></div>
+<div class="tile"{G('#profile/seasons/%d' % bs['season_id'])}><span class="num" style="font-size:22px;font-weight:700">{bstxt}</span><span class="k">BEST SEASON</span><span style="font-size:11px;color:#A9B6D3">{SEAS[bs['season']]} {bs['year']}</span></div>
 <div class="tile">{tile4}</div>
 </div>
 </div>
