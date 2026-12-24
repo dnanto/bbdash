@@ -610,7 +610,7 @@ function goalieCard(name) {
 // A port of prototype-1-team_gen_cards.py (team-cards in the package), same markup, character for character;
 // tools/compare_team_cards.py checks that. The stats, games and players queries, axes, styles and badges are the
 // "team" part of cards.json. The styles of the card itself (.tc) are in app.css.
-var T_AVG = '#F9A8D4', T_CHALK = '#E6ECFA', T_SLATE = '#5D6F9B', TCX = 226, TCY = 166, TRR = 114;
+var T_AVG = '#F9A8D4', T_CHALK = '#E6ECFA', T_SLATE = '#5D6F9B', T_EDGE = ' stroke="rgba(255,255,255,.65)"', TCX = 226, TCY = 166, TRR = 114;
 var T_COLORS = { black: '#17181c', white: '#ffffff', blue: '#1546d8', red: '#d71920', yellow: '#ffe100', green: '#0b7a3b', pink: '#ff9ec4', orange: '#ff8a1f',
                  purple: '#6b2fa8', gray: '#808080', grey: '#808080', gold: '#f2c230', navy: '#14286b', brown: '#7a4a26' };
 var T_PURE = { '#ff0000': 'red', '#ffff00': 'yellow', '#008000': 'green' };   // spreadsheet primaries: the same print colours
@@ -723,28 +723,46 @@ function teamChart(K, t) {   // the team's shape and the season's average, as a 
   });
   return '<svg viewBox="-14 -2 480 334" width="452" height="315" role="img" aria-label="Team style chart. ' + say.join('; ') + '" style="display:block">' + o + '</svg>';
 }
-function teamStrip(t, by) {   // the season game by game: goals for up, against down, the opponent's colour and the result below
-  var gs = t.games, step = Math.min(452 / gs.length, 62), bw = Math.min(26, step - 14), mid = 74, f1 = function (x) { return pyF(x, 1); }, o = '';
-  var u = 54 / Math.max.apply(null, [4].concat(gs.map(function (g) { return g.GF; }), gs.map(function (g) { return g.GA; })));
+function teamStrip(t, by) {   // the season game by game: goals for up in the team's colour, against down in the opponent's (a thin line for none)
+  var gs = t.games, step = Math.min(452 / gs.length, 62), bw = Math.min(26, step - 14), mid = 57, f1 = function (x) { return pyF(x, 1); }, o = '';
+  var u = 43 / Math.max.apply(null, [4].concat(gs.map(function (g) { return g.GF; }), gs.map(function (g) { return g.GA; })));
   gs.forEach(function (g, i) {
-    var x = i * step + step / 2, h1 = g.GF * u, h2 = g.GA * u, opp = by[g.opp], won = g.result === 'W';
+    var x = i * step + step / 2, h1 = g.GF * u, h2 = g.GA * u, opp = by[g.opp];
     var tip = 'Week ' + g.week + ': ' + { W: 'won', L: 'lost', T: 'tied' }[g.result] + ' ' + g.GF + '-' + g.GA + ' against ' + opp.name + (g.final ? ', championship game' : '');
-    o += '<g' + cGo('#season/' + t.season_id + '/matches/week-' + g.week + '/game-' + g.game) + '><title>' + pyE(tip) + '</title><rect x="' + f1(x - step / 2) + '" y="0" width="' + f1(step) + '" height="170" fill="transparent"></rect>';
-    if (h1) o += '<path d="M' + f1(x - bw / 2) + ' ' + (mid - 1) + 'v' + f1(3 - h1) + 'q0-3 3-3h' + f1(bw - 6) + 'q3 0 3 3v' + f1(h1 - 3) + 'z" fill="' + (g.final ? C_ORANGE : T_CHALK) + '"></path>';
-    if (h2) o += '<path d="M' + f1(x - bw / 2) + ' ' + (mid + 1) + 'v' + f1(h2 - 3) + 'q0 3 3 3h' + f1(bw - 6) + 'q3 0 3-3v' + f1(3 - h2) + 'z" fill="' + T_SLATE + '"></path>';
+    o += '<g' + cGo('#season/' + t.season_id + '/matches/week-' + g.week + '/game-' + g.game) + '><title>' + pyE(tip) + '</title><rect x="' + f1(x - step / 2) + '" y="0" width="' + f1(step) + '" height="116" fill="transparent"></rect>';
+    [[h1, mid - 3, t.color], [h2, mid + 1, opp.color]].forEach(function (b) {
+      if (!b[0]) o += '<rect x="' + f1(x - bw / 2) + '" y="' + b[1] + '" width="' + f1(bw) + '" height="2" fill="' + b[2] + '"></rect>';
+    });
+    if (h1) o += '<path d="M' + f1(x - bw / 2) + ' ' + (mid - 1) + 'v' + f1(3 - h1) + 'q0-3 3-3h' + f1(bw - 6) + 'q3 0 3 3v' + f1(h1 - 3) + 'z" fill="' + t.color + '"' + T_EDGE + '></path>';
+    if (h2) o += '<path d="M' + f1(x - bw / 2) + ' ' + (mid + 1) + 'v' + f1(h2 - 3) + 'q0 3 3 3h' + f1(bw - 6) + 'q3 0 3-3v' + f1(3 - h2) + 'z" fill="' + opp.color + '"' + T_EDGE + '></path>';
     o += '<text x="' + f1(x) + '" y="' + f1(mid - h1 - 6) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">' + g.GF + '</text>' +
       '<text x="' + f1(x) + '" y="' + f1(mid + h2 + 13) + '" text-anchor="middle" font-size="11" fill="#A9B6D3">' + g.GA + '</text>' +
-      '<circle cx="' + f1(x - 8) + '" cy="160" r="5" fill="' + opp.color + '" stroke="rgba(255,255,255,.5)"></circle><text x="' + f1(x + 1) + '" y="164" font-size="12" font-weight="' + (won ? 700 : 500) + '" fill="' +
-      (won ? '#fff' : '#A9B6D3') + '">' + g.result + '</text></g>';
+      (g.final ? '<text x="' + f1(x + 7) + '" y="' + f1(mid - h1 - 6) + '" font-size="11" fill="' + C_ORANGE + '">&#9733;</text>' : '') + '</g>';
   });
   o += '<line x1="0" y1="' + mid + '" x2="' + f1(gs.length * step) + '" y2="' + mid + '" stroke="rgba(255,255,255,.35)"></line>';
-  return '<svg viewBox="0 0 452 170" width="452" height="170" role="img" aria-label="Game by game: ' + gs.map(function (g) { return g.result + ' ' + g.GF + '-' + g.GA; }).join(', ') +
+  return '<svg viewBox="0 0 452 116" width="452" height="116" role="img" aria-label="Game by game: ' + gs.map(function (g) { return g.result + ' ' + g.GF + '-' + g.GA; }).join(', ') +
     '" style="display:block;overflow:visible">' + o + '</svg>';
+}
+function teamOthers(t, D) {   // the season's other teams in the order of the standings: their record, and this team's record against each
+  var ts = D.list.filter(function (o) { return o.season_id === t.season_id && o.id !== t.id; }).sort(function (a, b) {
+    return (a.role !== 'Champion') - (b.role !== 'Champion') || (a.place || 9) - (b.place || 9) || (2 * b.W + b.T) - (2 * a.W + a.T) || (b.GF - b.GA) - (a.GF - a.GA) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  }), half = Math.floor((ts.length + 1) / 2);
+  return '<div style="--r:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:start">' +
+    [ts.slice(0, half), ts.slice(half)].filter(function (part) { return part.length; }).map(function (part) {
+      return '<table><colgroup><col><col style="width:46px"><col style="width:46px"></colgroup><thead><tr><th>OTHER TEAMS</th><th class="n" style="letter-spacing:0">W-L-T</th><th class="n" title="' +
+        (t.GP ? "This team's record against them" + '">VS' : 'Goals">G') + '</th></tr></thead><tbody>' + part.map(function (o) {
+          var champ = o.role === 'Champion', rs = t.games.filter(function (g) { return g.opp === o.id; });
+          var vs = ['W', 'L', 'T'].map(function (r) { return rs.filter(function (g) { return g.result === r; }).length; }).join('-');
+          return '<tr><td title="' + pyE(o.name) + (champ ? ', champions' : '') + '"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;border:1px solid rgba(255,255,255,.65);background:' + o.color +
+            ';margin-right:7px;vertical-align:-1px"></i><span' + cGo('#profile/teams/' + o.id) + (champ ? ' style="font-weight:700"' : '') + '>' + pyE(o.name) + '</span></td><td class="n" style="color:#A9B6D3">' + (o.record || '&ndash;') +
+            '</td><td class="n">' + (t.GP ? (rs.length ? vs : '&ndash;') : o.GF) + '</td></tr>';
+        }).join('') + '</tbody></table>';
+    }).join('') + '</div>';
 }
 function teamRoster(t, order) {
   var half = Math.max(Math.floor((order.length + 1) / 2), 1);
-  var free = 254 + (t.badges.length ? 0 : 50) - (t.badges.length > 4 ? 30 : 0) + (t.GP ? 0 : 210);   // rows breathe when there is room
-  return '<div style="--r:' + Math.min(t.GP ? 27 : 36, Math.max(20, Math.floor((free - 60) / half))) + 'px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:start">' +
+  var free = 232 + (t.badges.length ? 0 : 50) - (t.badges.length > 4 ? 30 : 0) + (t.GP ? 0 : 210);   // rows breathe when there is room
+  return '<div style="--r:' + Math.min(t.GP ? 27 : 36, Math.max(19, Math.floor((free - 60) / half))) + 'px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:start">' +
     [order.slice(0, half), order.slice(half)].map(function (part) {
       return '<table><colgroup><col><col style="width:22px"><col style="width:22px"><col style="width:24px"></colgroup><thead><tr><th>PLAYER</th><th class="n">G</th><th class="n">A</th><th class="n">P</th></tr></thead><tbody>' +
         part.map(function (p) {
@@ -799,7 +817,8 @@ function teamCard(id) {
   var back = '<div class="tc" ' + style + '><div class="head" style="padding:15px 24px 13px;display:flex;justify-content:space-between;align-items:baseline;gap:16px"><h2' + own + ' style="font-size:' + (n <= 24 ? 22 : 17) +
     'px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + pyE(t.name) + '</h2><span class="k"' + season + ' style="flex:none">' + pyE(t.season.toUpperCase()) +
     '</span></div><div style="flex:1;min-height:0;padding:16px 24px 18px;display:flex;flex-direction:column;gap:14px">';
-  if (t.GP) back += sec('GAME BY GAME', teamStrip(t, D.by), 'goals for above, against below' + (t.games.some(function (g) { return g.final; }) ? '; <span style="color:' + C_ORANGE + '">championship game</span>' : ''));
+  if (t.GP) back += sec('GAME BY GAME', teamStrip(t, D.by) + teamOthers(t, D), 'goals for above, against below' + (t.games.some(function (g) { return g.final; }) ? '; <span style="color:' + C_ORANGE + '">&#9733;</span> championship game' : ''));
+  else back += teamOthers(t, D);
   if (t.badges.length) back += sec('BADGES EARNED', '<div style="display:flex;flex-wrap:wrap;gap:6px">' + t.badges.map(function (b) {
     return '<span class="badge" title="' + pyE(b.description) + '"' + cGo(C_GLOSSARY + 'badges') + '>' + T_CHECK + pyE(b.name) + '</span>';
   }).join('') + '</div>');
@@ -962,7 +981,7 @@ function seasonData() {
     var s = S[m.season], a = res[m.id + ',1'], b = res[m.id + ',2']; s.GP++; where[m.id] = m;
     [[m.home, a], [m.away, b]].forEach(function (x) {
       var t = s.teams[x[0]], r = x[1];
-      t.form.push(r.result); t[r.result]++; t.GF += r.GF; t.GA += r.GA; t.rec = true;
+      t.form.push([r.GF, r.GA]); t[r.result]++; t.GF += r.GF; t.GA += r.GA; t.rec = true;
       if (r.result === 'W' && r.trailed) s.cb++;
       if (r.result === 'W' && r.GA === 0) s.sho++;
     });
@@ -1214,16 +1233,18 @@ function seasonCard(id) {
   var cell = function (t) { return '<tr><td><span style="display:flex;align-items:center;gap:7px">' + dot(t) + '<span class="cut"' + teamGo(t) + (t.champ ? ' style="font-weight:700"' : '') + '>' + pyE(t.name) + '</span></span></td>'; };
   if (s.GP) {
     var step = Math.min(15, 128 / Math.max.apply(null, ts.map(function (t) { return t.form.length; })));
-    var form = function (t) {
-      var say = t.form.join(' ');
-      return '<svg width="128" height="16" viewBox="0 0 128 16" role="img" aria-label="' + say + '" style="display:block"><title>' + say + '</title>' + t.form.map(function (r, i) {
-        var x = { W: [1, 8, '#fff'], T: [6.5, 3, '#A9B6D3'], L: [9, 6, '#5D6F9B'] }[r];
-        return '<rect x="' + pyF(i * step, 1) + '" y="' + x[0] + '" width="' + pyF(step - 3, 1) + '" height="' + x[1] + '" rx="1.5" fill="' + x[2] + '"></rect>';
-      }).join('') + '</svg>';
+    var u = 12 / Math.max.apply(null, [4].concat.apply([4], ts.map(function (t) { return t.form.map(function (g) { return Math.abs(g[0] - g[1]); }); })));   // the season's widest margin fills the row
+    var form = function (t) {   // goal differential, game by game: up from the line when the team won, down when it lost, a dash on it for a tie
+      return '<svg width="128" height="26" viewBox="0 0 128 26" role="img" aria-label="Goal differential by game: ' + t.form.map(function (g) { return g[0] - g[1]; }).join(', ') +
+        '" style="display:block"><path d="M0 13H' + pyF(t.form.length * step, 1) + '" stroke="rgba(255,255,255,.3)"></path>' + t.form.map(function (g, i) {
+          var a = g[0], b = g[1], h = Math.abs(a - b) * u || 2, y = a > b ? 13 - h : a < b ? 13 : 12;
+          return '<rect x="' + pyF(i * step + 0.5, 1) + '" y="' + pyF(y, 1) + '" width="' + pyF(step - 4, 1) + '" height="' + pyF(h, 1) + '" rx="1" fill="' + t.color +
+            '" stroke="rgba(255,255,255,.65)" stroke-width=".8"><title>' + (a > b ? 'Won' : a < b ? 'Lost' : 'Tied') + ' ' + a + '-' + b + '</title></rect>';
+        }).join('') + '</svg>';
     };
-    back += sec('STANDINGS', '<table><colgroup><col><col style="width:134px"><col style="width:48px"><col style="width:30px"><col style="width:30px"></colgroup><thead><tr><th>TEAM</th><th>GAMES</th><th class="n">W-L-T</th><th class="n">GF</th><th class="n">GA</th></tr></thead><tbody>' +
+    back += sec('STANDINGS', '<table><colgroup><col><col style="width:134px"><col style="width:48px"><col style="width:30px"><col style="width:30px"></colgroup><thead><tr><th>TEAM</th><th>GOAL DIFF.</th><th class="n">W-L-T</th><th class="n">GF</th><th class="n">GA</th></tr></thead><tbody>' +
       ts.map(function (t) { return cell(t) + '<td>' + form(t) + '</td><td class="n">' + t.W + '-' + t.L + '-' + t.T + '</td><td class="n">' + t.GF + '</td><td class="n">' + t.GA + '</td></tr>'; }).join('') +
-      '</tbody></table>', 'up is a win, middle a tie, down a loss');
+      '</tbody></table>', 'up is the winning margin, down the losing one');
   } else {
     back += sec('TEAMS', '<table><colgroup><col><col style="width:60px"><col style="width:50px"><col style="width:60px"></colgroup><thead><tr><th>TEAM</th><th class="n">W-L-T</th><th class="n">G</th><th class="n">A</th></tr></thead><tbody>' +
       ts.map(function (t) { return cell(t) + '<td class="n">' + (t.rec ? t.W + '-' + t.L + '-' + t.T : '&ndash;') + '</td><td class="n">' + t.GF + '</td><td class="n">' + t.A + '</td></tr>'; }).join('') + '</tbody></table>');

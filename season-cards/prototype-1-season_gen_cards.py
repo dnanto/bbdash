@@ -74,7 +74,7 @@ where = {}
 for mid, sid, home, away, ch in rows('SELECT id, season, home, away, championship FROM match ORDER BY season, week, game, id'):
     s = S[sid]; a, b = res[mid, 1], res[mid, 2]; s['GP'] += 1; where[mid] = (sid, home, away)
     for tid, x in ((home, a), (away, b)):
-        t = s['teams'][tid]; t['form'].append(x[2]); t[x[2]] += 1; t['GF'] += x[0]; t['GA'] += x[1]; t['rec'] = True
+        t = s['teams'][tid]; t['form'].append(x[:2]); t[x[2]] += 1; t['GF'] += x[0]; t['GA'] += x[1]; t['rec'] = True
         s['cb'] += x[2] == 'W' and x[4]; s['sho'] += x[2] == 'W' and x[1] == 0; s['ot'] += x[3]
     s['close'] += abs(a[0] - a[1]) <= 1
     if ch == 1: s['final'] = (home, a[0], b[0], away)
@@ -360,15 +360,18 @@ def cards(s):
         back += '<div style="display:flex;align-items:center;gap:12px"><i class="dot" style="width:34px;height:34px;border-width:2px;background:%s"></i><div style="min-width:0"><div class="k" style="color:%s">CHAMPIONS</div><div class="num cut" style="font-size:19px;font-weight:700;line-height:1.2">%s</div><div class="nt cut">%s</div></div></div>' % (champ['color'], ORANGE, E(champ['name']), extra)
     if s['GP']:
         most = max(len(t['form']) for t in ts); step = min(15, 128 / most)
+        u = 12 / max([4] + [abs(a - b) for t in ts for a, b in t['form']])   # the season's widest margin fills the row
         def form(t):
-            o = ''
-            for i, r in enumerate(t['form']):
-                y, h, fl = {'W': (1, 8, '#fff'), 'T': (6.5, 3, '#A9B6D3'), 'L': (9, 6, '#5D6F9B')}[r]
-                o += '<rect x="%.1f" y="%s" width="%.1f" height="%s" rx="1.5" fill="%s"></rect>' % (i * step, y, step - 3, h, fl)
-            return '<svg width="128" height="16" viewBox="0 0 128 16" role="img" aria-label="%s" style="display:block"><title>%s</title>%s</svg>' % ((' '.join(t['form']),) * 2 + (o,))
+            """Goal differential, game by game: up from the line when the team won, down when it lost, a dash on it for a tie."""
+            o = '<path d="M0 13H%.1f" stroke="rgba(255,255,255,.3)"></path>' % (len(t['form']) * step)
+            for i, (a, b) in enumerate(t['form']):
+                h = abs(a - b) * u or 2; y = 13 - h if a > b else (13 if a < b else 12)
+                o += '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="1" fill="%s" stroke="rgba(255,255,255,.65)" stroke-width=".8"><title>%s %d-%d</title></rect>' % (
+                    i * step + .5, y, step - 4, h, t['color'], 'Won' if a > b else ('Lost' if a < b else 'Tied'), a, b)
+            return '<svg width="128" height="26" viewBox="0 0 128 26" role="img" aria-label="Goal differential by game: %s" style="display:block">%s</svg>' % (', '.join('%d' % (a - b) for a, b in t['form']), o)
         body = ''.join('<tr><td><span style="display:flex;align-items:center;gap:7px">%s<span class="cut"%s%s>%s</span></span></td><td>%s</td><td class="n">%d-%d-%d</td><td class="n">%d</td><td class="n">%d</td></tr>' % (
             dot(t), team_go(t), ' style="font-weight:700"' if t['champ'] else '', E(t['name']), form(t), t['W'], t['L'], t['T'], t['GF'], t['GA']) for t in ts)
-        back += sec('STANDINGS', '<table><colgroup><col><col style="width:134px"><col style="width:48px"><col style="width:30px"><col style="width:30px"></colgroup><thead><tr><th>TEAM</th><th>GAMES</th><th class="n">W-L-T</th><th class="n">GF</th><th class="n">GA</th></tr></thead><tbody>%s</tbody></table>' % body, 'up is a win, middle a tie, down a loss')
+        back += sec('STANDINGS', '<table><colgroup><col><col style="width:134px"><col style="width:48px"><col style="width:30px"><col style="width:30px"></colgroup><thead><tr><th>TEAM</th><th>GOAL DIFF.</th><th class="n">W-L-T</th><th class="n">GF</th><th class="n">GA</th></tr></thead><tbody>%s</tbody></table>' % body, 'up is the winning margin, down the losing one')
     else:
         body = ''.join('<tr><td><span style="display:flex;align-items:center;gap:7px">%s<span class="cut"%s%s>%s</span></span></td><td class="n">%s</td><td class="n">%d</td><td class="n">%d</td></tr>' % (
             dot(t), team_go(t), ' style="font-weight:700"' if t['champ'] else '', E(t['name']), '%d-%d-%d' % (t['W'], t['L'], t['T']) if t['rec'] else '&ndash;', t['GF'], t['A']) for t in ts)

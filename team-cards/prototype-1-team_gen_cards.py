@@ -13,6 +13,7 @@ from cards_config import E, GLOSSARY, fmt, formula_svg, go, profile_link, quanti
 
 SEAS = {21: 'Spring', 22: 'Summer', 23: 'Autumn', 24: 'Winter'}
 SEASON_AVG, ORANGE, CHALK, SLATE = '#F9A8D4', '#FB923C', '#E6ECFA', '#5D6F9B'
+EDGE = ' stroke="rgba(255,255,255,.65)"'   # keeps dark team colours visible on the navy card
 
 # ---------------------------------------------------------------- colours
 CSS_COLORS = {'black': '#17181c', 'white': '#ffffff', 'blue': '#1546d8', 'red': '#d71920', 'yellow': '#ffe100', 'green': '#0b7a3b',
@@ -169,22 +170,40 @@ def chart(K, t):
 
 
 def strip(t, by):
-    """The season game by game: goals for up, goals against down, the opponent's colour and the result below."""
-    gs = t['games']; n = len(gs); step = min(452 / n, 62); bw = min(26, step - 14); mid = 74
-    u = 54 / max([g['GF'] for g in gs] + [g['GA'] for g in gs] + [4]); o = []
+    """The season game by game: goals for up in the team's colour, goals against down in the opponent's (a thin line for none)."""
+    gs = t['games']; n = len(gs); step = min(452 / n, 62); bw = min(26, step - 14); mid = 57
+    u = 43 / max([g['GF'] for g in gs] + [g['GA'] for g in gs] + [4]); o = []
     for i, g in enumerate(gs):
-        x = i * step + step / 2; h1, h2 = g['GF'] * u, g['GA'] * u; opp = by[g['opp']]; won = g['result'] == 'W'
+        x = i * step + step / 2; h1, h2 = g['GF'] * u, g['GA'] * u; opp = by[g['opp']]
         tip = 'Week %d: %s %d-%d against %s%s' % (g['week'], {'W': 'won', 'L': 'lost', 'T': 'tied'}[g['result']], g['GF'], g['GA'], opp['name'], ', championship game' if g['final'] else '')
-        o.append('<g%s><title>%s</title><rect x="%.1f" y="0" width="%.1f" height="170" fill="transparent"></rect>' % (go('#season/%d/matches/week-%d/game-%d' % (t['season_id'], g['week'], g['game'])), E(tip), x - step / 2, step))
-        if h1: o.append('<path d="M%.1f %dv%.1fq0-3 3-3h%.1fq3 0 3 3v%.1fz" fill="%s"></path>' % (x - bw / 2, mid - 1, 3 - h1, bw - 6, h1 - 3, ORANGE if g['final'] else CHALK))
-        if h2: o.append('<path d="M%.1f %dv%.1fq0 3 3 3h%.1fq3 0 3-3v%.1fz" fill="%s"></path>' % (x - bw / 2, mid + 1, h2 - 3, bw - 6, 3 - h2, SLATE))
+        o.append('<g%s><title>%s</title><rect x="%.1f" y="0" width="%.1f" height="116" fill="transparent"></rect>' % (go('#season/%d/matches/week-%d/game-%d' % (t['season_id'], g['week'], g['game'])), E(tip), x - step / 2, step))
+        for h, y, c in ((h1, mid - 3, t['color']), (h2, mid + 1, opp['color'])):
+            if not h: o.append('<rect x="%.1f" y="%d" width="%.1f" height="2" fill="%s"></rect>' % (x - bw / 2, y, bw, c))
+        if h1: o.append('<path d="M%.1f %dv%.1fq0-3 3-3h%.1fq3 0 3 3v%.1fz" fill="%s"%s></path>' % (x - bw / 2, mid - 1, 3 - h1, bw - 6, h1 - 3, t['color'], EDGE))
+        if h2: o.append('<path d="M%.1f %dv%.1fq0 3 3 3h%.1fq3 0 3-3v%.1fz" fill="%s"%s></path>' % (x - bw / 2, mid + 1, h2 - 3, bw - 6, 3 - h2, opp['color'], EDGE))
         o.append('<text x="%.1f" y="%.1f" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">%d</text>' % (x, mid - h1 - 6, g['GF']))
         o.append('<text x="%.1f" y="%.1f" text-anchor="middle" font-size="11" fill="#A9B6D3">%d</text>' % (x, mid + h2 + 13, g['GA']))
-        o.append('<circle cx="%.1f" cy="160" r="5" fill="%s" stroke="rgba(255,255,255,.5)"></circle><text x="%.1f" y="164" font-size="12" font-weight="%d" fill="%s">%s</text></g>' % (
-            x - 8, opp['color'], x + 1, 700 if won else 500, '#fff' if won else '#A9B6D3', g['result']))
+        o.append(('<text x="%.1f" y="%.1f" font-size="11" fill="%s">&#9733;</text>' % (x + 7, mid - h1 - 6, ORANGE) if g['final'] else '') + '</g>')
     o.append('<line x1="0" y1="%d" x2="%.1f" y2="%d" stroke="rgba(255,255,255,.35)"></line>' % (mid, n * step, mid))
-    return '<svg viewBox="0 0 452 170" width="452" height="170" role="img" aria-label="Game by game: %s" style="display:block;overflow:visible">%s</svg>' % (
+    return '<svg viewBox="0 0 452 116" width="452" height="116" role="img" aria-label="Game by game: %s" style="display:block;overflow:visible">%s</svg>' % (
         ', '.join('%s %d-%d' % (g['result'], g['GF'], g['GA']) for g in gs), ''.join(o))
+
+
+def others(t, by):
+    """The season's other teams in the order of the standings: their record, and this team's record against each."""
+    ts = sorted((o for o in by.values() if o['season_id'] == t['season_id'] and o['id'] != t['id']), key=lambda o: (
+        o['role'] != 'Champion', o['place'] or 9, -(2 * (o['W'] or 0) + (o['T'] or 0)), -(o['GF'] - (o['GA'] or 0)), o['name']))
+    half = (len(ts) + 1) // 2; out = []
+    for part in (ts[:half], ts[half:]):
+        body = ''
+        for o in part:
+            rs = [g['result'] for g in t['games'] if g['opp'] == o['id']]
+            last = ('%d-%d-%d' % tuple(rs.count(r) for r in 'WLT') if rs else '&ndash;') if t['GP'] else '%d' % o['GF']
+            body += '<tr><td title="%s"><i style="display:inline-block;width:10px;height:10px;border-radius:50%%;border:1px solid rgba(255,255,255,.65);background:%s;margin-right:7px;vertical-align:-1px"></i><span%s%s>%s</span></td><td class="n" style="color:#A9B6D3">%s</td><td class="n">%s</td></tr>' % (
+                E(o['name']) + (', champions' if o['role'] == 'Champion' else ''), o['color'], go('#profile/teams/%d' % o['id']), ' style="font-weight:700"' if o['role'] == 'Champion' else '', E(o['name']), record(o) or '&ndash;', last)
+        if part: out.append('<table><colgroup><col><col style="width:46px"><col style="width:46px"></colgroup><thead><tr><th>OTHER TEAMS</th><th class="n" style="letter-spacing:0">W-L-T</th><th class="n" title="%s">%s</th></tr></thead><tbody>%s</tbody></table>' % (
+            ("This team's record against them", 'VS', body) if t['GP'] else ('Goals', 'G', body)))
+    return '<div style="--r:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:start">%s</div>' % ''.join(out)
 
 
 def roster_table(t, order):
@@ -195,8 +214,8 @@ def roster_table(t, order):
             tag = (' <b style="color:%s" title="Captain">C</b>' % ORANGE if p['captain'] else '') + (' <span class="z" title="Games in net">net %d</span>' % p['net'] if p['net'] else '')
             body += '<tr><td><span%s>%s</span>%s</td>%s</tr>' % (go(profile_link(p['name'])), E(p['name']), tag, ''.join('<td class="n%s">%d</td>' % ('' if v else ' z', v) for v in (p['G'], p['A'], p['G'] + p['A'])))
         out.append('<table><colgroup><col><col style="width:22px"><col style="width:22px"><col style="width:24px"></colgroup><thead><tr><th>PLAYER</th><th class="n">G</th><th class="n">A</th><th class="n">P</th></tr></thead><tbody>%s</tbody></table>' % body)
-    free = 254 + (0 if t['badges'] else 50) - (30 if len(t['badges']) > 4 else 0) + (0 if t['GP'] else 210)   # rows breathe when there is room
-    return '<div style="--r:%dpx;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:start">%s</div>' % (min(27 if t['GP'] else 36, max(20, (free - 60) // half)), ''.join(out))
+    free = 232 + (0 if t['badges'] else 50) - (30 if len(t['badges']) > 4 else 0) + (0 if t['GP'] else 210)   # rows breathe when there is room
+    return '<div style="--r:%dpx;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:start">%s</div>' % (min(27 if t['GP'] else 36, max(19, (free - 60) // half)), ''.join(out))
 
 
 def totals(order):
@@ -239,7 +258,8 @@ def team_card(K, t, by):
     back = '<div class="tc" %s><div class="head" style="padding:15px 24px 13px;display:flex;justify-content:space-between;align-items:baseline;gap:16px"><h2%s style="font-size:%dpx;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">%s</h2><span class="k"%s style="flex:none">%s</span></div><div style="flex:1;min-height:0;padding:16px 24px 18px;display:flex;flex-direction:column;gap:14px">' % (
         style, own, 22 if n <= 24 else 17, E(t['name']), season, E(t['season'].upper()))
     if t['GP']:
-        back += sec('GAME BY GAME', strip(t, by), 'goals for above, against below' + ('; <span style="color:%s">championship game</span>' % ORANGE if any(g['final'] for g in t['games']) else ''))
+        back += sec('GAME BY GAME', strip(t, by) + others(t, by), 'goals for above, against below' + ('; <span style="color:%s">&#9733;</span> championship game' % ORANGE if any(g['final'] for g in t['games']) else ''))
+    else: back += others(t, by)
     if t['badges']: back += sec('BADGES EARNED', '<div style="display:flex;flex-wrap:wrap;gap:6px">%s</div>' % ''.join('<span class="badge" title="%s"%s>%s%s</span>' % (E(b['description']), go(GLOSSARY + 'badges'), CHECK, E(b['name'])) for b in t['badges']))
     back += sec('ROSTER', roster_table(t, order), 'goals and assists for this team' if t['GP'] else 'season totals')
     foot = [] if t['GP'] else ['Games were not recorded one by one this season, so there is no game-by-game chart. Net is the number of wins and losses in goal.']

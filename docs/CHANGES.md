@@ -956,3 +956,34 @@ Data corrections from SD's answers to the list of errors found on 2026-12-23. Th
 - Checked: all season and all-time stats recalculated from the raw records match the views; no win, loss, tie or champion changed;
   every checked goal still fits the penalties; 21 of 21 trigger tests; all 1,212 card sides match their scripts.
 - Still open: DATA_ISSUES.md section 10.
+
+# Version 0.12.0 (2026-12-24)
+
+Team and season cards, at SD's request. No data or schema change.
+
+- Team card, game by game: goals for are in the team's colour and goals against in the opponent's. The championship game now has a
+  star, since orange is also a team colour. The chart is a little shorter, to make room for the list below.
+- Team card, back: the season's other teams, in the order of the standings, champions in bold, with their record and this team's record against
+  them. Seasons with totals only show their goals instead. Each name links to the team's profile.
+- Season card, standings: each team's win, tie and loss bars are in its colour.
+- `cards.json`: the team query also gives the place in the standings (`place`).
+- Checked: all 424 team, 106 season and 682 player card sides are identical to the scripts, and no team card overflows.
+
+# Version 0.12.1 (2026-12-24)
+
+Follow-up to 0.12.0, at SD's request. No data or schema change.
+
+- Season card, standings: each bar's height is now the goal differential of that game, up for a win and down for a loss, with a dash
+  for a tie. All teams of a season share one scale. Hovering over a bar shows the score.
+- Team card, back: the season's other teams are now just named on a line, each with a dot in its colour, in the order of the standings.
+  Their records are gone from the card. The game-by-game bars are taller again.
+- Checked: all 424 team, 106 season and 682 player card sides are identical to the scripts, and no team or season card overflows.
+
+# Version 0.12.2 (2026-12-24)
+
+Team card, back, at SD's request. No data or schema change.
+
+- The row of W, L and T under the game-by-game bars is gone; hovering over a game still tells the result and the opponent. The championship
+  game's star is now beside its goals. No goals for or against shows as a thin line in that team's colour.
+- That made room for the table of the season's other teams again: record, and this team's record against each (VS).
+- Checked: all 424 team, 106 season and 682 player card sides are identical to the scripts, and no team card overflows.
