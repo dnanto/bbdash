@@ -149,7 +149,14 @@ var STAT_HELP = {
   Mix: 'Finisher, Playmaker or Two-way: how goals and assists per game compare with the league\'s assists per goal', Signature: 'The style named on the player\'s card',
   SH: 'Shots against the goalie', SV: 'Saves', GAA: 'Goals against per game played', 'SH/GP': 'Shots against per game with shots recorded', SHO: 'Shutouts: games with no goals against'
 };
-function hdr(x) { return STAT_HELP.hasOwnProperty(x) ? '<abbr title="' + esc(STAT_HELP[x]) + '">' + x + '</abbr>' : x; }
+// the calculation behind a column, where it is more than a plain count (all are in the glossary)
+var STAT_FORMULA = {
+  DIFF: 'GF − GA', 'SF%': '100 · SF / (SF + SA)', 'SH%': '100 · GF / SF', PDO: 'SH% + SV%', 'WIN%': '100 · (W + T / 2) / GP',
+  'PP%': '100 · PPG / PPO', 'PK%': '100 · (1 − PPGA / PEN)', P: 'G + A', P1: 'G + A1', 'P/SZN': 'P / SZN', 'G/SZN': 'G / SZN', 'A/SZN': 'A / SZN', 'PIM/SZN': 'PIM / SZN',
+  'UNA%': '100 · UNA / G', PTG: '∑ₘ [Pₘ ≥ 1]', G2: '∑ₘ [Gₘ ≥ 2]', HAT: '∑ₘ [Gₘ ≥ 3]', P2: '∑ₘ [Pₘ ≥ 2]', 'G/GP': 'G / GP', 'A/GP': 'A / GP', 'P/GP': 'P / GP', 'P1/GP': 'P1 / GPᵣ', 'PIM/GP': 'PIM / GP',
+  'PT%': '100 · PTG / GPᵣ', 'CLEAN%': '100 · ∑ₘ [PENₘ = 0] / GPᵣ', SV: '∑ₘ (SHₘ − GAₘ)', 'SV%': '100 · SV / SH', GAA: 'GA / GP', 'SH/GP': 'SH / GPₛ', SHO: '∑ₘ [GAₘ = 0]'
+};
+function hdr(x) { return STAT_HELP.hasOwnProperty(x) ? '<abbr title="' + esc(STAT_HELP[x] + (STAT_FORMULA[x] ? '\nFormula: ' + STAT_FORMULA[x] : '')) + '">' + x + '</abbr>' : x; }
 
 // dplyr::arrange(): keys are [column, 'asc'|'desc']; missing values last; text in C-locale order; stable.
 function arrange(rows, keys) {
@@ -515,41 +522,20 @@ function markNav(page, h) {
 
 // ---------------------------------------------------------------- the home page (port of index.Rmd and home_html() of site.R)
 function renderHome(seasons) {
-  materialize(BB.db, ['v_stage', 'v_champion', 'v_standing', 'v_result', 'v_runner_season_stat']);
+  materialize(BB.db, ['v_stage', 'v_champion']);
   var cur = seasons[seasons.length - 1], P = [cur.id];
-  var sq = function (view, order) { return q('SELECT * FROM ' + view + ' WHERE season_id = ? ' + (order || ''), P); };
-  var stages = sq('v_stage'), champs = sq('v_champion');
-  var standings = sq('v_standing', 'ORDER BY rank, W DESC, L, "T" DESC, DIFF DESC, name').map(function (r) {
-    return { Team: teamLink(cur.id, r.name, chip(r.color, esc(r.name))) + roleBadge(r.role), W: r.W, T: r.T, L: r.L, OTL: r.OTL };
-  });
-  var games = [];
-  groupBy(sq('v_result', 'ORDER BY week, game, match_id, idx'), 'match_id').forEach(function (g) {
-    var a = g[1].filter(function (r) { return r.idx === 1; })[0], b = g[1].filter(function (r) { return r.idx === 2; })[0];
-    games.push({ week: a.week, game: a.game, date: a.date, name1: a.name, name2: b.name, g1: a.GF, g2: b.GF });
-  });
-  var recent = arrange(games, [['week', 'desc'], ['game', 'desc']]).slice(0, 4).map(function (r) {
-    var when;
-    if (isNA(r.date)) when = 'Week ' + r.week + ', Game ' + r.game;
-    else { var d = r.date.substr(0, 10).split('-').map(Number); when = MONTHS[d[1] - 1] + ' ' + d[2] + ', Game ' + r.game; }
-    return { When: when, Result: teamLink(cur.id, r.name1, esc(r.name1)) + (r.g1 > r.g2 ? ' <strong>' + r.g1 + '</strong>' : ' ' + r.g1) + ' &ndash; ' +
-                                 (r.g2 > r.g1 ? '<strong>' + r.g2 + '</strong>' : r.g2) + ' ' + teamLink(cur.id, r.name2, esc(r.name2)) };
-  });
-  var leaders = q('SELECT name AS Runner, G, A, P FROM v_runner_season_stat WHERE season_id = ? AND P > 0 ORDER BY P DESC, G DESC, name LIMIT 5', P)
-    .map(function (r) { r.Runner = playerLink(r.Runner); return r; });
+  var stages = q('SELECT * FROM v_stage WHERE season_id = ?', P), champs = q('SELECT * FROM v_champion WHERE season_id = ?', P);
+  var weeks = q('SELECT MAX(week) AS n FROM match WHERE season = ?', P)[0].n;
   var active = stages.some(function (s) { return s.in_progress === 1; });
   var champ = champs.filter(function (c) { return c.role === 'Champion'; });
-  var eyebrow = active ? 'In progress &middot; ' + Math.max.apply(null, games.map(function (g) { return g.week; })) + ' weeks played'
+  var eyebrow = active ? 'In progress &middot; ' + weeks + (weeks === 1 ? ' week played' : ' weeks played')
               : champ.length ? 'Champion: ' + teamLink(cur.id, champ[0].name, esc(champ[0].name)) : 'Most recent season';
   var chips = seasons.slice().reverse().slice(0, 6).map(function (s) {
     return "<a class='pill' href='#season/" + s.id + "'>" + esc(seasonName(s.season) + ' ' + s.year + (s.session > 1 ? ', S' + s.session : '')) + '</a>';
   }).join('');
-  var col = function (k, align) { return { key: k, label: k === 'Team' || k === 'Runner' ? k : hdr(k), align: align }; };
   var html = "<div class='home-hero'><div class='eyebrow'>" + eyebrow + '</div><h1>' + esc(seasonLabel(cur)) + '</h1></div>' +
-    "<div class='home-grid'><section class='card'><h2>Standings</h2>" + htmlTable(standings, [col('Team', 'left'), col('W', 'right'), col('T', 'right'), col('L', 'right'), col('OTL', 'right')]).replace('class="stats"', 'class="stats home-standings"') +
-    (champs.length ? note("The champion comes from the league's official list; the runner-up lost the championship game. Both are listed first whatever their record.") : '') +
-    "</section><section class='card'><h2>Latest results</h2>" + htmlTable(recent, [{ key: 'When', label: 'When', align: 'left' }, { key: 'Result', label: 'Result', align: 'left' }]).replace('class="stats"', 'class="stats home-results"') +
-    "</section><section class='card'><h2>Points leaders</h2>" + htmlTable(leaders, [col('Runner', 'left'), col('G', 'right'), col('A', 'right'), col('P', 'right')]).replace('class="stats"', 'class="stats home-leaders"') +
-    "<p><a href='#season/" + cur.id + "'>Full season stats</a><br><a href='#profile/seasons/" + cur.id + "'>Season profile</a></p></section></div>" +
+    "<section class='gallery' id='gallery' role='region' aria-roledescription='carousel' aria-label='Cards of " + esc(seasonLabel(cur)) + "'><div class='gal-wait'></div></section>" +
+    "<p class='home-links'><a href='#season/" + cur.id + "/results'>Latest results</a><a href='#season/" + cur.id + "'>Full season stats</a><a href='#profile/seasons/" + cur.id + "'>Season profile</a></p>" +
     "<section class='chips' aria-label='Browse seasons'><strong>Browse seasons</strong>" + chips + "<a href='#seasons'>All seasons</a></section>";
 
   // every season with game-by-game records, one row per year
@@ -570,26 +556,59 @@ function renderHome(seasons) {
     ys.map(function (y, i) { return '<tr>' + cols.map(function (c, j) { return cell('td', j === 0 ? y : (years[y][c] || ''), i + 1, j); }).join('') + '</tr>'; }).join('') +
     '</tbody></table></div>' + "<p><a href='#profile/seasons'>Season profiles</a> also cover the older seasons, which only have season totals.</p></div>" + updatedHtml();
   document.getElementById('app').innerHTML = html;
-  equalHomeTables();
+  setTimeout(function () { homeGallery(cur.id); }, 0);   // the page shows first, then the cards
 }
 
-// The Standings, Latest results and Points leaders tables sit side by side and are drawn the same height: the
-// shorter ones' rows are stretched to match the tallest. Not at 1000px wide or less, where the cards are stacked.
-function equalHomeTables() {
-  var ts = ['standings', 'results', 'leaders'].map(function (k) { return document.querySelector('table.home-' + k); }).filter(Boolean);
-  if (ts.length < 2) return;
-  var rows = function (t) { return Array.prototype.slice.call(t.querySelectorAll('tbody tr')); };
-  ts.forEach(function (t) { rows(t).forEach(function (tr) { tr.style.height = ''; }); });
-  if (window.matchMedia('(max-width: 1000px)').matches) return;
-  var hs = ts.map(function (t) { return t.getBoundingClientRect().height; }), top = Math.max.apply(null, hs);
-  ts.forEach(function (t, i) {
-    var r = rows(t), add = (top - hs[i]) / (r.length || 1);
-    if (add >= 0.5) r.forEach(function (tr) { tr.style.height = (tr.getBoundingClientRect().height + add) + 'px'; });
+// The gallery: the current season's card, then a card for each of its teams in the order of the standings, front and back
+// side by side (one at a time on a phone). It moves on by itself every 8 seconds until the reader takes over; it waits
+// while the pointer or the keyboard is on it or the tab is hidden, and never starts for readers who asked for less motion.
+var GALLERY_SECONDS = 8;
+function homeGallery(id) {
+  var box = document.getElementById('gallery'); if (!box) return;
+  var s = seasonData().by[id], card = function (kind, name, c) {
+    return ['front', 'back'].map(function (side) { return "<div class='pcard' role='group' aria-label='" + esc(name) + ' ' + kind + ' card, ' + side + "'><div class='pcard-in " + kind + "card'>" + c[side] + '</div></div>'; }).join('');
+  };
+  var L = [{ name: s.name, html: card('season', s.label, seasonCard(id)), color: null }].concat(s.table.map(function (t) { return { name: t.name, html: card('team', t.name, teamCard(t.id)), color: t.color }; }));
+  box.innerHTML = "<div class='gal-bar'><div class='gal-tabs'>" + L.map(function (x, i) {
+      return "<button type='button' data-i='" + i + "'>" + (x.color ? "<i style='background:" + x.color + "'></i>" : '') + esc(x.name) + '</button>';
+    }).join('') + "</div><div class='gal-move'><button type='button' data-move='-1' aria-label='Previous card'>&lsaquo;</button><button type='button' data-play></button><button type='button' data-move='1' aria-label='Next card'>&rsaquo;</button></div></div>" +
+    "<div class='gal-track' tabindex='-1'>" + L.map(function (x) { return "<div class='gal-slide' role='group' aria-roledescription='slide' aria-label='" + esc(x.name) + "'>" + x.html + '</div>'; }).join('') + '</div>';
+  var track = box.querySelector('.gal-track'), slides = Array.from(box.querySelectorAll('.gal-slide')), tabs = Array.from(box.querySelectorAll('.gal-tabs button')), play = box.querySelector('[data-play]');
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches, on = !still, over = false, now = 0, seen = -1;
+  // where the track can stop: at every slide, or on a phone at every side of a card
+  var stops = function () { return getComputedStyle(slides[0]).display === 'contents' ? Array.from(track.querySelectorAll('.pcard')) : slides; };
+  var left = function (el) { return el.getBoundingClientRect().left - track.getBoundingClientRect().left + track.scrollLeft; };
+  function mark() {   // which stop is showing: its slide's button is lit and only its links can be reached
+    var S = stops(), best = 0, d = Infinity;
+    S.forEach(function (el, i) { var x = Math.abs(left(el) - track.scrollLeft); if (x < d - 1) { d = x; best = i; } });
+    now = best; var i = slides.indexOf(S[best].closest('.gal-slide')); if (i === seen) return;
+    seen = i;
+    slides.forEach(function (el, k) { el.inert = k !== i; });
+    tabs.forEach(function (b, k) { if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    var t = tabs[i], row = t.parentNode; row.scrollLeft = t.offsetLeft - row.offsetLeft - (row.clientWidth - t.offsetWidth) / 2;
+  }
+  function to(k) { var S = stops(); k = (k + S.length) % S.length; track.scrollTo({ left: left(S[k]), behavior: still ? 'auto' : 'smooth' }); }
+  function setPlay(v) { on = v; play.innerHTML = v ? '&#10073;&#10073;' : '&#9654;'; play.setAttribute('aria-label', v ? 'Pause' : 'Play'); play.title = v ? 'Pause' : 'Play'; }
+  box.addEventListener('click', function (e) {
+    var b = e.target.closest('.gal-bar button'); if (!b) return;
+    if (b === play) { setPlay(!on); if (on) { over = false; to(now + 1); } return; }
+    setPlay(false);
+    if (b.dataset.move) to(now + +b.dataset.move); else to(stops().indexOf(stops()[0] === slides[0] ? slides[+b.dataset.i] : slides[+b.dataset.i].querySelector('.pcard')));
   });
+  track.addEventListener('scroll', mark, { passive: true });
+  track.addEventListener('touchstart', function () { setPlay(false); }, { passive: true });
+  track.addEventListener('wheel', function (e) { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) setPlay(false); }, { passive: true });
+  track.addEventListener('mouseenter', function () { over = true; }); track.addEventListener('mouseleave', function () { over = false; });
+  track.querySelectorAll('[data-go]').forEach(function (el) { el.setAttribute('tabindex', '0'); el.setAttribute('role', 'link'); });
+  followLinks(track); setPlay(on); fitCards(); mark();
+  clearInterval(BB.gallery);
+  BB.gallery = setInterval(function () {
+    if (!box.isConnected) { clearInterval(BB.gallery); return; }
+    if (on && !over && !document.hidden && !track.contains(document.activeElement)) to(now + 1);
+  }, GALLERY_SECONDS * 1000);
+  BB.galleryResize = function () { if (box.isConnected) { var i = seen; seen = -1; track.scrollLeft = left(stops()[0] === slides[0] ? slides[i] : slides[i].querySelector('.pcard')); mark(); } };
 }
-var equalTimer;
-window.addEventListener('resize', function () { clearTimeout(equalTimer); equalTimer = setTimeout(equalHomeTables, 100); });
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(equalHomeTables);
+window.addEventListener('resize', function () { if (BB.galleryResize) BB.galleryResize(); });
 
 // ---------------------------------------------------------------- the stats page (port of stats.Rmd)
 // The game-winning table: game-winning (GW) and championship-winning (CW) points side by side

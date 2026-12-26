@@ -333,9 +333,20 @@ def profile_link(name):
     return '#profile/' + quote(name, safe="!'()*")
 
 
+def formula_tip(kind_cfg, name, part='styles'):
+    """The formula of a style or badge as a last line for its tooltip, subscripts in small letters where Unicode has them."""
+    st = kind_cfg['styles']
+    items = kind_cfg['badges'] if part == 'badges' else st['list'] + st.get('fallbacks', []) + ([st['fallback']] if 'fallback' in st else [])
+    x = next((i for i in items if i['name'] == name), None)
+    if not x or not x.get('formula'): return ''
+    sub = lambda m: ''.join(SUBSCRIPT.get(ch, ch) for ch in m.group(1).strip('{}'))
+    return '\nFormula: ' + re.sub(r'_(\{[^}]*\}|[A-Za-z0-9*])', sub, x['formula'] + (', needs ' + x['needs'] if x.get('needs') else ''))
+SUBSCRIPT = dict(zip('0123456789+ijkmoprstuvx', '₀₁₂₃₄₅₆₇₈₉₊ᵢⱼₖₘₒₚᵣₛₜᵤᵥₓ'))
+
+
 def badge_tips(kind_cfg):
-    """Badge name -> its description without tags, for the badges' tooltips."""
-    return dict((b['name'], re.sub('<[^>]*>', '', b['description'])) for b in kind_cfg['badges'])
+    """Badge name -> its description without tags and its formula, for the badges' tooltips."""
+    return dict((b['name'], re.sub('<[^>]*>', '', b['description']) + formula_tip(kind_cfg, b['name'], 'badges')) for b in kind_cfg['badges'])
 
 
 def badges_html(kind_cfg, earned, check):
@@ -344,14 +355,14 @@ def badges_html(kind_cfg, earned, check):
     return ''.join('<span class="badge" title="%s"%s>%s%s</span>' % (E(tips.get(b, b)), go(GLOSSARY + 'badges'), check, b) for b in earned)
 
 
-def chips(res):
+def chips(res, kind_cfg):
     """The style chips beside the photo: the first one filled, the others outlined."""
     o = []
     for i, (name, why) in enumerate(res['styles']):
         if i == 0:
-            o.append('<span title="%s"%s style="font-size:11px;font-weight:800;letter-spacing:.1em;color:#14213D;background:#FB923C;border-radius:999px;padding:4px 10px">%s</span>' % (E(why), go(GLOSSARY + 'styles'), E(name.upper())))
+            o.append('<span title="%s"%s style="font-size:11px;font-weight:800;letter-spacing:.1em;color:#14213D;background:#FB923C;border-radius:999px;padding:4px 10px">%s</span>' % (E(why + formula_tip(kind_cfg, name)), go(GLOSSARY + 'styles'), E(name.upper())))
         else:
-            o.append('<span title="%s"%s style="font-size:10px;font-weight:700;letter-spacing:.08em;color:#FB923C;border:1px solid rgba(251,146,60,.6);border-radius:999px;padding:3px 8px">%s</span>' % (E(why), go(GLOSSARY + 'styles'), E(name.upper())))
+            o.append('<span title="%s"%s style="font-size:10px;font-weight:700;letter-spacing:.08em;color:#FB923C;border:1px solid rgba(251,146,60,.6);border-radius:999px;padding:3px 8px">%s</span>' % (E(why + formula_tip(kind_cfg, name)), go(GLOSSARY + 'styles'), E(name.upper())))
     return '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">%s</div>' % ''.join(o)
 
 

@@ -9,10 +9,11 @@ character (site-source/tools/compare_season_cards.py checks). Change both togeth
 OUTDIR/cards.css. Reads cards_config.py from ../player-cards. Python 3.8+, standard library only."""
 import json, math, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'player-cards'))
-from cards_config import open_db, quantile, E, go, profile_link
+from cards_config import open_db, quantile, text, E, formula_tip, go, profile_link
 
 SEAS = {21: 'Spring', 22: 'Summer', 23: 'Autumn', 24: 'Winter'}
 PLACEHOLDERS = (34, 388)     # BENCH, UNKNOWN
+CHECK = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="#E6ECFA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>'
 ORANGE, CHALK, NAVY = '#FB923C', '#E6ECFA', '#14213D'
 ARGS = sys.argv[1:]
 CONFIG = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'player-cards', 'cards.json')
@@ -58,7 +59,7 @@ playing = set(r[0] for r in rows('SELECT season_id FROM v_stage WHERE in_progres
 S = {}
 for sid, y, sn, ses in rows('SELECT id, year, season, session FROM season ORDER BY year DESC, CASE season WHEN 24 THEN 20 ELSE season END DESC, session DESC, id DESC'):
     S[sid] = dict(id=sid, name='%s %d' % (SEAS[sn], y), session=ses, teams={}, roster={}, P={}, link={}, pull={}, arc={}, loop={}, G=0, A=0, solo=0, cross=0,
-                  GP=0, close=0, cb=0, sho=0, ot=0, hat=0, shg=0, ppg=0, final=None, dates=None, live=sid in playing)
+                  same=set(), GP=0, close=0, cb=0, sho=0, ot=0, hat=0, shg=0, ppg=0, final=None, dates=None, live=sid in playing)
 for s in S.values(): s['sub'] = 'Session %d' % s['session']
 for tid, sid, name, raw, ch in rows('SELECT id, season, name, color, champion FROM team ORDER BY id'):
     free = name.upper().startswith('FREE AGENT')
@@ -74,8 +75,8 @@ where = {}
 for mid, sid, home, away, ch in rows('SELECT id, season, home, away, championship FROM match ORDER BY season, week, game, id'):
     s = S[sid]; a, b = res[mid, 1], res[mid, 2]; s['GP'] += 1; where[mid] = (sid, home, away)
     for tid, x in ((home, a), (away, b)):
-        t = s['teams'][tid]; t['form'].append(x[:2]); t[x[2]] += 1; t['GF'] += x[0]; t['GA'] += x[1]; t['rec'] = True
-        s['cb'] += x[2] == 'W' and x[4]; s['sho'] += x[2] == 'W' and x[1] == 0; s['ot'] += x[3]
+        t = s['teams'][tid]; t['form'].append(x[:2] + (away if tid == home else home,)); t[x[2]] += 1; t['GF'] += x[0]; t['GA'] += x[1]; t['rec'] = True
+        s['cb'] += x[2] == 'W' and x[4]; s['sho'] += x[1] == 0; s['ot'] += x[3]
     s['close'] += abs(a[0] - a[1]) <= 1
     if ch == 1: s['final'] = (home, a[0], b[0], away)
 for sid, a, b in rows('SELECT season, MIN(SUBSTR(date, 1, 10)), MAX(SUBSTR(date, 1, 10)) FROM match WHERE date IS NOT NULL GROUP BY season'): S[sid]['dates'] = (a, b)
@@ -85,6 +86,8 @@ for mid, side, g, a1, a2, pp, sh in rows('SELECT match, team, shooter, assist1, 
     s['G'] += 1; s['ppg'] += pp; s['shg'] += sh; s['solo'] += a1 is None
     for j, p in enumerate((g, a1, a2)):
         if p and p not in PLACEHOLDERS: s['P'].setdefault(p, [0, 0])[j > 0] += 1
+    on = sorted({p for p in (g, a1, a2) if p and p not in PLACEHOLDERS})
+    s['same'] |= {(p, r) for p in on for r in on if p < r}   # pairs on the same goal
     if g not in PLACEHOLDERS:
         k = (mid, g); hats[k] = hats.get(k, 0) + 1; s['hat'] += hats[k] == 3
     if a1 is None and a2 is None and g not in PLACEHOLDERS:
@@ -100,6 +103,7 @@ for mid, side, g, a1, a2, pp, sh in rows('SELECT match, team, shooter, assist1, 
             e = s['arc'].setdefault((p, to, j), dict(n=0, team={})); e['n'] += 1; e['team'][tid] = e['team'].get(tid, 0) + 1
             k = tuple(sorted((p, to))); s['pull'][k] = s['pull'].get(k, 0) + 1
         s['cross'] += s['roster'].get(p) != s['roster'].get(g)
+for s in S.values(): s['on'] = len(s['P'])   # players with a goal or assist in a recorded game
 for sid, tid, p, g, a in rows('SELECT t.season, t.id, r.player, l.G, l.A FROM legacy l JOIN roster r ON r.id = l.roster JOIN team t ON t.id = r.team'):
     s = S[sid]
     if s['GP']:   # a few games of a recorded season kept only as totals: they count for the player, as on the site
@@ -125,11 +129,12 @@ for s in S.values():
             q = todo.pop(); k += 1
             for r in nb[q] - seen: seen.add(r); todo.append(r)
         s['web'] = max(s['web'], k)
-# styles: the expressions of cards.json over one row per season, compared with the pool seasons
-L = K['styles']['list']
-SQL = 'SELECT (%s), %s FROM (SELECT ? AS GP, ? AS G, ? AS A, ? AS scorers, ? AS close_games, ? AS comebacks, ? AS connected, ? AS cross_team, ? AS in_progress)' % (
-    K['pool'], ', '.join('(%s), (%s)' % (x['value'], x['reason']) for x in L))
-for s in S.values(): s['row'] = c.execute(SQL, [int(v) for v in (s['GP'], s['G'], s['A'], len(s['P']), s['close'], s['cb'], s['web'], s['cross'], s['live'])]).fetchone()
+# styles and badges: the expressions of cards.json over one row per season; styles are compared with the pool seasons
+L, B = K['styles']['list'], K['badges']
+c.execute('CREATE TEMP TABLE season_facts AS ' + text(K['facts']))
+SQL = 'SELECT (%s), %s FROM (SELECT ? AS GP, ? AS G, ? AS A, ? AS scorers, ? AS close_games, ? AS comebacks, ? AS connected, ? AS cross_team, ? AS in_progress, ? AS players, ? AS hat_tricks, ? AS shutouts, ? AS pp_goals, ? AS sh_goals, ? AS id) LEFT JOIN season_facts ON season_id = id' % (
+    K['pool'], ', '.join('(%s), (%s)' % (x['value'], x['reason']) for x in L) + ''.join(', (%s)' % x['earned'] for x in B))
+for s in S.values(): s['row'] = c.execute(SQL, [int(v) for v in (s['GP'], s['G'], s['A'], len(s['P']), s['close'], s['cb'], s['web'], s['cross'], s['live'], len(set(s['roster']) | set(s['P'])), s['hat'], s['sho'], s['ppg'], s['shg'], s['id'])]).fetchone()
 POOL = [s['row'] for s in S.values() if s['row'][0]]
 for s in S.values():
     ok = []
@@ -139,6 +144,7 @@ for s in S.values():
         p = sum((o > v) if x.get('lower_is_better') else (o < v) for o in vs) / len(vs)
         if p >= K['styles']['min_pct']: ok.append((-p, i))
     s['styles'] = [(L[i]['name'], s['row'][2 + 2 * i]) for _, i in sorted(ok)[:K['styles']['max_chips']]]
+    s['badges'] = [x for i, x in enumerate(B) if s['row'][1 + 2 * len(L) + i]][:K['max_badges']]
 
 # ---------------------------------------------------------------- the network
 W = 452
@@ -265,6 +271,7 @@ CSS = '''
 .sc .head>svg{position:absolute;right:0;top:0;height:100%}
 .sc .chip{font-size:11px;font-weight:700;letter-spacing:.08em;border:1.5px solid currentColor;border-radius:999px;padding:3px 10px;white-space:nowrap}
 .sc .chip.on{background:#fff;border-color:#fff;color:#14213D}
+.sc .bdg{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;line-height:1.35;color:#DCE3F2;background:rgba(230,236,250,.07);border:1px solid rgba(230,236,250,.32);border-radius:999px;padding:3px 9px;white-space:nowrap}
 .sc .dot{display:inline-block;flex:none;width:11px;height:11px;border-radius:50%;border:1.2px solid rgba(255,255,255,.65)}
 .sc .nt{font-size:11.5px;line-height:1.45;color:#A9B6D3}
 .sc .sec{display:flex;flex-direction:column;gap:7px}
@@ -302,6 +309,33 @@ dot = lambda t: '<i class="dot" style="background:%s"></i>' % t['color']
 plural = lambda n, w: '%d %s%s' % (n, w, '' if n == 1 else 's')
 
 
+CONNECTS = ': on the shortest link between this share of all pairs of other players'
+
+
+def connector(s):
+    """The players most often on the shortest link between two others (betweenness; Brandes 2001), as a share of all pairs of
+    other players with a goal or assist: (share, [ids]). Players are linked when they were on the same goal. None in seasons
+    of fewer than 9 games or when nobody reaches 10%, as when the teams had no players in common."""
+    near = {}
+    for a, b in s['same']: near.setdefault(a, set()).add(b); near.setdefault(b, set()).add(a)
+    ids = sorted(near); near = {p: sorted(near[p]) for p in ids}; tot = dict.fromkeys(ids, 0.); n = s['on']
+    if s['GP'] < 9 or n < 3: return None
+    for a in ids:
+        far, ways, before, line, i = {a: 0}, {a: 1}, {a: []}, [a], 0
+        while i < len(line):
+            p = line[i]; i += 1
+            for r in near[p]:
+                if r not in far: far[r] = far[p] + 1; ways[r] = 0; before[r] = []; line.append(r)
+                if far[r] == far[p] + 1: ways[r] += ways[p]; before[r].append(p)
+        part = dict.fromkeys(line, 0.)
+        for r in reversed(line):
+            for p in before[r]: part[p] += ways[p] / ways[r] * (1 + part[r])
+            if r != a: tot[r] += part[r]
+    share = {p: math.floor(tot[p] / ((n - 1) * (n - 2)) * 1e9 + .5) / 1e9 for p in ids}   # each pair was counted from both ends
+    m = max(share.values(), default=0)
+    return (m, [p for p in ids if share[p] == m]) if m >= .1 else None
+
+
 def leaders(s):
     def top(vals, fmt):
         vals = [(v, p) for v, p in vals if v]
@@ -312,6 +346,8 @@ def leaders(s):
     out = [('POINTS', top([(g + a, p) for g, a, p in P], str)), ('GOALS', top([(g, p) for g, a, p in P], str)), ('ASSISTS', top([(a, p) for g, a, p in P], str))]
     gs = goalies.get(s['id'], []); most = max([g[1] for g in gs] or [0])
     out.append(('SAVE %', top([(round(g[2], 1), g[0]) for g in gs if g[2] and g[1] * 2 >= most], lambda v: '%.1f' % v)))
+    k = connector(s)
+    if k: out.append(('CONNECTOR', top([(math.floor(k[0] * 100 + .5), player[p]) for p in k[1]], lambda v: '%d%%' % v)))
     return [(k, v) for k, v in out if v]
 
 
@@ -326,7 +362,7 @@ def cards(s):
     net = network(s, (578 if s['link'] else 516) - head - 18 * math.ceil((n + subs) / 2))
     when = ' &middot; '.join(sub + ([dates(s)] if s['dates'] else []) + (['in progress'] if s['live'] else []))
     line = ''.join('<div class="cut">%s</div>' % x for x in lines(s, champ, when))
-    chips = ''.join('<span class="chip%s" title="%s"%s>%s</span>' % (' on' if i == 0 else '', E(w), go('#reference/glossary/styles'), E(nm.upper())) for i, (nm, w) in enumerate(s['styles']))
+    chips = ''.join('<span class="chip%s" title="%s"%s>%s</span>' % (' on' if i == 0 else '', E(w + formula_tip(K, nm)), go('#reference/glossary/styles'), E(nm.upper())) for i, (nm, w) in enumerate(s['styles']))
     stat = lambda v, k: '<div><div class="num" style="font-size:26px;font-weight:700;line-height:1.05">%s</div><div class="k">%s</div></div>' % (v, k)
     people = len(set(s['roster']) | set(s['P']))
     stats = [stat(n, 'TEAMS'), stat(people, 'PLAYERS')] + ([stat(s['GP'], 'GAME' if s['GP'] == 1 else 'GAMES')] if s['GP'] else []) + [stat(s['G'], 'GOALS'), stat(s['A'], 'ASSISTS')]
@@ -358,17 +394,22 @@ def cards(s):
             won = f if f[1] >= f[2] else f[::-1]
             if won[0] == champ['id']: extra = 'Won the final %d-%d against %s' % (won[1], won[2], E(s['teams'][won[3]]['name']))
         back += '<div style="display:flex;align-items:center;gap:12px"><i class="dot" style="width:34px;height:34px;border-width:2px;background:%s"></i><div style="min-width:0"><div class="k" style="color:%s">CHAMPIONS</div><div class="num cut" style="font-size:19px;font-weight:700;line-height:1.2">%s</div><div class="nt cut">%s</div></div></div>' % (champ['color'], ORANGE, E(champ['name']), extra)
+    if s['badges']: back += '<div style="display:flex;flex-wrap:wrap;gap:6px">%s</div>' % ''.join('<span class="bdg" title="%s"%s>%s%s</span>' % (E(b['description'] + formula_tip(K, b['name'], 'badges')), go('#reference/glossary/badges'), CHECK, E(b['name'])) for b in s['badges'])
     if s['GP']:
         most = max(len(t['form']) for t in ts); step = min(15, 128 / most)
-        u = 12 / max([4] + [abs(a - b) for t in ts for a, b in t['form']])   # the season's widest margin fills the row
+        u = 9 / (max([4] + [abs(a - b) for t in ts for a, b, _ in t['form']]) - 1)   # one goal is 3 high, clear of the thin line; the season's widest margin fills the row
         def form(t):
-            """Goal differential, game by game: up from the line when the team won, down when it lost, a dash on it for a tie."""
+            """Goal differential, game by game, coloured as on the team cards: a win goes up in the team's colour, a loss down in the
+            opponent's; the other side, and both sides of a tie, is a thin line in that team's colour."""
             o = '<path d="M0 13H%.1f" stroke="rgba(255,255,255,.3)"></path>' % (len(t['form']) * step)
-            for i, (a, b) in enumerate(t['form']):
-                h = abs(a - b) * u or 2; y = 13 - h if a > b else (13 if a < b else 12)
-                o += '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="1" fill="%s" stroke="rgba(255,255,255,.65)" stroke-width=".8"><title>%s %d-%d</title></rect>' % (
-                    i * step + .5, y, step - 4, h, t['color'], 'Won' if a > b else ('Lost' if a < b else 'Tied'), a, b)
-            return '<svg width="128" height="26" viewBox="0 0 128 26" role="img" aria-label="Goal differential by game: %s" style="display:block">%s</svg>' % (', '.join('%d' % (a - b) for a, b in t['form']), o)
+            for i, (a, b, opp) in enumerate(t['form']):
+                opp = s['teams'][opp]; x = i * step + .5; o += '<g><title>%s %d-%d against %s</title>' % ('Won' if a > b else ('Lost' if a < b else 'Tied'), a, b, E(opp['name']))
+                for d, up, c in ((a - b, 1, t['color']), (b - a, 0, opp['color'])):
+                    h = 3 + (d - 1) * u
+                    if d > 0: o += '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="1" fill="%s" stroke="rgba(255,255,255,.65)" stroke-width=".8"></rect>' % (x, 13 - h if up else 13, step - 4, h, c)
+                    else: o += '<rect x="%.1f" y="%s" width="%.1f" height="1.2" fill="%s"></rect>' % (x, '11.3' if up else '13.5', step - 4, on_navy(c))
+                o += '</g>'
+            return '<svg width="128" height="26" viewBox="0 0 128 26" role="img" aria-label="Goal differential by game: %s" style="display:block">%s</svg>' % (', '.join('%d' % (g[0] - g[1]) for g in t['form']), o)
         body = ''.join('<tr><td><span style="display:flex;align-items:center;gap:7px">%s<span class="cut"%s%s>%s</span></span></td><td>%s</td><td class="n">%d-%d-%d</td><td class="n">%d</td><td class="n">%d</td></tr>' % (
             dot(t), team_go(t), ' style="font-weight:700"' if t['champ'] else '', E(t['name']), form(t), t['W'], t['L'], t['T'], t['GF'], t['GA']) for t in ts)
         back += sec('STANDINGS', '<table><colgroup><col><col style="width:134px"><col style="width:48px"><col style="width:30px"><col style="width:30px"></colgroup><thead><tr><th>TEAM</th><th>GOAL DIFF.</th><th class="n">W-L-T</th><th class="n">GF</th><th class="n">GA</th></tr></thead><tbody>%s</tbody></table>' % body, 'up is the winning margin, down the losing one')
@@ -380,9 +421,9 @@ def cards(s):
     if lead:
         back += sec('SEASON LEADERS', '<div style="display:grid;grid-template-columns:repeat(%d,minmax(0,1fr));gap:12px">%s</div>' % (len(lead), ''.join(
             '<div%s title="%s"><div class="num" style="font-size:22px;font-weight:700;line-height:1.1">%s</div><div class="k" style="font-size:10px">%s</div><div style="font-size:12px;line-height:1.25;margin-top:2px;text-wrap:balance">%s</div></div>' % (
-                go(profile_link(w[2][0])) if len(w[2]) == 1 else '', E(', '.join(w[2])), w[0], k, E(w[1])) for k, w in lead)))
+                go(profile_link(w[2][0])) if len(w[2]) == 1 else '', E(', '.join(w[2]) + (CONNECTS if k == 'CONNECTOR' else '')), w[0], k, E(w[1])) for k, w in lead)))
     if s['link']:
-        pts = lambda p: sum(s['P'][p]); show = 8 - (n > 4) - (n > 5) - (len(s['styles']) > 1)
+        pts = lambda p: sum(s['P'][p]); show = 8 - (n > 4) - (n > 5) - (len(s['styles']) > 1) - (2 if s['badges'] else 0) - (len(s['badges']) > 2)
         pairs = sorted(s['link'].items(), key=lambda x: (-x[1]['n'], -(pts(x[0][0]) + pts(x[0][1])), player[x[0][0]]))[:show]; mx = pairs[0][1]['n']; o = ''
         for (a, b), l in pairs:
             if pts(b) > pts(a): a, b = b, a
@@ -395,7 +436,7 @@ def cards(s):
                 *[s['teams'][s['roster'][p]]['color'] if p in s['roster'] else NAVY for p in (a, b)], E(player[b]), l['n'])
         back += sec('DYNAMIC DUOS', '<div>%s</div>' % o, 'goals made together')
     else:
-        top = sorted(s['P'], key=lambda p: (-sum(s['P'][p]), player[p].lower()))[:10 if n < 6 else 8]; mx = sum(s['P'][top[0]]); o = ''
+        top = sorted(s['P'], key=lambda p: (-sum(s['P'][p]), player[p].lower()))[:(10 if n < 6 else 8) - (2 if s['badges'] else 0)]; mx = sum(s['P'][top[0]]); o = ''
         for p in top:
             g, a = s['P'][p]
             o += ('<div style="display:grid;grid-template-columns:11px 140px 1fr 68px;gap:8px;align-items:center;height:24px;font-size:12.5px">%s<span class="cut">%s</span><span style="display:flex;gap:2px;height:10px"><i style="width:%.1f%%;background:%s;border-radius:3px"></i><i style="width:%.1f%%;background:#5D6F9B;border-radius:3px"></i></span><span class="n" style="color:#C3CDE4">%d G, %d A</span></div>') % (

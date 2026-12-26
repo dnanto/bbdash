@@ -987,3 +987,106 @@ Team card, back, at SD's request. No data or schema change.
   game's star is now beside its goals. No goals for or against shows as a thin line in that team's colour.
 - That made room for the table of the season's other teams again: record, and this team's record against each (VS).
 - Checked: all 424 team, 106 season and 682 player card sides are identical to the scripts, and no team card overflows.
+
+# Version 0.12.3 (2026-12-26)
+
+Season card, at SD's request. No data or schema change.
+
+- Goal differential bars now show the opponent, as on the team cards: a win goes up in the team's own colour, a loss down in the
+  opponent's. A thin line on the other side is in the other team's colour, and a tie is two thin lines. Hovering over a bar names the opponent.
+- One goal is a bar 3 units high and each further goal adds the same, so a one-goal game is not mistaken for a tie.
+- Team card: the thin line for no goals has a light edge, so that black teams show.
+- Checked: all 424 team, 106 season and 682 player card sides are identical to the scripts, no season card overflows, and the results and
+  opponents match those on the team cards.
+
+# Version 0.13.0 (2026-12-26)
+
+Chips and badges that characterise a whole season, at SD's request. No data or schema change.
+
+- **Chips (styles).** Seven new ones beside the seven there were: Tight race, Runaway, Star power, Shared load, Rough stuff, Clean play and
+  Deadlocked. As before, a chip compares a season with the finished seasons of 9 or more games and needs the top quarter, and a card shows up to three.
+- **Badges** are new for seasons and are facts, not comparisons: Undefeated champions, Upset title, One-goal final, No pushovers, 100 goals,
+  Fireworks, Hat-trick parade, Brick walls, Short-handed heroes, Big league and Short season. A card shows at most five.
+- Badges are on the back of the season card, which lists up to three fewer dynamic duos to make room, and on the season profile. The glossary defines them all.
+- **Shutouts** on the season card and profile now also count a 0-0 tie, for both teams, as the glossary and the goalie tables do.
+  Only Autumn 2026 changes, from 3 to 5.
+- **Definitions** are in the "season" part of cards.json (both copies): `styles`, `badges`, `max_badges`, and `facts`, a query with one row
+  per season that the expressions can use. build.py checks them.
+- Every finished season with game records has at least one chip or badge. Of the 12 seasons with totals only, 6 have a badge.
+- Checked: all 424 team, 106 season and 682 player card sides are identical to the scripts, no season card overflows, and a separate count of
+  the badges from the raw tables agrees.
+
+# Version 0.14.0 (2026-12-26)
+
+Statistics from the assist network, at SD's request. No data or schema change. All use recorded games, from Autumn 2014 on.
+
+- **Connector** (season card, back, and season profile): the player most often on the shortest link between two others, as a share of all
+  pairs of other players with a goal or assist (betweenness centrality). Players are linked when they were on the same goal. Shown for seasons of 9 or more games
+  when it reaches 10%.
+- **League mixing** (season profile): share of assists where the helper and the scorer were on different rosters.
+- **Degrees of separation** (player profile): how many players are 1, 2, 3... steps away, and the route to any player.
+- **Two-way duos** (player profile): partners who have each set up the other, with the goals each way; follows the season filter.
+- Left out: career centrality scores (betweenness, closeness, eigenvector, PageRank), which rank players almost exactly as career points do.
+- The glossary has a new section, Network statistics.
+- Checked: Connector and degrees of separation agree with a separate calculation in networkx; all 424 team, 106 season and 682 player card
+  sides are identical to the scripts, and no season card overflows.
+
+# Version 0.14.1 (2026-12-26)
+
+Season card, at SD's request. No data or schema change.
+
+- The slanted team colour stripes in the header, front and back, are now broomball sticks: one per team in its colour, heads up, with the
+  champion's biggest and on the right.
+- Glossary: the season's Connector is told apart from the runner style of the same name.
+- Checked: all 106 season card sides are identical to the script, and no stick touches a title, line of text or chip on any season.
+
+# Version 0.14.2 (2026-12-26)
+
+Season card, at SD's request: the header has the slanted team colour stripes of 0.14.0 again, in place of the broomball sticks of 0.14.1.
+The sticks are kept as a draft outside the package. No data or schema change.
+
+# Version 0.15.0 (2026-12-26)
+
+Home page, Profile pages and glossary, at SD's request. No data or schema change.
+
+- **Home page:** a gallery of cards replaces the Standings, Latest results and Points leaders tables: the current season's card, then a card
+  for each of its teams in the order of the standings, front and back side by side (one side at a time on a phone). It moves on every
+  8 seconds, waits while the pointer or keyboard is on a card, stops once the reader uses a button or swipes, and does not start for readers
+  who asked for less motion. Links under it lead to the latest results, the season's stats and its profile.
+- **Profile pages:** the search bar is as wide as the one on the Cards page.
+- **Formulas:** every style (chip) and badge has its formula, in a new column of the glossary's Styles and Badges tables and in the tooltip of
+  every chip and badge. cards.json has them as `formula` and `needs`. The glossary also gives the formulas of the chart scale, the
+  standing a style needs, the season network's sizes, the goal differential bars, dynamic duos and the network statistics. Column headings
+  and some profile numbers show theirs in the tooltip.
+- Checked: all 106 season, 424 team and 682 player card sides are identical to the scripts.
+
+# Version 0.16.0 (2026-12-26)
+
+- Player cards for the 113 players who only played in seasons with totals (no game-by-game records), such as
+  Jason Williams (Speedy). In place of the style chart, the front shows points, goals and assists per game and a bar of goals and
+  assists for each season. The back shows their most goals in one season instead of the best game, and most assists for a
+  player without a title. Their profiles now show styles and badges and link to the card.
+- cards.json: a runner is eligible with any games (`GPR > 0 OR GP > 0`). The comparison pool is unchanged, and so are all
+  existing cards.
+- Glossary: "Older seasons" under Card chart.
+
+# Version 0.17.0 (2026-12-26)
+
+- Runner cards: Cleanliness is now the average clean streak, clean games / (games with a penalty + 1), instead of the share of
+  games without a penalty, which was close to 100% for most players.
+- That axis has `career_only` in cards.json: its outer ring comes from the careers of the players at the same stage, and it has
+  no best season, so the yellow line is open there.
+- Team cards (share of games without a penalty), the Clean player style and CLEAN% in the Stats tables are unchanged.
+- Glossary: the new formula, and a note under Card chart.
+
+# Version 0.17.1 (2026-12-26)
+
+- Runner cards: Cleanliness is the share of recorded games without a penalty again, as in 0.16.0. The change to the average clean
+  streak in 0.17.0 is undone.
+
+# Version 0.18.0 (2026-12-26)
+
+- Runner cards: Cleanliness is the average of two shares, recorded games without a penalty and seasons without a penalty. The share of
+  games alone was over 90% for most players. Seasons count with 4 or more recorded games for the player, except the few
+  seasons with no penalties written down; a player with no such season has only the share of games.
+- Team cards, the Clean player style and CLEAN% in the Stats tables are unchanged.

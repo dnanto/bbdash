@@ -53,7 +53,7 @@ The build needs only Python 3 (standard library).
   page, goals, assists and points to begin with, or save %, goals against average and games in net for a goalie; each
   season or career to date, with their own career average dashed; as separate charts or as series on one chart); who they set up and who sets them up (goals in recorded
   games, filterable by season); and every season in a table. Own numbers only, no ranks.
-  Player names in every statistics table, the home page's Points leaders and the match cards' STATS side link here
+  Player names in every statistics table, and the match cards' STATS side link here
   (`playerLink()` in app.js; a new table gets the links if its player column is named in `PLAYER_COLS`).
 - `src/profile-teams.js`: the Profile page's Teams and Seasons tabs. A team's page follows its season game by game: record,
   team numbers, charts, every game, the record against each opponent, roster, subs and who set up whom. A season's page has
@@ -64,7 +64,7 @@ The build needs only Python 3 (standard library).
 - `src/pages/`: the glossary, design and about pages as HTML. These were R Markdown; edit the HTML from now on.
   In design.html, `data-count` spans are filled with live counts from the database.
 - `src/assets/`: the entity-relationship diagram (light and dark SVG, Mermaid source).
-- `src/site.css`: the R site's stylesheet (the home page puts Standings, Latest results and Points leaders on one row). `src/app.css`: the few styles R Markdown, DT and huxtable added, the match card header bands and the Cards page.
+- `src/site.css`: the R site's stylesheet (with the home page's gallery of cards, drawn by `homeGallery()` in app.js). `src/app.css`: the few styles R Markdown, DT and huxtable added, the match card header bands and the Cards page.
 - `src/head.html`, `src/footer.html`: the theme script (light by default, remembered per browser).
 - `src/template.html`: the page skeleton the build fills in.
 - `lib/`: the libraries, copied from the R site's lib folder, sql.js, and the Space Grotesk font of the cards

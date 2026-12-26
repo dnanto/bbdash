@@ -753,12 +753,18 @@ percentile). Using seasons rather than careers lets the best season fit under th
 axis from the 5th to the 95th percentile of players in the same position [@knutson2017].
 For goals against, fewer is better: the inner circle is the 95th percentile and the outer ring the 5th.
 Each label gives the axis name, its formula and the player's real number. The formulas use the symbols of the tables above: GP<sub>r</sub> counts games with game-by-game records, GP<sub>s</sub> games with shots recorded, the sums run over the player's games <em>m</em>, and a bracket is 1 when its condition holds. Hovering over a formula on a card says it in words. The card shows no ranks.</p>
+<p>A value <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math> is drawn at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>/</mi><msub><mi>q</mi><mn>95</mn></msub></mrow><annotation encoding="application/x-tex">x / q_{95}</annotation></semantics></math> of the way from the inner circle to the outer ring, or, where fewer is better, at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>q</mi><mn>95</mn></msub><mo>−</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>q</mi><mn>95</mn></msub><mo>−</mo><msub><mi>q</mi><mn>5</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">(q_{95} - x) / (q_{95} - q_{5})</annotation></semantics></math>, never less than 0 or more than 1. Here <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mn>5</mn></msub><annotation encoding="application/x-tex">q_{5}</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mn>95</mn></msub><annotation encoding="application/x-tex">q_{95}</annotation></semantics></math> are the 5th and 95th percentiles of
+the comparison group.</p>
 <ul>
 <li><strong>Stages.</strong> Runners are compared with runners in <!--CARDS:runner-stages--> in the league,
 goalies with goalies at <!--CARDS:goalie-stages-->. The comparison group is the pool:
 <!--CARDS:runner-pool--> and <!--CARDS:goalie-pool-->. A newcomer is measured against other newcomers, not
 against players with ten seasons behind them.</li>
 <li><strong>Career</strong> (filled shape): the player's whole career.</li>
+<li><strong>Cleanliness</strong> on the runner cards is the average of two shares, clean games and clean seasons. Most players have no penalty in
+over 90% of their games, so that share alone hardly tells them apart. A player with no penalties has 100%, however few games they
+played. On the team cards it is the share of the team's games without a penalty.</li>
 <li><strong>Best seasons</strong> (yellow line, shown at first): the player's best single season on each axis,
 counting seasons with 4 or more recorded games (games in net for goalies). It appears once a player has two such
 seasons, and the label under each axis names the season.</li>
@@ -769,6 +775,9 @@ petal per axis. The flower avoids lines between neighbouring axes, which a radar
 stats are related [@odds2011], and people read it better in a comparison of radial charts [@albo2016].</li>
 <li><strong>Early read.</strong> Under 10 recorded games (games in net for goalies), the card says the shape is
 an early read: a few games move it a lot.</li>
+<li><strong>Older seasons.</strong> Players whose seasons all have totals only, not game-by-game records, have no chart. Their card shows
+points, goals and assists per game and a bar for each season instead: goals first, then assists, on one scale. The back shows their most goals
+in one season in place of the best game. Styles and badges that need game-by-game records can't be earned there.</li>
 <li><strong>Team cards.</strong> A team plays one season, so its chart is that season: the filled shape is the team, and
 the pink dotted line the average of that season's teams. The outer ring is the level that only the top 5% of all
 teams reach, among <!--CARDS:team-pool-->. Goals and assists count for the team they were made for, so a player who
@@ -804,20 +813,46 @@ The season's other teams are listed below it in the order of the standings, with
 but with one line for all goals of a kind.</p>
 <ul>
 <li><strong>Dots</strong> are players, with their initials, in their team's colour. More points make a bigger dot, and a dot
-without lines had no assists, given or received. A dashed dot is a substitute, who had no roster spot that season.</li>
+without lines had no assists, given or received. The radius is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>7.6</mn><mo>+</mo><mn>1.15</mn><msqrt><mi>P</mi></msqrt></mrow><annotation encoding="application/x-tex">7.6 + 1.15 \sqrt{P}</annotation></semantics></math> for <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math> points. A dashed dot is a substitute, who had no roster spot that season.</li>
 <li><strong>Arrows</strong> follow the ball: a solid one from the player with the first assist to the scorer, a dotted
-one from the player with the second assist to the player with the first. Thicker means more goals, and the colour is that of the team that scored, so an
+one from the player with the second assist to the player with the first. Thicker means more goals: the width is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1.1</mn><mo>+</mo><mn>0.9</mn><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mo>min</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>n</mi><mo>,</mo><mn>7</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">1.1 + 0.9\,(\min(n, 7) - 1)</annotation></semantics></math> for <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math> goals, and the colour is that of the team that scored, so an
 arrow between two teams is a sub at work.</li>
 <li><strong>Loops</strong> are unassisted goals.</li>
 <li><strong>Position</strong> only keeps the picture readable: players who set each other up are drawn together, and each
 team has its own area.</li>
 <li><strong>Dynamic duos</strong>, on the back, are the pairs who made the most goals together: one scored and the
-other had the first or second assist.</li>
-<li><strong>Games</strong>, in the standings on the back, has a bar per game in the team's colour for the goal differential:
-up by as many goals as the team won by, down by as many as it lost by, and a dash on the line for a tie. The season's widest margin fills the row.</li>
+other had the first or second assist. For players <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>q</mi><annotation encoding="application/x-tex">q</annotation></semantics></math> that is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>g</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>s</mi><mi>g</mi></msub><mo>=</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mi>q</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mi>a</mi><msub><mn>1</mn><mi>g</mi></msub><mo>,</mo><mi>a</mi><msub><mn>2</mn><mi>g</mi></msub><mo stretchy="false" form="postfix">}</mo><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\sum_g [s_g = p][q \in \{a1_g, a2_g\}]</annotation></semantics></math>, plus the same with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>q</mi><annotation encoding="application/x-tex">q</annotation></semantics></math> swapped.</li>
+<li><strong>Goal differential</strong>, in the standings on the back, has a bar for each game: up in the team's own colour by as many goals
+as it won by, or down in the opponent's colour by as many as it lost by. The thin line on the other side is in the other team's colour, and
+a tie is two thin lines. One goal is a short bar, each further goal adds the same height, and the
+season's widest margin fills the row: the height is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mo>+</mo><mn>9</mn><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">|</mo><mi>d</mi><mo stretchy="true" form="postfix">|</mo></mrow><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>D</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">3 + 9\,(|d| - 1) / (D - 1)</annotation></semantics></math>, where <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>=</mo><mi>G</mi><msub><mi>F</mi><mi>m</mi></msub><mo>−</mo><mi>G</mi><msub><mi>A</mi><mi>m</mi></msub></mrow><annotation encoding="application/x-tex">d = GF_m - GA_m</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math> is the
+season's largest <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">|</mo><mi>d</mi><mo stretchy="true" form="postfix">|</mo></mrow><annotation encoding="application/x-tex">|d|</annotation></semantics></math>, at least 4.</li>
 </ul>
 <p>The season's <a href="#profile/seasons">profile</a> shows the same picture, larger, and every duo. Hover over a dot, arrow or loop for the names and numbers. Seasons that only have season totals show the dots
 without lines.</p>
+</div>
+<div id="network-stats" class="section level2">
+<h2>Network statistics</h2>
+<p>These use the goals of recorded games, from Autumn 2014 on. Two players are linked when they were on the same goal, as the
+scorer or with either assist.</p>
+<ul>
+<li><strong>Connector</strong> is the player who most often links others: of all pairs of other players with a goal or assist that
+season, the share whose shortest link runs through this player. Where a pair has several equally short links, each counts for its part.
+This is <em>betweenness centrality</em>:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>p</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mn>2</mn><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>n</mi><mo>−</mo><mn>2</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><msub><mo>∑</mo><mrow><mi>a</mi><mo>&lt;</mo><mi>b</mi></mrow></msub><mfrac><mrow><msub><mi>σ</mi><mrow><mi>a</mi><mi>b</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>p</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><msub><mi>σ</mi><mrow><mi>a</mi><mi>b</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">C(p) = \frac{2}{(n - 1)(n - 2)} \sum_{a &lt; b} \frac{\sigma_{ab}(p)}{\sigma_{ab}}</annotation></semantics></math>, where <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math> is the number of players with a goal or
+assist, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math> are two of them other than <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mrow><mi>a</mi><mi>b</mi></mrow></msub><annotation encoding="application/x-tex">\sigma_{ab}</annotation></semantics></math> is the number of shortest links between them and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mrow><mi>a</mi><mi>b</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>p</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\sigma_{ab}(p)</annotation></semantics></math> the
+number of those through <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>. The Connector is the player with the largest <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>p</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">C(p)</annotation></semantics></math>. It often goes to someone who played for several teams, not to the points
+leader. It is shown for seasons of 9 or more games when it reaches 10%. One or two assists can decide it, so read it as a curiosity, not a rating.
+It is not the runner style of the same name, which is about how many different teammates a player combines with.</li>
+<li><strong>League mixing</strong> is the share of a season's assists where the helper and the scorer were on different rosters, so
+at least one of them was a sub: <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mo>⋅</mo><msub><mi>A</mi><mi>x</mi></msub><mi>/</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">100 \cdot A_x / A</annotation></semantics></math>, with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>A</mi><mi>x</mi></msub><annotation encoding="application/x-tex">A_x</annotation></semantics></math> those assists and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math> all assists. It can also rise because subs were recorded more carefully.</li>
+<li><strong>Degrees of separation</strong>, on a player's profile, counts the steps from one player to another through shared goals,
+over all recorded seasons. The route shown is one of the shortest; there can be others. It starts with the route to the
+league's best connected player, the one with the fewest steps to everyone else on average. That average is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>1</mn><msub><mi>n</mi><mi>p</mi></msub></mfrac><msub><mo>∑</mo><mi>q</mi></msub><mi>d</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>p</mi><mo>,</mo><mi>q</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{1}{n_p} \sum_q d(p, q)</annotation></semantics></math>, where <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>p</mi><mo>,</mo><mi>q</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">d(p, q)</annotation></semantics></math> is the steps from <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math> to <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>q</mi><annotation encoding="application/x-tex">q</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>n</mi><mi>p</mi></msub><annotation encoding="application/x-tex">n_p</annotation></semantics></math> the number of players <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math> can reach.</li>
+<li><strong>Two-way duos</strong> are partners who have each set up the other, first or second assist, the largest exchange first. Each direction is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>g</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>s</mi><mi>g</mi></msub><mo>=</mo><mi>q</mi><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mi>p</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mi>a</mi><msub><mn>1</mn><mi>g</mi></msub><mo>,</mo><mi>a</mi><msub><mn>2</mn><mi>g</mi></msub><mo stretchy="false" form="postfix">}</mo><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\sum_g [s_g = q][p \in \{a1_g, a2_g\}]</annotation></semantics></math>: the goals by <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>q</mi><annotation encoding="application/x-tex">q</annotation></semantics></math> that <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math> assisted.</li>
+</ul>
 </div>
 <div id="styles" class="section level2">
 <h2>Styles</h2>
@@ -827,7 +862,8 @@ belongs to an axis, that axis is drawn in orange. The back of the card gives the
 style.</p>
 <ul>
 <li><strong>How a style is earned.</strong> The player's value is compared with the eligible pool players: the
-share of them with a lower value is the player's standing. Volume styles need a standing of at least 0.5 (half of
+share of them with a lower value is the player's standing: <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><msubsup><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></msubsup><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mi>i</mi></msub><mo>&lt;</mo><mi>x</mi><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">s(x) = \frac{1}{N} \sum_{i=1}^{N} [x_i &lt; x]</annotation></semantics></math> for a value <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math> and the <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+pool players' values <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>, or <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mi>i</mi></msub><mo>&gt;</mo><mi>x</mi><mo stretchy="true" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[x_i &gt; x]</annotation></semantics></math> where lower is better. Volume styles need a standing of at least 0.5 (half of
 them lower), the others, which describe how a player plays rather than how much, at least 0.75 (the top quarter). A value of zero
 never earns a style, and each style needs a minimum number of goals, points or games, so that one lucky game
 does not decide it.</li>
@@ -843,19 +879,43 @@ the game clock.</li>
 <li><strong>Team styles</strong> compare a team with <!--CARDS:team-pool-->, of any season, and need the top quarter. A
 champion or finalist shows that first, then up to two styles; other teams show up to three.</li>
 <li><strong>Season styles</strong> compare a season with the <!--CARDS:season-pool-->, and need the top quarter. A season
-shows up to three; many have none.</li>
+shows up to three, the most unusual first.</li>
+</ul>
+<p>The <strong>Formula</strong> column gives the value, and under it the standing <em>s</em> it needs and the other conditions. Badges have no standing,
+only a condition. A bracket is 1 when its condition holds and 0 otherwise. The abbreviations are those of the tables above, and hovering over a chip
+or badge anywhere on the site shows its formula. The other symbols:</p>
+<ul>
+<li><strong>Runners.</strong> G<sub>r</sub>, A<sub>r</sub>, P<sub>r</sub> and GP<sub>r</sub> are goals, assists, points and games with game-by-game
+records, and P<sub>t</sub> points with a recorded time. <em>j</em> runs over the recorded goals the player has a point on: n<sub>j</sub> is the goal's
+number in the game, S<sub>j</sub> and O<sub>j</sub> the scoring team's and the other team's goals after it, h<sub>j</sub> the half and c<sub>j</sub>
+the time left on the clock. b<sub>k</sub> is the goals made together with teammate <em>k</em>. <em>v</em> runs over the kinds of goal: EV, PP, SH, EN,
+opening, tying, go-ahead and game-winning.</li>
+<li><strong>Subs.</strong> P<sub>u</sub> is points for a team the player had no roster spot on, and N<sub>s</sub> the number of such teams in
+season <em>s</em>. For a goalie, the teams they kept goal for.</li>
+<li><strong>Goalies.</strong> <em>m</em> runs over the games in net, in order. GA<sub>1</sub> and GA<sub>2</sub> are goals against in the first and
+second half, PEN<sub>m</sub> the penalties of the goalie's team and PPGA<sub>m</sub> the power-play goals the goalie allowed. Bounce-back leaves
+out a last game that has no next one.</li>
+<li><strong>Teams.</strong> N is the players on the roster, P<sub>i</sub> the points of player <em>i</em> for the team, d<sub>m</sub> the goals
+between the teams in game <em>m</em>, W<sub>o</sub> the wins against opponent <em>o</em> and N<sub>o</sub> the number of opponents.
+f<sub>m</sub> is 1 when the team scored first and &pi;<sub>m</sub> the period of the winning goal.</li>
+<li><strong>Seasons.</strong> Counts are for the whole league. w<sub>t</sub> = (W + T / 2) / GP is team <em>t</em>'s share of possible points, and a
+star marks the champions. N<sub>p</sub> is the players with a point, N<sub>k</sub> the players in group <em>k</em> of those linked through assists,
+A<sub>x</sub> the assists between players of different teams and G<sub>1</sub>, G<sub>2</sub>, G<sub>3</sub> the goals of the three top scorers.</li>
+<li><strong>All.</strong> C<sub>m</sub> is 1 for the championship game, CH is seasons with the champions and RU seasons with the runner-up.</li>
 </ul>
 <table class="table table-condensed">
 <colgroup>
-<col width="26%" />
-<col width="10%" />
-<col width="64%" />
+<col width="17%" />
+<col width="9%" />
+<col width="40%" />
+<col width="34%" />
 </colgroup>
 <thead>
 <tr class="header">
 <th align="left">Style</th>
 <th align="left">Card</th>
 <th align="left">How it is earned</th>
+<th align="left">Formula</th>
 </tr>
 </thead>
 <tbody>
@@ -869,18 +929,22 @@ shows up to three; many have none.</li>
 in the order of this table. Where a player has earned several steps of one kind, such as 50 and 100
 games, the card shows only the biggest. Career counts include the older seasons that only have season totals;
 badges about a single game count only games with game-by-game records.
-Team cards have their own badges, for that team's season.</p>
+Team cards have their own badges, for that team's season, and so do season cards, for the league as a whole: at most five,
+in the order of this table. The older seasons that only have season totals can earn only the badges that need no games.
+The formulas use the symbols listed under <a href="#reference/glossary/styles">Styles</a>.</p>
 <table class="table table-condensed">
 <colgroup>
-<col width="26%" />
-<col width="10%" />
-<col width="64%" />
+<col width="17%" />
+<col width="9%" />
+<col width="40%" />
+<col width="34%" />
 </colgroup>
 <thead>
 <tr class="header">
 <th align="left">Badge</th>
 <th align="left">Card</th>
 <th align="left">How it is earned</th>
+<th align="left">Formula</th>
 </tr>
 </thead>
 <tbody>
@@ -898,7 +962,7 @@ total G/GP is all goals over all games played and SV% is all saves over
 all shots. Columns that cannot be added up, such as a team or a season,
 are left blank.</li>
 <li><strong>WIN%.</strong> In the TEAMS tab, WIN% is the share of
-possible points: wins plus half of ties, over games played.</li>
+possible points: wins plus half of ties, over games played, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mo>⋅</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>W</mi><mo>+</mo><mi>T</mi><mi>/</mi><mn>2</mn><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mi>G</mi><mi>P</mi></mrow><annotation encoding="application/x-tex">100 \cdot (W + T / 2) / GP</annotation></semantics></math>.</li>
 <li><strong>Champions.</strong> Champions come from the list the
 league’s officials provided, not from the scores. The database marks the
 champion team of each season and, where it has the game, the

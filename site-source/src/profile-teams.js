@@ -8,18 +8,18 @@ function pfTabs(on) {
     return "<a href='" + x[0] + "'" + (x[1] === on ? " aria-current='page'" : '') + '>' + x[1] + '</a>';
   }).join('') + '</nav></div>';
 }
-function pfTile(v, k, s) { return "<div class='pf-tile'><div class='k'>" + k + "</div><div class='v'>" + v + '</div>' + (s ? "<div class='s'>" + s + '</div>' : '') + '</div>'; }
+function pfTile(v, k, s, formula) { return "<div class='pf-tile'" + (formula ? " title='Formula: " + esc(formula) + "'" : '') + "><div class='k'>" + k + "</div><div class='v'>" + v + '</div>' + (s ? "<div class='s'>" + s + '</div>' : '') + '</div>'; }
 function pfPct(a, b, d) { return b ? (100 * a / b).toFixed(d || 0) + '%' : 'N/A'; }
-function pfChips(styles) {   // the card's styles, linked to the glossary
-  return styles.map(function (x, i) { return "<a class='pf-sig" + (i ? ' more' : '') + "' href='#reference/glossary/styles' title='" + esc(x[1]) + "'>" + esc(x[0]) + '</a>'; }).join('');
+function pfChips(styles, K) {   // the card's styles, linked to the glossary
+  return styles.map(function (x, i) { return "<a class='pf-sig" + (i ? ' more' : '') + "' href='#reference/glossary/styles' title='" + esc(x[1] + formulaTip(K, x[0])) + "'>" + esc(x[0]) + '</a>'; }).join('');
 }
 function pfMatchLink(seasonId, g, html) { return "<a href='#season/" + seasonId + '/matches/week-' + g.week + '/game-' + g.game + "'>" + html + '</a>'; }
 // A picker like the players': items are {id, value, note}, kind is teams or seasons
 function pfPick(kind, one, open, place) {
-  return "<div class='card-picker'><label for='pf-pick'>" + (open ? 'Open another ' + one : 'Pick a ' + one) + "</label><div class='card-pick-row'>" +
+  return "<div><div class='card-picker'><label for='pf-pick'>" + (open ? 'Open another ' + one : 'Pick a ' + one) + "</label><div class='card-pick-row'>" +
     "<input id='pf-pick' type='text' placeholder='" + place + "' autocomplete='off' spellcheck='false'>" +
     "<button type='button' class='card-btn' id='pf-go'>Open</button><button type='button' class='card-btn ghost' id='pf-random'>Random " + one + '</button></div>' +
-    "<p class='card-msg' id='pf-msg' aria-live='polite'></p></div>";
+    "<p class='card-msg' id='pf-msg' aria-live='polite'></p></div></div>";
 }
 function pfWirePick(kind, one, items) {
   var input = document.getElementById('pf-pick'), msg = document.getElementById('pf-msg'), by = keyBy(items, 'value');
@@ -121,7 +121,7 @@ function renderTeamProfile(arg) {
   var sum = function (rows, k) { return rows.reduce(function (a, g) { return a + (g[k] || 0); }, 0); };
   var cap = t.people.filter(function (p) { return p.captain && p.rostered; }).map(function (p) { return playerLink(p.name); });
   var head = pfTabs('Teams') + "<div class='page-head pf-top'><div class='pf-id'><div class='pf-tags'>" +
-    (t.role ? "<span class='pf-tag'>" + (t.role === 'Champion' ? 'Champions' : 'Finalists') + '</span>' : '') + pfChips(t.styles) + '</div>' +
+    (t.role ? "<span class='pf-tag'>" + (t.role === 'Champion' ? 'Champions' : 'Finalists') + '</span>' : '') + pfChips(t.styles, CARDS_CFG.team) + '</div>' +
     "<h1><i class='pf-swatch' style='background:" + t.color + "'></i>" + esc(t.name) + '</h1>' +
     "<p class='pf-line'>" + seasonLink(sid, esc(s.label)) + (t.in_progress ? ' &middot; in progress' : '') + (cap.length ? ' &middot; Captain' + (cap.length > 1 ? 's ' : ' ') + cap.join(' and ') : '') + '</p>' +
     "<p class='pf-links'><a href='#cards/teams/" + t.id + "'>Card</a>" + (t.GP ? "<a href='#season/" + sid + "/standings/team-stats'>Team stats</a><a href='#season/" + sid + "/results'>Results</a>" : '') + '</p></div></div>';
@@ -133,15 +133,15 @@ function renderTeamProfile(arg) {
       pfTile(t.A, 'Assists', t.GF ? (t.A / t.GF).toFixed(2) + ' a goal' : ''), pfTile(t.scorers + ' of ' + t.players, 'On the scoresheet', 'players on the roster with a point'));
     if (sh.length) {
       var sf = sum(sh, 'SF'), sa = sum(sh, 'SA'), n = sh.length < t.GP ? 'in ' + sh.length + ' of ' + t.GP + ' games' : '';
-      tiles.push(pfTile(pfPct(sf, sf + sa), 'Share of shots', sf + ' for, ' + sa + ' against' + (n ? ', ' + n : '')), pfTile(pfPct(sum(sh, 'GF'), sf, 1), 'Shooting %', n), pfTile(sa ? pfPct(sa - sum(sh, 'GA'), sa, 1) : 'N/A', 'Save %', n));
+      tiles.push(pfTile(pfPct(sf, sf + sa), 'Share of shots', sf + ' for, ' + sa + ' against' + (n ? ', ' + n : ''), 'SF / (SF + SA)'), pfTile(pfPct(sum(sh, 'GF'), sf, 1), 'Shooting %', n, 'GF / SF'), pfTile(sa ? pfPct(sa - sum(sh, 'GA'), sa, 1) : 'N/A', 'Save %', n, '1 − GA / SA'));
     }
-    if (pg.length) tiles.push(pfTile(sum(pg, 'PPG') + ' of ' + sum(pg, 'PPO'), 'Power play', 'goals on opponents\' penalties'),
-      pfTile(sum(pg, 'PEN') - sum(pg, 'PPGA') + ' of ' + sum(pg, 'PEN'), 'Penalties killed', sum(games, 'PIM') + ' penalty minutes'));
+    if (pg.length) tiles.push(pfTile(sum(pg, 'PPG') + ' of ' + sum(pg, 'PPO'), 'Power play', 'goals on opponents\' penalties', 'PP% = PPG / PPO'),
+      pfTile(sum(pg, 'PEN') - sum(pg, 'PPGA') + ' of ' + sum(pg, 'PEN'), 'Penalties killed', sum(games, 'PIM') + ' penalty minutes', 'PK% = 1 − PPGA / PEN'));
     if (t.comebacks) tiles.push(pfTile(t.comebacks, 'Comeback wins', 'after trailing'));
     if (t.win_streak > 1) tiles.push(pfTile(t.win_streak, 'Longest win streak', 'games'));
   } else tiles.push(pfTile(t.GF, 'Goals', ''), pfTile(t.A, 'Assists', ''), pfTile(t.players, 'Players', ''));
   var html = head + pfPick('teams', 'team', true, 'Type a team, season or year') + "<section class='card pf-card'><h2>The season</h2><div class='pf-tiles'>" + tiles.join('') + '</div>' +
-    (t.badges.length ? "<h3>Badges</h3><div class='pf-badges'>" + t.badges.map(function (b) { return "<a class='pf-badge' href='#reference/glossary/badges' title='" + esc(b.description) + "'>" + esc(b.name) + '</a>'; }).join('') + '</div>' : '') +
+    (t.badges.length ? "<h3>Badges</h3><div class='pf-badges'>" + t.badges.map(function (b) { return "<a class='pf-badge' href='#reference/glossary/badges' title='" + esc(b.description + formulaTip(CARDS_CFG.team, b.name, 'badges')) + "'>" + esc(b.name) + '</a>'; }).join('') + '</div>' : '') +
     (t.GP ? '' : "<p class='pf-muted'>This season only has season totals, so there are no games, shots or assist pairs to show.</p>") + '</section>';
   var td = function (k, label, align) { return { key: k, label: label, align: align || 'center' }; };
   if (games.length) {
@@ -218,13 +218,17 @@ function renderSeasonProfile(arg) {
   var tl = function (t, html) { return "<a class='player-link' href='#profile/teams/" + t.id + "'>" + html + '</a>'; };
   var at = '#season/' + s.id, head = pfTabs('Seasons') + "<div class='season-bar'><nav aria-label='Breadcrumb' class='crumbs'><a href='#profile/seasons'>Seasons</a> / " + s.year + "</nav><div class='season-step'>" +
     (older ? "<a rel='prev' href='#profile/seasons/" + older.id + "'>&larr; " + esc(older.label) + '</a>' : '') + (newer ? "<a rel='next' href='#profile/seasons/" + newer.id + "'>" + esc(newer.label) + ' &rarr;</a>' : "<span class='muted'>Latest season</span>") + '</div></div>' +
-    "<div class='page-head pf-top'><div class='pf-id'><div class='pf-tags'>" + (s.live ? "<span class='pf-tag'>In progress</span>" : '') + pfChips(s.styles) + '</div><h1>' + esc(s.label) + '</h1>' +
+    "<div class='page-head pf-top'><div class='pf-id'><div class='pf-tags'>" + (s.live ? "<span class='pf-tag'>In progress</span>" : '') + pfChips(s.styles, CARDS_CFG.season) + '</div><h1>' + esc(s.label) + '</h1>' +
     "<p class='pf-line'>" + (s.champ ? 'Champions ' + tl(s.champ, chip(s.champ.color, esc(s.champ.name))) : s.live ? '' : 'No champion recorded') + '</p>' +
-    (s.dates ? "<p class='pf-muted'>" + seasonDates(s) + '</p>' : '') + "<p class='pf-links'><a href='#cards/seasons/" + s.id + "'>Card</a>" + (s.GP ? "<a href='" + at + "'>Full season stats</a>" : '') + '</p></div></div>';
+    (s.dates ? "<p class='pf-muted'>" + seasonDates(s) + '</p>' : '') +
+    (s.badges.length ? "<div class='pf-badges'>" + s.badges.map(function (b) { return "<a class='pf-badge' href='#reference/glossary/badges' title='" + esc(b.description + formulaTip(CARDS_CFG.season, b.name, 'badges')) + "'>" + esc(b.name) + '</a>'; }).join('') + '</div>' : '') + "<p class='pf-links'><a href='#cards/seasons/" + s.id + "'>Card</a>" + (s.GP ? "<a href='" + at + "'>Full season stats</a>" : '') + '</p></div></div>';
   var tiles = [pfTile(n, 'Teams', ''), pfTile(s.people.size, 'Players', s.P.size + ' with a point')];
   if (s.GP) tiles.push(pfTile(s.GP, 'Games', s.close + ' tied or decided by one'));
   tiles.push(pfTile(s.G, 'Goals', s.GP ? (s.G / s.GP).toFixed(1) + ' a game' : ''), pfTile(s.A, 'Assists', s.G ? (s.A / s.G).toFixed(2) + ' a goal' : ''));
   if (s.GP) tiles.push(pfTile(s.hat, 'Hat tricks', ''), pfTile(s.sho, 'Shutouts', ''), pfTile(s.cb, 'Comeback wins', 'after trailing'), pfTile(s.ppg, 'Power-play goals', s.shg + ' short-handed'));
+  if (s.GP && s.A) tiles.push(pfTile(Math.round(100 * s.cross / s.A) + '%', "<a href='#reference/glossary/network-stats'>League mixing</a>", s.cross + ' of ' + s.A + ' assists between players of different teams', 'Aₓ / A'));
+  var con = seasonConnector(s);
+  if (con) tiles.push(pfTile(con.ids.map(function (p) { return "<a href='" + esc(cProfile(player[p])) + "'>" + esc(player[p]) + '</a>'; }).join(', '), "<a href='#reference/glossary/network-stats'>Connector</a>", 'on the shortest link between ' + Math.floor(con.share * 100 + .5) + '% of pairs of other players', 'maxₚ ∑ (shortest links through p / all shortest links), per pair of other players'));
   if (s.final) tiles.push(pfTile(Math.max(s.final[1], s.final[2]) + '-' + Math.min(s.final[1], s.final[2]), 'Final', esc(s.teams[s.final[s.final[1] >= s.final[2] ? 0 : 3]].name) + ' over ' + esc(s.teams[s.final[s.final[1] >= s.final[2] ? 3 : 0]].name)));
   var td = function (k, label, align) { return { key: k, label: label, align: align || 'center' }; };
   var T = teamData().by, table = s.table.map(function (t) {

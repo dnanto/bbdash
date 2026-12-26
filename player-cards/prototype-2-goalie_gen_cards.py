@@ -146,7 +146,7 @@ def card(name):
 </div>
 </div>
 ''' % dict(prof=cards_config.go(cards_config.profile_link(name)), curgo=cards_config.go('#profile/seasons/%d' % cur['season_id']),
-           chartgo=cards_config.go(cards_config.GLOSSARY + 'card-chart'), chips=cards_config.chips(r), ring=cards_config.ring_note(K, r), legend=cards_config.legend(K, r, '#A5B4FC', 'rgba(165,180,252,.24)'), first=E(first), last=E(last), color=E(cur['color'] or '#666'), team=E(team),
+           chartgo=cards_config.go(cards_config.GLOSSARY + 'card-chart'), chips=cards_config.chips(r, K), ring=cards_config.ring_note(K, r), legend=cards_config.legend(K, r, '#A5B4FC', 'rgba(165,180,252,.24)'), first=E(first), last=E(last), color=E(cur['color'] or '#666'), team=E(team),
            cur="%s %d" % (SEAS[cur['season']], cur['year']), y0=y0, gp=tot['GP'], sv=tot['SV'] or 0, svp=pct(tot['SV'] or 0, tot['SH'] or 0),
            sho=tot['SHO'], svg=svg,
            aria="Goaltending style chart. %s" % cards_config.aria(K, r)) + TAIL

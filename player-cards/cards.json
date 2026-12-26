@@ -19,6 +19,9 @@
     "'eligible' is true, after the others (in place of the last one when the card is full). With no style, the first",
     "fallback whose 'when' is true. 'reason' is the line shown with the style; 'axis' is the chart axis it",
     "highlights when it comes first.",
+    "Every style and badge has a 'formula', and a style may have 'needs' (its minimum counts): text for the glossary and the",
+    "tooltips, with _x or _{xy} as a subscript. They are written by hand, so change them together with 'value', 'eligible' or 'earned'.",
+    "Runners without a recorded game (GPR = 0, only seasons with totals) get a card with their seasons in place of the chart.",
     "Badges: shown in this order, at most max_badges; an earned badge hides the badges it replaces.",
     "Team: the team cards (team-cards/prototype-1-team_gen_cards.py and the Cards page). One row of 'stats' per team, a team",
     "being one season; 'games' lists its games and 'players' its roster and substitutes. The ring is the percentiles of all",
@@ -30,7 +33,7 @@
   ],
   "runner": {
     "label": "Runner",
-    "eligible": "GPR > 0",
+    "eligible": "GPR > 0 OR GP > 0",
     "pool": "GPR >= 8",
     "pool_description": "runners with 8 or more recorded games",
     "stats": [
@@ -62,7 +65,7 @@
       "       COALESCE(gw.GWP, 0) AS GWP, COALESCE(gw.GWG, 0) AS GWG, COALESCE(mo.HAT, 0) AS HAT,",
       "       COALESCE(mp.n, 0) AS multi_point_games, COALESCE(pg.n, 0) AS penalty_games,",
       "       COALESCE(rs.champion, 0) AS champion_seasons, COALESCE(rs.finalist, 0) AS finalist_seasons,",
-      "       COALESCE(rs.clean, 0) AS clean_seasons,",
+      "       COALESCE(rs.clean, 0) AS clean_seasons, cs.share AS clean_season_share,   -- share of the seasons with 4+ recorded games without a penalty",
       "       COALESCE(iv.P, 0) AS rec_P, COALESCE(iv.G, 0) AS rec_G, COALESCE(iv.opener, 0) AS opener_P,",
       "       COALESCE(iv.trailing, 0) AS trailing_P, COALESCE(iv.timed, 0) AS timed_P, COALESCE(iv.late, 0) AS late_P,",
       "       COALESCE(iv.pp, 0) AS pp_P, COALESCE(iv.sh, 0) AS sh_P,",
@@ -85,6 +88,9 @@
       "LEFT JOIN v_runner_moment AS mo ON mo.name = r.name",
       "LEFT JOIN (SELECT name, COUNT(*) AS n FROM v_runner_game WHERE P >= 2 GROUP BY name) AS mp ON mp.name = r.name",
       "LEFT JOIN (SELECT offender, COUNT(DISTINCT match_id) AS n FROM v_penalty GROUP BY offender) AS pg ON pg.offender = r.name",
+      "LEFT JOIN (SELECT s.name, AVG(p.offender IS NULL) AS share FROM v_runner_rate_season AS s",
+      "           LEFT JOIN (SELECT DISTINCT season_id, offender FROM v_penalty) AS p ON p.season_id = s.season_id AND p.offender = s.name",
+      "           WHERE s.GP >= 4 AND s.season_id IN (SELECT season_id FROM v_penalty) GROUP BY s.name) AS cs ON cs.name = r.name",
       "LEFT JOIN (SELECT name, SUM(role = 'Champion') AS champion, SUM(role = 'Runner-up') AS finalist,",
       "                  SUM(PIM = 0 AND COALESCE(GP, 0) >= 5) AS clean",
       "           FROM v_runner_season GROUP BY name) AS rs ON rs.name = r.name",
@@ -149,10 +155,10 @@
       {
         "key": "clean",
         "label": "CLEANLINESS",
-        "formula": "&#8721;_m [PEN_m = 0] / GP_r",
-        "value": "MAX(0.0, 1 - 1.0 * penalty_games / GPR)",
-        "format": "{v:%} games clean",
-        "description": "The share of recorded games without a penalty."
+        "formula": "&#189; (GP_c / GP_r + SZN_c / SZN_r)",
+        "value": "(MAX(0.0, 1 - 1.0 * penalty_games / GPR) + COALESCE(clean_season_share, MAX(0.0, 1 - 1.0 * penalty_games / GPR))) / 2",
+        "format": "{v:%} clean overall",
+        "description": "The average of two shares: the recorded games without a penalty, and the seasons without one (GP<sub>c</sub> and SZN<sub>c</sub>, c for clean). SZN<sub>r</sub> counts the seasons with 4 or more recorded games for the player, leaving out seasons where no penalties were written down. A player with no such season has only the share of games."
       },
       {
         "key": "pts",
@@ -191,7 +197,7 @@
       "season_games": "GPR",
       "season_min_games": 4,
       "season_stats": [
-        "SELECT r.name, r.season_id, r.GP, r.GP AS GPR, r.G, r.A, r.PTG, COALESCE(gw.GWP, 0) AS GWP, COALESCE(pg.n, 0) AS penalty_games",
+        "SELECT r.name, r.season_id, r.GP, r.GP AS GPR, r.G, r.A, r.PTG, COALESCE(gw.GWP, 0) AS GWP, COALESCE(pg.n, 0) AS penalty_games, 1.0 * (pg.n IS NULL) AS clean_season_share",
         "FROM v_runner_rate_season AS r",
         "LEFT JOIN v_runner_gw_season AS gw ON gw.season_id = r.season_id AND gw.name = r.name",
         "LEFT JOIN (SELECT season_id, offender, COUNT(DISTINCT match_id) AS n FROM v_penalty GROUP BY season_id, offender) AS pg",
@@ -209,7 +215,9 @@
           "min_pct": 0.9,
           "only_if_others_below": 0.8,
           "reason": "printf('%d seasons in the league', SZN)",
-          "description": "Seasons in the league (SZN) in the top tenth of the pool, when no other style reaches the top fifth."
+          "description": "Seasons in the league (SZN) in the top tenth of the pool, when no other style reaches the top fifth.",
+          "formula": "SZN",
+          "needs": "s < 0.8 for every other style"
         },
         {
           "name": "Scorer",
@@ -219,7 +227,9 @@
           "eligible": "G >= 3",
           "min_pct": 0.5,
           "reason": "printf('%.2f goals a game', 1.0 * G / GP)",
-          "description": "Goals per game above the middle of the pool. Needs 3 goals."
+          "description": "Goals per game above the middle of the pool. Needs 3 goals.",
+          "formula": "G / GP",
+          "needs": "G ≥ 3"
         },
         {
           "name": "Playmaker",
@@ -229,7 +239,9 @@
           "eligible": "A >= 3",
           "min_pct": 0.5,
           "reason": "printf('%.2f assists a game', 1.0 * A / GP)",
-          "description": "Assists per game above the middle of the pool. Needs 3 assists."
+          "description": "Assists per game above the middle of the pool. Needs 3 assists.",
+          "formula": "A / GP",
+          "needs": "A ≥ 3"
         },
         {
           "name": "Closer",
@@ -239,7 +251,9 @@
           "eligible": "GWP >= 2",
           "min_pct": 0.5,
           "reason": "printf('%d game-winning points', GWP)",
-          "description": "Game-winning points per game above the middle of the pool. Needs 2 game-winning points."
+          "description": "Game-winning points per game above the middle of the pool. Needs 2 game-winning points.",
+          "formula": "GWP / GP",
+          "needs": "GWP ≥ 2"
         },
         {
           "name": "Reliable",
@@ -249,7 +263,9 @@
           "eligible": "PTG >= 3",
           "min_pct": 0.5,
           "reason": "printf('a point in %d%% of games', round(100.0 * PTG / GPR))",
-          "description": "A point in more of their recorded games than the middle of the pool. Needs 3 games with a point."
+          "description": "A point in more of their recorded games than the middle of the pool. Needs 3 games with a point.",
+          "formula": "PTG / GP_r",
+          "needs": "PTG ≥ 3"
         },
         {
           "name": "Finisher",
@@ -258,7 +274,9 @@
           "eligible": "rec_P >= 5",
           "min_pct": 0.75,
           "reason": "printf('%d of %d points are goals', rec_G, rec_P)",
-          "description": "Goals make up more of their points than for three quarters of the pool. Needs 5 points in recorded games."
+          "description": "Goals make up more of their points than for three quarters of the pool. Needs 5 points in recorded games.",
+          "formula": "G_r / P_r",
+          "needs": "P_r ≥ 5"
         },
         {
           "name": "Setter-up",
@@ -267,7 +285,9 @@
           "eligible": "rec_P >= 5",
           "min_pct": 0.75,
           "reason": "printf('%d of %d points are assists', rec_P - rec_G, rec_P)",
-          "description": "Assists make up more of their points than for three quarters of the pool. Needs 5 points in recorded games."
+          "description": "Assists make up more of their points than for three quarters of the pool. Needs 5 points in recorded games.",
+          "formula": "A_r / P_r",
+          "needs": "P_r ≥ 5"
         },
         {
           "name": "Ice breaker",
@@ -276,7 +296,9 @@
           "eligible": "rec_P >= 5 AND opener_P >= 2",
           "min_pct": 0.75,
           "reason": "printf('%d of %d points opened the scoring', opener_P, rec_P)",
-          "description": "Points on a game's first goal make up more of their points than for three quarters of the pool. Needs 5 points, 2 of them on a first goal."
+          "description": "Points on a game's first goal make up more of their points than for three quarters of the pool. Needs 5 points, 2 of them on a first goal.",
+          "formula": "∑_j [n_j = 1] / P_r",
+          "needs": "P_r ≥ 5, ∑_j [n_j = 1] ≥ 2"
         },
         {
           "name": "Comeback",
@@ -285,7 +307,9 @@
           "eligible": "rec_P >= 5 AND trailing_P >= 2",
           "min_pct": 0.75,
           "reason": "printf('%d of %d points came with the team behind', trailing_P, rec_P)",
-          "description": "Points scored while their team was behind make up more of their points than for three quarters of the pool. Needs 5 points, 2 of them from behind."
+          "description": "Points scored while their team was behind make up more of their points than for three quarters of the pool. Needs 5 points, 2 of them from behind.",
+          "formula": "∑_j [S_j − 1 < O_j] / P_r",
+          "needs": "P_r ≥ 5, ∑_j [S_j − 1 < O_j] ≥ 2"
         },
         {
           "name": "Crunch time",
@@ -294,7 +318,9 @@
           "eligible": "timed_P >= 5 AND late_P >= 2",
           "min_pct": 0.75,
           "reason": "printf('%d of %d timed points in the last five minutes', late_P, timed_P)",
-          "description": "Points in the last five minutes of the second half make up more of their points with a recorded time than for three quarters of the pool. Needs 5 timed points, 2 of them late. It says when the points came, not that the player rises to the moment."
+          "description": "Points in the last five minutes of the second half make up more of their points with a recorded time than for three quarters of the pool. Needs 5 timed points, 2 of them late. It says when the points came, not that the player rises to the moment.",
+          "formula": "∑_j [h_j = 2][c_j ≤ 5:00] / P_t",
+          "needs": "P_t ≥ 5, ∑_j [h_j = 2][c_j ≤ 5:00] ≥ 2"
         },
         {
           "name": "Power play",
@@ -303,7 +329,9 @@
           "eligible": "pp_P >= 3",
           "min_pct": 0.75,
           "reason": "printf('%d power-play points', pp_P)",
-          "description": "Power-play points make up more of their points than for three quarters of the pool. Needs 3 power-play points."
+          "description": "Power-play points make up more of their points than for three quarters of the pool. Needs 3 power-play points.",
+          "formula": "∑_j PP_j / P_r",
+          "needs": "∑_j PP_j ≥ 3"
         },
         {
           "name": "Penalty killer",
@@ -312,7 +340,9 @@
           "eligible": "sh_P >= 2",
           "min_pct": 0.75,
           "reason": "printf('%d shorthanded points', sh_P)",
-          "description": "Shorthanded points per recorded game above three quarters of the pool. Needs 2 shorthanded points."
+          "description": "Shorthanded points per recorded game above three quarters of the pool. Needs 2 shorthanded points.",
+          "formula": "∑_j SH_j / GP_r",
+          "needs": "∑_j SH_j ≥ 2"
         },
         {
           "name": "Connector",
@@ -321,7 +351,9 @@
           "eligible": "joint_P >= 8",
           "min_pct": 0.75,
           "reason": "printf('combined with %d different teammates', partners)",
-          "description": "Their goals and assists are spread over more different teammates than for three quarters of the pool. Needs 8 points with a teammate."
+          "description": "Their goals and assists are spread over more different teammates than for three quarters of the pool. Needs 8 points with a teammate.",
+          "formula": "∑_k [b_k ≥ 1] / ∑_k b_k",
+          "needs": "∑_k b_k ≥ 8"
         },
         {
           "name": "Duo",
@@ -330,7 +362,9 @@
           "eligible": "joint_P >= 8 AND duo_P >= 5",
           "min_pct": 0.75,
           "reason": "printf('%d points together with %s', duo_P, duo_name)",
-          "description": "One teammate takes part in more of their goals and assists than for three quarters of the pool; the card names them. Needs 8 points with a teammate, 5 with that one."
+          "description": "One teammate takes part in more of their goals and assists than for three quarters of the pool; the card names them. Needs 8 points with a teammate, 5 with that one.",
+          "formula": "max_k b_k / ∑_k b_k",
+          "needs": "∑_k b_k ≥ 8, max_k b_k ≥ 5"
         },
         {
           "name": "Versatile",
@@ -339,7 +373,9 @@
           "eligible": "rec_P >= 8 AND point_kinds >= 6",
           "min_pct": 0.5,
           "reason": "printf('points on %d of 8 kinds of goal', point_kinds)",
-          "description": "Points on more of the 8 kinds of goal (even strength, power play, short-handed, empty net; opening, tying, go-ahead, game-winning) than the middle of the pool. Needs 8 recorded points and 6 kinds."
+          "description": "Points on more of the 8 kinds of goal (even strength, power play, short-handed, empty net; opening, tying, go-ahead, game-winning) than the middle of the pool. Needs 8 recorded points and 6 kinds.",
+          "formula": "∑_v [P_v ≥ 1] / 8",
+          "needs": "P_r ≥ 8, ∑_v [P_v ≥ 1] ≥ 6"
         },
         {
           "name": "Roamer",
@@ -348,7 +384,9 @@
           "eligible": "sub_P >= 2 AND sub_teams >= 2",
           "min_pct": 0.5,
           "reason": "printf('%d of %d points as a sub, for %d teams', sub_P, sub_rec_P, sub_teams)",
-          "description": "More of their recorded points came as a sub (for a team they had no roster spot on) than for the middle of the pool. Needs 2 points as a sub and 2 teams subbed for."
+          "description": "More of their recorded points came as a sub (for a team they had no roster spot on) than for the middle of the pool. Needs 2 points as a sub and 2 teams subbed for.",
+          "formula": "P_u / P_r",
+          "needs": "P_u ≥ 2, ∑_s N_s ≥ 2"
         },
         {
           "name": "Clean player",
@@ -357,7 +395,9 @@
           "eligible": "penalty_games = 0 AND GPR >= 8",
           "always": true,
           "reason": "printf('no penalty in %d recorded games', GPR)",
-          "description": "No penalty in 8 or more recorded games. Always shown when earned, last."
+          "description": "No penalty in 8 or more recorded games. Always shown when earned, last.",
+          "formula": "∑_m [PEN_m ≥ 1] = 0",
+          "needs": "GP_r ≥ 8"
         }
       ],
       "fallbacks": [
@@ -365,13 +405,17 @@
           "name": "Rookie",
           "when": "SZN <= 2",
           "reason": "'first seasons in the league'",
-          "description": "No style yet, in the first two seasons."
+          "description": "No style yet, in the first two seasons.",
+          "formula": "SZN ≤ 2",
+          "needs": "no other style"
         },
         {
           "name": "Team player",
           "when": "1",
           "reason": "'a bit of everything, no single stat stands out yet'",
-          "description": "No style yet, later on."
+          "description": "No style yet, later on.",
+          "formula": "SZN > 2",
+          "needs": "no other style"
         }
       ]
     },
@@ -380,17 +424,20 @@
       {
         "name": "Champion",
         "earned": "champion_seasons >= 1",
-        "description": "Had a roster spot on the champion team of a season."
+        "description": "Had a roster spot on the champion team of a season.",
+        "formula": "CH ≥ 1"
       },
       {
         "name": "Finalist",
         "earned": "finalist_seasons >= 1",
-        "description": "Had a roster spot on the runner-up team of a season (the loser of the championship game)."
+        "description": "Had a roster spot on the runner-up team of a season (the loser of the championship game).",
+        "formula": "RU ≥ 1"
       },
       {
         "name": "Full set+",
         "earned": "ev_goals >= 1 AND pp_goals >= 1 AND sh_goals >= 1 AND en_goals >= 1 AND open_goals >= 1 AND tying_goals >= 1 AND go_ahead_goals >= 1 AND GWG >= 1 AND a1_ev >= 1 AND a2_ev >= 1 AND a1_pp >= 1 AND a2_pp >= 1 AND a1_sh >= 1 AND a2_sh >= 1 AND a1_en >= 1 AND a2_en >= 1 AND a1_open >= 1 AND a2_open >= 1 AND a1_tying >= 1 AND a2_tying >= 1 AND a1_go_ahead >= 1 AND a2_go_ahead >= 1 AND a1_gw >= 1 AND a2_gw >= 1",
         "description": "Full set, down to every point: a goal, a first assist (A1) and a second assist (A2) at even strength, on the power play, short-handed and into an empty net, and on an opening, a tying, a go-ahead and a game-winning goal.",
+        "formula": "min_v min(G_v, A1_v, A2_v) ≥ 1, v = all 8 kinds",
         "replaces": [
           "Full set",
           "Every situation+",
@@ -406,6 +453,7 @@
         "name": "Full set",
         "earned": "ev_goals >= 1 AND pp_goals >= 1 AND sh_goals >= 1 AND en_goals >= 1 AND open_goals >= 1 AND tying_goals >= 1 AND go_ahead_goals >= 1 AND GWG >= 1",
         "description": "Scored every kind of goal: even-strength, power-play, short-handed and empty-net, plus an opening, a tying, a go-ahead and a game-winning goal.",
+        "formula": "min_v G_v ≥ 1, v = all 8 kinds",
         "replaces": [
           "Every situation",
           "Special teams",
@@ -416,12 +464,14 @@
       {
         "name": "Title clincher",
         "earned": "CWP >= 1",
-        "description": "Scored or assisted a championship-winning goal (CWP)."
+        "description": "Scored or assisted a championship-winning goal (CWP).",
+        "formula": "CWP ≥ 1"
       },
       {
         "name": "Every situation+",
         "earned": "ev_goals >= 1 AND pp_goals >= 1 AND sh_goals >= 1 AND en_goals >= 1 AND a1_ev >= 1 AND a2_ev >= 1 AND a1_pp >= 1 AND a2_pp >= 1 AND a1_sh >= 1 AND a2_sh >= 1 AND a1_en >= 1 AND a2_en >= 1",
         "description": "Every situation, down to every point: a goal, a first assist (A1) and a second assist (A2) at even strength, on the power play, short-handed and into an empty net.",
+        "formula": "min_v min(G_v, A1_v, A2_v) ≥ 1, v = EV, PP, SH, EN",
         "replaces": [
           "Every situation",
           "Special teams+",
@@ -432,6 +482,7 @@
         "name": "Every situation",
         "earned": "ev_goals >= 1 AND pp_goals >= 1 AND sh_goals >= 1 AND en_goals >= 1",
         "description": "Scored an even-strength, a power-play, a short-handed and an empty-net goal.",
+        "formula": "min_v G_v ≥ 1, v = EV, PP, SH, EN",
         "replaces": [
           "Special teams"
         ]
@@ -440,6 +491,7 @@
         "name": "Special teams+",
         "earned": "pp_goals >= 1 AND sh_goals >= 1 AND a1_pp >= 1 AND a2_pp >= 1 AND a1_sh >= 1 AND a2_sh >= 1",
         "description": "Special teams, down to every point: a goal, a first assist (A1) and a second assist (A2) on the power play and short-handed.",
+        "formula": "min_v min(G_v, A1_v, A2_v) ≥ 1, v = PP, SH",
         "replaces": [
           "Special teams"
         ]
@@ -447,12 +499,14 @@
       {
         "name": "Special teams",
         "earned": "pp_goals >= 1 AND sh_goals >= 1",
-        "description": "Scored both a power-play and a short-handed goal."
+        "description": "Scored both a power-play and a short-handed goal.",
+        "formula": "min_v G_v ≥ 1, v = PP, SH"
       },
       {
         "name": "Big moments+",
         "earned": "open_goals >= 1 AND tying_goals >= 1 AND go_ahead_goals >= 1 AND GWG >= 1 AND a1_open >= 1 AND a2_open >= 1 AND a1_tying >= 1 AND a2_tying >= 1 AND a1_go_ahead >= 1 AND a2_go_ahead >= 1 AND a1_gw >= 1 AND a2_gw >= 1",
         "description": "Big moments, down to every point: a goal, a first assist (A1) and a second assist (A2) on an opening, a tying, a go-ahead and a game-winning goal.",
+        "formula": "min_v min(G_v, A1_v, A2_v) ≥ 1, v = opening, tying, go-ahead, game-winning",
         "replaces": [
           "Big moments",
           "Game-winner"
@@ -462,6 +516,7 @@
         "name": "Big moments",
         "earned": "open_goals >= 1 AND tying_goals >= 1 AND go_ahead_goals >= 1 AND GWG >= 1",
         "description": "Scored an opening, a tying, a go-ahead and a game-winning goal.",
+        "formula": "min_v G_v ≥ 1, v = opening, tying, go-ahead, game-winning",
         "replaces": [
           "Game-winner"
         ]
@@ -469,17 +524,20 @@
       {
         "name": "Hat trick",
         "earned": "HAT >= 1",
-        "description": "Scored three or more goals in one game."
+        "description": "Scored three or more goals in one game.",
+        "formula": "HAT = ∑_m [G_m ≥ 3] ≥ 1"
       },
       {
         "name": "Game-winner",
         "earned": "GWG >= 1",
-        "description": "Scored a game-winning goal (GWG)."
+        "description": "Scored a game-winning goal (GWG).",
+        "formula": "GWG ≥ 1"
       },
       {
         "name": "Guest star",
         "earned": "sub_P >= 1 AND sub_P = sub_rec_P AND G + A = sub_rec_P AND name NOT IN ('UNKNOWN', 'BENCH')",
         "description": "Every one of their points came for a team they had no roster spot on: all their goals and assists were scored as a sub.",
+        "formula": "P_u = P_r = P ≥ 1",
         "replaces": [
           "Subbed in"
         ]
@@ -488,6 +546,7 @@
         "name": "Journeyman",
         "earned": "sub_teams >= 5",
         "description": "Subbed for 5 or more different teams over their career: teams they scored, assisted or took a penalty for without a roster spot on them.",
+        "formula": "∑_s N_s ≥ 5",
         "replaces": [
           "Subbed in"
         ]
@@ -496,6 +555,7 @@
         "name": "Super sub",
         "earned": "sub_max_season >= 2",
         "description": "Subbed for 2 or more different teams in one season.",
+        "formula": "max_s N_s ≥ 2",
         "replaces": [
           "Subbed in"
         ]
@@ -503,7 +563,8 @@
       {
         "name": "Subbed in",
         "earned": "sub_teams >= 1",
-        "description": "Played for a team other than their own (a goal, assist or penalty for it, without a roster spot on it)."
+        "description": "Played for a team other than their own (a goal, assist or penalty for it, without a roster spot on it).",
+        "formula": "∑_s N_s ≥ 1"
       },
       {
         "name": "100 games",
@@ -511,42 +572,50 @@
         "replaces": [
           "50 games"
         ],
-        "description": "Played 100 games (GP)."
+        "description": "Played 100 games (GP).",
+        "formula": "GP ≥ 100"
       },
       {
         "name": "50 games",
         "earned": "GP >= 50",
-        "description": "Played 50 games (GP)."
+        "description": "Played 50 games (GP).",
+        "formula": "GP ≥ 50"
       },
       {
         "name": "10 seasons",
         "earned": "SZN >= 10",
-        "description": "Had a roster spot in 10 seasons (SZN)."
+        "description": "Had a roster spot in 10 seasons (SZN).",
+        "formula": "SZN ≥ 10"
       },
       {
         "name": "Clean season",
         "earned": "clean_seasons >= 1",
-        "description": "Played a season of 5 or more games without a penalty minute."
+        "description": "Played a season of 5 or more games without a penalty minute.",
+        "formula": "∑_s [GP ≥ 5][PIM = 0] ≥ 1, GP and PIM of season s"
       },
       {
         "name": "Multi-point game",
         "earned": "multi_point_games >= 1",
-        "description": "Had two or more points in one game."
+        "description": "Had two or more points in one game.",
+        "formula": "P2 = ∑_m [P_m ≥ 2] ≥ 1"
       },
       {
         "name": "First goal",
         "earned": "career_G >= 1",
-        "description": "Scored a goal."
+        "description": "Scored a goal.",
+        "formula": "G ≥ 1"
       },
       {
         "name": "First assist",
         "earned": "career_A >= 1",
-        "description": "Had an assist."
+        "description": "Had an assist.",
+        "formula": "A ≥ 1"
       },
       {
         "name": "Joined the league",
         "earned": "SZN >= 1",
-        "description": "Had a roster spot in a season. Every runner has it."
+        "description": "Had a roster spot in a season. Every runner has it.",
+        "formula": "SZN ≥ 1"
       }
     ]
   },
@@ -695,7 +764,9 @@
           "min_pct": 0.9,
           "only_if_others_below": 0.8,
           "reason": "printf('%d games in net', GP)",
-          "description": "Games in net (GP) in the top tenth of the pool, when no other style reaches the top fifth."
+          "description": "Games in net (GP) in the top tenth of the pool, when no other style reaches the top fifth.",
+          "formula": "GP",
+          "needs": "s < 0.8 for every other style"
         },
         {
           "name": "The wall",
@@ -705,7 +776,9 @@
           "eligible": "GP >= 5",
           "min_pct": 0.5,
           "reason": "printf('%d%% of shots saved', round(COALESCE(sv_pct, 0)))",
-          "description": "Save percentage above the middle of the pool."
+          "description": "Save percentage above the middle of the pool.",
+          "formula": "∑_m (SH_m − GA_m) / ∑_m SH_m",
+          "needs": "GP ≥ 5"
         },
         {
           "name": "Stingy",
@@ -716,7 +789,9 @@
           "min_pct": 0.5,
           "lower_is_better": true,
           "reason": "printf('%.1f goals against a game', GAA)",
-          "description": "Fewer goals against per game than the middle of the pool."
+          "description": "Fewer goals against per game than the middle of the pool.",
+          "formula": "∑_m GA_m / GP",
+          "needs": "GP ≥ 5"
         },
         {
           "name": "Shutout artist",
@@ -726,7 +801,9 @@
           "eligible": "SHO >= 2",
           "min_pct": 0.5,
           "reason": "printf('%d shutouts', SHO)",
-          "description": "Shutouts per game above the middle of the pool. Needs 2 shutouts."
+          "description": "Shutouts per game above the middle of the pool. Needs 2 shutouts.",
+          "formula": "∑_m [GA_m = 0] / GP",
+          "needs": "SHO ≥ 2"
         },
         {
           "name": "Workhorse",
@@ -736,7 +813,9 @@
           "eligible": "GP >= 5",
           "min_pct": 0.5,
           "reason": "printf('%.0f shots faced a game', COALESCE(shots_per_game, 0))",
-          "description": "Faces more shots per game than the middle of the pool."
+          "description": "Faces more shots per game than the middle of the pool.",
+          "formula": "∑_m SH_m / GP_s",
+          "needs": "GP ≥ 5"
         },
         {
           "name": "Steady",
@@ -746,7 +825,9 @@
           "eligible": "GP >= 5",
           "min_pct": 0.5,
           "reason": "printf('2 or fewer goals against in %d%% of games', round(100.0 * low_ga_games / GP))",
-          "description": "Two or fewer goals against in more of their games than the middle of the pool."
+          "description": "Two or fewer goals against in more of their games than the middle of the pool.",
+          "formula": "∑_m [GA_m ≤ 2] / GP",
+          "needs": "GP ≥ 5"
         },
         {
           "name": "Bounce-back",
@@ -755,7 +836,9 @@
           "eligible": "tough_games >= 3",
           "min_pct": 0.75,
           "reason": "printf('held to 2 or fewer after %d of %d games with 4+ against', bounced_games, tough_games)",
-          "description": "After a game with 4 or more goals against, the next game has 2 or fewer more often than for three quarters of the pool. Needs 3 such games."
+          "description": "After a game with 4 or more goals against, the next game has 2 or fewer more often than for three quarters of the pool. Needs 3 such games.",
+          "formula": "∑_m [GA_m ≥ 4][GA_{m+1} ≤ 2] / ∑_m [GA_m ≥ 4]",
+          "needs": "∑_m [GA_m ≥ 4] ≥ 3"
         },
         {
           "name": "Strong finish",
@@ -764,7 +847,9 @@
           "eligible": "GA_half1 + GA_half2 >= 10",
           "min_pct": 0.75,
           "reason": "printf('%d%% of goals against came in the first half', round(100.0 * GA_half1 / (GA_half1 + GA_half2)))",
-          "description": "Fewer of their goals against come in the second half than for three quarters of the pool. Needs 10 goals against with the half recorded."
+          "description": "Fewer of their goals against come in the second half than for three quarters of the pool. Needs 10 goals against with the half recorded.",
+          "formula": "1 − GA_2 / (GA_1 + GA_2)",
+          "needs": "GA_1 + GA_2 ≥ 10"
         }
       ],
       "fallbacks": [
@@ -772,13 +857,17 @@
           "name": "Rookie",
           "when": "goalie_seasons <= 2",
           "reason": "'first seasons in net'",
-          "description": "No style yet, in the first two seasons in net."
+          "description": "No style yet, in the first two seasons in net.",
+          "formula": "SZN ≤ 2, seasons in net",
+          "needs": "no other style"
         },
         {
           "name": "Team player",
           "when": "1",
           "reason": "'a bit of everything, no single stat stands out yet'",
-          "description": "No style yet, later on."
+          "description": "No style yet, later on.",
+          "formula": "SZN > 2, seasons in net",
+          "needs": "no other style"
         }
       ]
     },
@@ -787,17 +876,20 @@
       {
         "name": "Champion",
         "earned": "champion_seasons >= 1",
-        "description": "Had a roster spot on the champion team of a season in which they played in net."
+        "description": "Had a roster spot on the champion team of a season in which they played in net.",
+        "formula": "CH ≥ 1"
       },
       {
         "name": "Finalist",
         "earned": "finalist_seasons >= 1",
-        "description": "Had a roster spot on the runner-up team of a season in which they played in net."
+        "description": "Had a roster spot on the runner-up team of a season in which they played in net.",
+        "formula": "RU ≥ 1"
       },
       {
         "name": "Full set",
         "earned": "wins >= 1 AND ties >= 1 AND SHO >= 1 AND max_game_saves >= 20 AND pk_games >= 1 AND title_wins >= 1",
         "description": "Has it all in net: a win, a tie, a shutout, a 20-save game, a penalty killed and a championship game won.",
+        "formula": "min(W, T, SHO) ≥ 1, max_m SV_m ≥ 20, ∑_m [PEN_m ≥ 1][PPGA_m = 0] ≥ 1, ∑_m C_m [GF_m > GA_m] ≥ 1",
         "replaces": [
           "Title game win",
           "Penalty kill",
@@ -809,7 +901,8 @@
       {
         "name": "Title game win",
         "earned": "title_wins >= 1",
-        "description": "Won a championship game in net."
+        "description": "Won a championship game in net.",
+        "formula": "∑_m C_m [GF_m > GA_m] ≥ 1"
       },
       {
         "name": "100 wins",
@@ -819,7 +912,8 @@
           "10 wins",
           "First win"
         ],
-        "description": "Won 100 games in net."
+        "description": "Won 100 games in net.",
+        "formula": "W ≥ 100"
       },
       {
         "name": "50 wins",
@@ -828,7 +922,8 @@
           "10 wins",
           "First win"
         ],
-        "description": "Won 50 games in net."
+        "description": "Won 50 games in net.",
+        "formula": "W ≥ 50"
       },
       {
         "name": "10 wins",
@@ -836,12 +931,14 @@
         "replaces": [
           "First win"
         ],
-        "description": "Won 10 games in net."
+        "description": "Won 10 games in net.",
+        "formula": "W ≥ 10"
       },
       {
         "name": "First win",
         "earned": "wins >= 1",
-        "description": "Won a game in net. Wins count only games where the side the goalie defended is known; see Goalie wins under Assumptions below."
+        "description": "Won a game in net. Wins count only games where the side the goalie defended is known; see Goalie wins under Assumptions below.",
+        "formula": "W ≥ 1"
       },
       {
         "name": "5 shutouts",
@@ -849,17 +946,20 @@
         "replaces": [
           "Shutout"
         ],
-        "description": "Allowed no goals in 5 games (SHO)."
+        "description": "Allowed no goals in 5 games (SHO).",
+        "formula": "SHO ≥ 5"
       },
       {
         "name": "Shutout",
         "earned": "SHO >= 1",
-        "description": "Allowed no goals in a game (SHO)."
+        "description": "Allowed no goals in a game (SHO).",
+        "formula": "SHO = ∑_m [GA_m = 0] ≥ 1"
       },
       {
         "name": "Penalty kill",
         "earned": "pk_games >= 1",
-        "description": "Kept a power play off the board: a game in which their team took a penalty and they allowed no power-play goal."
+        "description": "Kept a power play off the board: a game in which their team took a penalty and they allowed no power-play goal.",
+        "formula": "∑_m [PEN_m ≥ 1][PPGA_m = 0] ≥ 1"
       },
       {
         "name": "30-save game",
@@ -867,12 +967,14 @@
         "replaces": [
           "20-save game"
         ],
-        "description": "Made 30 saves in one game with shots recorded."
+        "description": "Made 30 saves in one game with shots recorded.",
+        "formula": "max_m SV_m ≥ 30"
       },
       {
         "name": "20-save game",
         "earned": "max_game_saves >= 20",
-        "description": "Made 20 saves in one game with shots recorded."
+        "description": "Made 20 saves in one game with shots recorded.",
+        "formula": "max_m SV_m ≥ 20"
       },
       {
         "name": "1,000 saves",
@@ -880,17 +982,20 @@
         "replaces": [
           "100 saves"
         ],
-        "description": "Made 1,000 saves (SV) over their career."
+        "description": "Made 1,000 saves (SV) over their career.",
+        "formula": "SV ≥ 1000"
       },
       {
         "name": "100 saves",
         "earned": "SV >= 100",
-        "description": "Made 100 saves (SV) over their career."
+        "description": "Made 100 saves (SV) over their career.",
+        "formula": "SV ≥ 100"
       },
       {
         "name": "League goalie",
         "earned": "sub_teams >= 5",
         "description": "Kept goal for 5 or more different teams other than their own over their career.",
+        "formula": "∑_s N_s ≥ 5",
         "replaces": [
           "Sub goalie"
         ]
@@ -899,6 +1004,7 @@
         "name": "Goalie for hire",
         "earned": "sub_max_season >= 2",
         "description": "Kept goal for 2 or more teams other than their own in one season.",
+        "formula": "max_s N_s ≥ 2",
         "replaces": [
           "Sub goalie"
         ]
@@ -906,7 +1012,8 @@
       {
         "name": "Sub goalie",
         "earned": "sub_teams >= 1",
-        "description": "Kept goal for a team other than their own (no roster spot on it)."
+        "description": "Kept goal for a team other than their own (no roster spot on it).",
+        "formula": "∑_s N_s ≥ 1"
       },
       {
         "name": "100 games in net",
@@ -914,22 +1021,26 @@
         "replaces": [
           "25 games in net"
         ],
-        "description": "Played 100 games in net (GP)."
+        "description": "Played 100 games in net (GP).",
+        "formula": "GP ≥ 100"
       },
       {
         "name": "25 games in net",
         "earned": "GP >= 25",
-        "description": "Played 25 games in net (GP)."
+        "description": "Played 25 games in net (GP).",
+        "formula": "GP ≥ 25"
       },
       {
         "name": "Held a team to 2 or less",
         "earned": "low_ga_games >= 1",
-        "description": "Allowed two or fewer goals in a game."
+        "description": "Allowed two or fewer goals in a game.",
+        "formula": "∑_m [GA_m ≤ 2] ≥ 1"
       },
       {
         "name": "Took the crease",
         "earned": "1",
-        "description": "Played a game in net. Every goalie has it."
+        "description": "Played a game in net. Every goalie has it.",
+        "formula": "GP ≥ 1"
       }
     ]
   },
@@ -1026,51 +1137,94 @@
       "max_chips": 3,
       "min_pct": 0.75,
       "list": [
-        {"name": "High-powered", "axis": "offense", "value": "1.0 * GF / GP", "eligible": "1", "reason": "GF || ' goals in ' || GP || ' games'", "description": "goals for per game"},
-        {"name": "Locked down", "axis": "defense", "value": "1.0 * GA / GP", "lower_is_better": true, "eligible": "1", "reason": "GA || ' goals against in ' || GP || ' games'", "description": "fewest goals against per game"},
-        {"name": "Tic-tac-toe", "axis": "playmaking", "value": "1.0 * A / GF", "eligible": "GF >= 10", "reason": "A || ' assists on ' || GF || ' goals'", "description": "assists per goal; 10 or more goals"},
-        {"name": "All hands", "axis": "depth", "value": "1.0 * scorers / players", "eligible": "players > 0", "reason": "scorers || ' of ' || players || ' players on the scoresheet'", "description": "share of the roster with a goal or an assist for the team"},
-        {"name": "Fast starters", "value": "1.0 * scored_first / GP", "eligible": "scored_first >= 3", "reason": "'scored first in ' || scored_first || ' of ' || GP || ' games'", "description": "share of games in which they scored first; 3 or more such games"},
-        {"name": "Comeback crew", "value": "1.0 * comebacks / GP", "eligible": "comebacks >= 2", "reason": "comebacks || ' wins after trailing'", "description": "wins after trailing, per game; 2 or more"},
-        {"name": "Nail-biters", "value": "1.0 * close_games / GP", "eligible": "close_games >= 3", "reason": "close_games || ' of ' || GP || ' games tied or decided by one'", "description": "share of games tied or decided by one goal; 3 or more"},
-        {"name": "Power play", "value": "1.0 * pp_goals / GP", "eligible": "pp_goals >= 3", "reason": "pp_goals || ' power-play goals'", "description": "power-play goals per game; 3 or more"}
+        {"name": "High-powered", "axis": "offense", "value": "1.0 * GF / GP", "eligible": "1", "reason": "GF || ' goals in ' || GP || ' games'", "description": "goals for per game", "formula": "GF / GP"},
+        {"name": "Locked down", "axis": "defense", "value": "1.0 * GA / GP", "lower_is_better": true, "eligible": "1", "reason": "GA || ' goals against in ' || GP || ' games'", "description": "fewest goals against per game", "formula": "GA / GP"},
+        {"name": "Tic-tac-toe", "axis": "playmaking", "value": "1.0 * A / GF", "eligible": "GF >= 10", "reason": "A || ' assists on ' || GF || ' goals'", "description": "assists per goal; 10 or more goals", "formula": "A / GF", "needs": "GF ≥ 10"},
+        {"name": "All hands", "axis": "depth", "value": "1.0 * scorers / players", "eligible": "players > 0", "reason": "scorers || ' of ' || players || ' players on the scoresheet'", "description": "share of the roster with a goal or an assist for the team", "formula": "∑_i [P_i ≥ 1] / N"},
+        {"name": "Fast starters", "value": "1.0 * scored_first / GP", "eligible": "scored_first >= 3", "reason": "'scored first in ' || scored_first || ' of ' || GP || ' games'", "description": "share of games in which they scored first; 3 or more such games", "formula": "∑_m f_m / GP", "needs": "∑_m f_m ≥ 3"},
+        {"name": "Comeback crew", "value": "1.0 * comebacks / GP", "eligible": "comebacks >= 2", "reason": "comebacks || ' wins after trailing'", "description": "wins after trailing, per game; 2 or more", "formula": "CB / GP", "needs": "CB ≥ 2"},
+        {"name": "Nail-biters", "value": "1.0 * close_games / GP", "eligible": "close_games >= 3", "reason": "close_games || ' of ' || GP || ' games tied or decided by one'", "description": "share of games tied or decided by one goal; 3 or more", "formula": "∑_m [d_m ≤ 1] / GP", "needs": "∑_m [d_m ≤ 1] ≥ 3"},
+        {"name": "Power play", "value": "1.0 * pp_goals / GP", "eligible": "pp_goals >= 3", "reason": "pp_goals || ' power-play goals'", "description": "power-play goals per game; 3 or more", "formula": "PPG / GP", "needs": "PPG ≥ 3"}
       ],
-      "fallback": {"name": "Team effort", "reason": "scorers || ' of ' || players || ' players on the scoresheet'", "description": "shown when a team has no other style, or has played fewer than 5 games"}
+      "fallback": {"name": "Team effort", "reason": "scorers || ' of ' || players || ' players on the scoresheet'", "description": "shown when a team has no other style, or has played fewer than 5 games", "formula": "no style with s ≥ 0.75, or GP < 5"}
     },
     "max_badges": 8,
     "badges": [
-      {"name": "Champions", "earned": "role = 'Champion'", "description": "won the season's title"},
-      {"name": "Finalists", "earned": "role = 'Runner-up'", "description": "played in the championship game"},
-      {"name": "Undefeated", "earned": "GP >= 5 AND L = 0", "description": "no losses in 5 or more games"},
-      {"name": "Beat everyone", "earned": "opponents >= 2 AND beaten = opponents", "description": "beat every other team of the season"},
-      {"name": "Win streak", "earned": "win_streak >= 3", "description": "three or more wins in a row"},
-      {"name": "Shutout", "earned": "shutout_wins > 0", "description": "won a game without allowing a goal"},
-      {"name": "Comeback win", "earned": "comebacks > 0", "description": "won a game after trailing"},
-      {"name": "Extra-time win", "earned": "late_wins > 0", "description": "won a game on a goal scored after the second period"},
-      {"name": "Full bench", "earned": "GP > 0 AND players >= 5 AND scorers = players", "description": "every player on the roster scored or assisted"},
-      {"name": "Hat trick", "earned": "hat_tricks > 0", "description": "a player scored three or more goals in a game"},
-      {"name": "Big night", "earned": "max_goals >= 6", "description": "scored six or more goals in a game"},
-      {"name": "Short-handed goal", "earned": "sh_goals > 0", "description": "scored a short-handed goal"},
-      {"name": "Clean season", "earned": "GP >= 5 AND penalties_kept AND penalty_games = 0", "description": "no penalties in 5 or more games, in a season with penalties written down"},
-      {"name": "First win", "earned": "in_progress AND W = 1", "description": "the first win of a season in progress"}
+      {"name": "Champions", "earned": "role = 'Champion'", "description": "won the season's title", "formula": "CH = 1"},
+      {"name": "Finalists", "earned": "role = 'Runner-up'", "description": "played in the championship game", "formula": "∑_m C_m [GF_m < GA_m] = 1"},
+      {"name": "Undefeated", "earned": "GP >= 5 AND L = 0", "description": "no losses in 5 or more games", "formula": "L = 0, GP ≥ 5"},
+      {"name": "Beat everyone", "earned": "opponents >= 2 AND beaten = opponents", "description": "beat every other team of the season", "formula": "∑_o [W_o ≥ 1] = N_o ≥ 2"},
+      {"name": "Win streak", "earned": "win_streak >= 3", "description": "three or more wins in a row", "formula": "longest run of [GF_m > GA_m] = 1 is ≥ 3"},
+      {"name": "Shutout", "earned": "shutout_wins > 0", "description": "won a game without allowing a goal", "formula": "∑_m [GF_m > GA_m][GA_m = 0] ≥ 1"},
+      {"name": "Comeback win", "earned": "comebacks > 0", "description": "won a game after trailing", "formula": "CB ≥ 1"},
+      {"name": "Extra-time win", "earned": "late_wins > 0", "description": "won a game on a goal scored after the second period", "formula": "∑_m [GF_m > GA_m][π_m ≥ 3] ≥ 1"},
+      {"name": "Full bench", "earned": "GP > 0 AND players >= 5 AND scorers = players", "description": "every player on the roster scored or assisted", "formula": "∑_i [P_i ≥ 1] = N ≥ 5, GP ≥ 1"},
+      {"name": "Hat trick", "earned": "hat_tricks > 0", "description": "a player scored three or more goals in a game", "formula": "HAT ≥ 1"},
+      {"name": "Big night", "earned": "max_goals >= 6", "description": "scored six or more goals in a game", "formula": "max_m GF_m ≥ 6"},
+      {"name": "Short-handed goal", "earned": "sh_goals > 0", "description": "scored a short-handed goal", "formula": "SHG ≥ 1"},
+      {"name": "Clean season", "earned": "GP >= 5 AND penalties_kept AND penalty_games = 0", "description": "no penalties in 5 or more games, in a season with penalties written down", "formula": "∑_m PEN_m = 0, GP ≥ 5"},
+      {"name": "First win", "earned": "in_progress AND W = 1", "description": "the first win of a season in progress", "formula": "W = 1, season in progress"}
     ]
   },
   "season": {
     "label": "Season",
     "pool": "GP >= 9 AND NOT in_progress",
     "pool_description": "finished seasons with 9 or more recorded games",
+    "facts": [
+      "WITH tg AS (",
+      "  SELECT m.season, m.id AS mid, CASE r.idx WHEN 1 THEN m.home ELSE m.away END AS team, r.GF, r.GA, r.result, COALESCE(m.championship, 0) AS final",
+      "  FROM match AS m JOIN v_result AS r ON r.match_id = m.id",
+      "), ts AS (",
+      "  SELECT tg.season, tg.team, t.champion, COUNT(*) AS gp, SUM(result = 'W') AS w, SUM(result = 'L') AS l, 1.0 * SUM((result = 'W') + 0.5 * (result = 'T')) / COUNT(*) AS pct",
+      "  FROM tg JOIN team AS t ON t.id = tg.team GROUP BY tg.team",
+      "), sc AS (",
+      "  SELECT m.season, p.shooter, COUNT(*) AS n, ROW_NUMBER() OVER (PARTITION BY m.season ORDER BY COUNT(*) DESC, p.shooter) AS place",
+      "  FROM point AS p JOIN match AS m ON m.id = p.match WHERE p.shooter NOT IN (34, 388) GROUP BY m.season, p.shooter",
+      ")",
+      "SELECT s.id AS season_id, (SELECT COUNT(*) FROM ts WHERE ts.season = s.id) AS teams,",
+      "       (SELECT MAX(pct) FROM ts WHERE ts.season = s.id) AS best_pct, (SELECT MIN(pct) FROM ts WHERE ts.season = s.id) AS last_pct,",
+      "       (SELECT MAX(pct) FROM ts WHERE ts.season = s.id AND champion = 1) AS champ_pct, (SELECT MAX(l) FROM ts WHERE ts.season = s.id AND champion = 1) AS champ_losses,",
+      "       (SELECT MAX(gp) FROM ts WHERE ts.season = s.id AND champion = 1) AS champ_games, (SELECT MIN(w) FROM ts WHERE ts.season = s.id) AS fewest_wins,",
+      "       (SELECT SUM(result = 'T') / 2 FROM tg WHERE tg.season = s.id) AS ties,",
+      "       (SELECT MAX(ABS(GF - GA)) FROM tg WHERE tg.season = s.id AND final = 1) AS final_margin,",
+      "       (SELECT MAX(GF + GA) FROM tg WHERE tg.season = s.id) AS biggest_game,",
+      "       (SELECT SUM(n) FROM sc WHERE sc.season = s.id AND place <= 3) AS top3_goals, (SELECT COUNT(*) FROM sc WHERE sc.season = s.id) AS goal_scorers,",
+      "       (SELECT COUNT(*) FROM penalty AS q JOIN match AS m ON m.id = q.match WHERE m.season = s.id) AS penalties",
+      "FROM season AS s"
+    ],
     "styles": {
       "max_chips": 3,
       "min_pct": 0.75,
       "list": [
-        {"name": "Goal rush", "value": "1.0 * G / GP", "reason": "printf('%.1f goals a game', 1.0 * G / GP)", "description": "goals per game"},
-        {"name": "Goalie season", "value": "1.0 * G / GP", "lower_is_better": true, "reason": "printf('only %.1f goals a game', 1.0 * G / GP)", "description": "fewest goals per game"},
-        {"name": "Pass-first", "value": "1.0 * A / G", "reason": "printf('%.2f assists a goal', 1.0 * A / G)", "description": "assists per goal"},
-        {"name": "Nail-biters", "value": "1.0 * close_games / GP", "reason": "close_games || ' of ' || GP || ' games tied or decided by one'", "description": "share of games tied or decided by one goal"},
-        {"name": "Comebacks", "value": "1.0 * comebacks / GP", "reason": "comebacks || ' of ' || GP || ' games won after trailing'", "description": "share of games won after trailing"},
-        {"name": "One big web", "value": "1.0 * connected / scorers", "reason": "connected || ' of the ' || scorers || ' players on the scoresheet connect through assists'", "description": "largest share of the players with a point who are linked to each other through assists"},
-        {"name": "Mixed company", "value": "1.0 * cross_team / A", "reason": "cross_team || ' assists between players of different teams, thanks to subs'", "description": "share of assists between players of different teams, when someone subbed"}
+        {"name": "Goal rush", "value": "1.0 * G / GP", "reason": "printf('%.1f goals a game', 1.0 * G / GP)", "description": "goals per game", "formula": "G / GP"},
+        {"name": "Goalie season", "value": "1.0 * G / GP", "lower_is_better": true, "reason": "printf('only %.1f goals a game', 1.0 * G / GP)", "description": "fewest goals per game", "formula": "G / GP"},
+        {"name": "Pass-first", "value": "1.0 * A / G", "reason": "printf('%.2f assists a goal', 1.0 * A / G)", "description": "assists per goal", "formula": "A / G"},
+        {"name": "Nail-biters", "value": "1.0 * close_games / GP", "reason": "close_games || ' of ' || GP || ' games tied or decided by one'", "description": "share of games tied or decided by one goal", "formula": "∑_m [d_m ≤ 1] / GP"},
+        {"name": "Comebacks", "value": "1.0 * comebacks / GP", "reason": "comebacks || ' of ' || GP || ' games won after trailing'", "description": "share of games won after trailing", "formula": "CB / GP"},
+        {"name": "One big web", "value": "1.0 * connected / scorers", "reason": "connected || ' of the ' || scorers || ' players on the scoresheet connect through assists'", "description": "largest share of the players with a point who are linked to each other through assists", "formula": "max_k N_k / N_p"},
+        {"name": "Mixed company", "value": "1.0 * cross_team / A", "reason": "cross_team || ' assists between players of different teams, thanks to subs'", "description": "share of assists between players of different teams, when someone subbed", "formula": "A_x / A"},
+        {"name": "Tight race", "value": "best_pct - last_pct", "lower_is_better": true, "reason": "printf('the best team took %.0f%% of its possible points, the last %.0f%%', 100 * best_pct, 100 * last_pct)", "description": "smallest gap between the best and the last team's share of possible points", "formula": "max_t w_t − min_t w_t"},
+        {"name": "Runaway", "value": "champ_pct", "reason": "printf('the champions took %.0f%% of their possible points', 100 * champ_pct)", "description": "the champions' share of possible points, wins plus half of ties", "formula": "w_*"},
+        {"name": "Star power", "value": "1.0 * top3_goals / G", "reason": "'the top three scored ' || top3_goals || ' of the ' || G || ' goals'", "description": "largest share of the goals by the three top scorers", "formula": "(G_1 + G_2 + G_3) / G"},
+        {"name": "Shared load", "value": "1.0 * top3_goals / G", "lower_is_better": true, "reason": "goal_scorers || ' players scored, the top three only ' || top3_goals || ' of the ' || G || ' goals'", "description": "smallest share of the goals by the three top scorers", "formula": "(G_1 + G_2 + G_3) / G"},
+        {"name": "Rough stuff", "value": "1.0 * penalties / GP", "reason": "printf('%.1f penalties a game', 1.0 * penalties / GP)", "description": "penalties per game", "formula": "PEN / GP"},
+        {"name": "Clean play", "value": "1.0 * penalties / GP", "lower_is_better": true, "reason": "printf('only %.1f penalties a game', 1.0 * penalties / GP)", "description": "fewest penalties per game", "formula": "PEN / GP"},
+        {"name": "Deadlocked", "value": "1.0 * ties / GP", "reason": "ties || ' of ' || GP || ' games tied'", "description": "share of games tied", "formula": "∑_m [d_m = 0] / GP"}
       ]
-    }
+    },
+    "max_badges": 5,
+    "badges": [
+      {"name": "Undefeated champions", "earned": "champ_games >= 5 AND champ_losses = 0", "description": "the champions lost none of their 5 or more games", "formula": "L_* = 0, GP_* ≥ 5"},
+      {"name": "Upset title", "earned": "champ_pct < best_pct", "description": "the champions did not have the best record", "formula": "w_* < max_t w_t"},
+      {"name": "One-goal final", "earned": "final_margin = 1", "description": "the championship game was decided by one goal", "formula": "∑_m C_m [d_m = 1] = 1"},
+      {"name": "No pushovers", "earned": "fewest_wins >= 3", "description": "every team won three or more games", "formula": "min_t W_t ≥ 3"},
+      {"name": "100 goals", "earned": "G >= 100", "description": "100 or more goals were scored", "formula": "G ≥ 100"},
+      {"name": "Fireworks", "earned": "biggest_game >= 12", "description": "a game had 12 or more goals, both teams together", "formula": "max_m (GF_m + GA_m) ≥ 12"},
+      {"name": "Hat-trick parade", "earned": "hat_tricks >= 6", "description": "six or more hat tricks", "formula": "HAT ≥ 6"},
+      {"name": "Brick walls", "earned": "shutouts >= 5", "description": "five or more shutouts", "formula": "SHO ≥ 5"},
+      {"name": "Short-handed heroes", "earned": "sh_goals >= 3", "description": "three or more short-handed goals", "formula": "SHG ≥ 3"},
+      {"name": "Big league", "earned": "players >= 70", "description": "70 or more players", "formula": "N ≥ 70"},
+      {"name": "Short season", "earned": "GP BETWEEN 1 AND 8 AND NOT in_progress", "description": "a finished season of eight games or fewer, the whole league together", "formula": "1 ≤ GP ≤ 8"}
+    ]
   }
 }

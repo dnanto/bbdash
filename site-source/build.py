@@ -98,13 +98,18 @@ def check_cards(path, db):
 
 
 def check_season(cfg, c):
-    """The "season" part: only styles, over one row per season that the card script and src/cards.js work out themselves."""
+    """The "season" part: styles and badges, over one row per season that the card script and src/cards.js work out themselves."""
     where = 'cards.json, season'; k = cfg.get('season') or sys.exit('cards.json: no "season" section')
     def need(x, fields, what):
         for f in fields:
             if f not in x: sys.exit('%s, %s: "%s" is missing' % (where, what, f))
-    need(k, ('label', 'pool', 'pool_description', 'styles'), 'section'); need(k['styles'], ('max_chips', 'min_pct', 'list'), 'styles')
-    row = 'SELECT 1 AS GP, 1 AS G, 1 AS A, 1 AS scorers, 1 AS close_games, 1 AS comebacks, 1 AS connected, 1 AS cross_team, 0 AS in_progress'
+    need(k, ('label', 'pool', 'pool_description', 'facts', 'styles', 'max_badges', 'badges'), 'section'); need(k['styles'], ('max_chips', 'min_pct', 'list'), 'styles')
+    facts = '\n'.join(k['facts']) if isinstance(k['facts'], list) else k['facts']
+    try:
+        c.execute('CREATE TEMP TABLE season_facts AS ' + facts)
+    except sqlite3.Error as e:
+        sys.exit('%s, facts: %s' % (where, e))
+    row = 'SELECT * FROM (SELECT 1 AS GP, 1 AS G, 1 AS A, 1 AS scorers, 1 AS close_games, 1 AS comebacks, 1 AS connected, 1 AS cross_team, 0 AS in_progress, 1 AS players, 1 AS hat_tricks, 1 AS shutouts, 1 AS pp_goals, 1 AS sh_goals, 12 AS id) LEFT JOIN season_facts ON season_id = id'
     def test(expr, what):
         try:
             c.execute('SELECT (%s) FROM (%s)' % (expr, row)).fetchone()
@@ -114,6 +119,8 @@ def check_season(cfg, c):
     for s in k['styles']['list']:
         need(s, ('name', 'value', 'reason', 'description'), 'style %s' % s.get('name', '?'))
         for f in ('value', 'reason'): test(s[f], 'style "%s", %s' % (s['name'], f))
+    for b in k['badges']:
+        need(b, ('name', 'earned', 'description'), 'badge %s' % b.get('name', '?')); test(b['earned'], 'badge "%s"' % b['name'])
 
 
 def check_team(cfg, c, text):
@@ -270,19 +277,27 @@ for name, text in [('libraries', libs), ('app', app), ('footer', footer)]:
 sentence = lambda s: s[0].upper() + s[1:] + '.'
 def glossary_rows(field):
     if field == 'styles':
-        items = [(s['name'], kind, s['description']) for kind in ('runner', 'goalie') for s in cards[kind]['styles']['list'] + cards[kind]['styles']['fallbacks']]
-        items += [(s['name'], 'team', sentence(s['description'])) for s in cards['team']['styles']['list'] + [cards['team']['styles']['fallback']]]
-        items += [(s['name'], 'season', sentence(s['description'])) for s in cards['season']['styles']['list']]
+        items = [(s, kind, s['description']) for kind in ('runner', 'goalie') for s in cards[kind]['styles']['list'] + cards[kind]['styles']['fallbacks']]
+        items += [(s, 'team', sentence(s['description'])) for s in cards['team']['styles']['list'] + [cards['team']['styles']['fallback']]]
+        items += [(s, 'season', sentence(s['description'])) for s in cards['season']['styles']['list']]
     elif field == 'axes':   # four columns: the formula printed under the axis name on the card, as written there
         return ''.join('<tr class="%s">\n<td align="left">%s</td>\n<td align="left">%s</td>\n<td align="left">%s</td>\n<td align="left">%s</td>\n</tr>\n'
                        % ('odd' if i % 2 == 0 else 'even', html.escape(a['label'].capitalize()), html.escape(cards[kind]['label']), re.sub(r'_(\{[^}]*\}|[A-Za-z0-9])', lambda m: '<sub>%s</sub>' % m.group(1).strip('{}'), a.get('formula', '')), a['description'])
                        for i, (kind, a) in enumerate((kind, a) for kind in ('runner', 'goalie', 'team') for a in cards[kind]['axes']))
     else:
-        items = [(b['name'], kind, b['description']) for kind in ('runner', 'goalie') for b in cards[kind]['badges']]
-        items += [(b['name'], 'team', sentence(b['description'])) for b in cards['team']['badges']]
-    rows = [(a, cards[kind]['label'], c) for a, kind, c in items]
-    return ''.join('<tr class="%s">\n<td align="left">%s</td>\n<td align="left">%s</td>\n<td align="left">%s</td>\n</tr>\n'
-                   % ('odd' if i % 2 == 0 else 'even', html.escape(a), html.escape(b), c) for i, (a, b, c) in enumerate(rows))
+        items = [(b, kind, b['description']) for kind in ('runner', 'goalie') for b in cards[kind]['badges']]
+        items += [(b, 'team', sentence(b['description'])) for b in cards['team']['badges']]
+        items += [(b, 'season', sentence(b['description'])) for b in cards['season']['badges']]
+    rows = [(html.escape(x['name']), html.escape(cards[kind]['label']), c, formula_cell(x, cards[kind])) for x, kind, c in items]
+    return ''.join('<tr class="%s">\n%s</tr>\n' % ('odd' if i % 2 == 0 else 'even', ''.join('<td align="left">%s</td>\n' % x for x in row)) for i, row in enumerate(rows))
+def formula_cell(x, kind):   # the formula of a style or badge; for a style also the standing it needs, and the other conditions
+    sub = lambda t: re.sub(r'_(\{[^}]*\}|[A-Za-z0-9*])', lambda m: '<sub>%s</sub>' % m.group(1).strip('{}'), html.escape(t, quote=False))
+    if 'formula' not in x: return ''
+    need = []
+    if 'value' in x:
+        need.append('s \u2265 %s%s' % (x.get('min_pct', kind['styles'].get('min_pct')), ' (lower is better)' if x.get('lower_is_better') else ''))
+    if x.get('needs'): need.append(x['needs'])
+    return '<span class="fx">%s</span>' % sub(x['formula']) + ('<br><span class="fx-need">%s</span>' % sub(', '.join(need)) if need else '')
 def stage_text(kind):
     st = cards[kind]['chart']['stages']
     return ', '.join(s['label'] for s in st[:-1]) + ' or ' + st[-1]['label'] if len(st) > 1 else st[0]['label']

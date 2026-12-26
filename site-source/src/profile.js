@@ -294,7 +294,76 @@ function pfLinks(d) {
     tile(best ? esc(best) : 'First link ahead', 'Closest link', best ? pair[best] + (pair[best] === 1 ? ' goal' : ' goals') + ' together, either way' : 'every goal counts') +
     '</div>' +
     "<div class='pf-two'><div><h3>Who they set up</h3><p class='pf-muted'>Scorers of the goals they assisted</p>" + bars(A, 'goal assisted', 'No assists in these seasons yet.') + '</div>' +
-    "<div><h3>Who sets them up</h3><p class='pf-muted'>Assisters on the goals they scored</p>" + bars(Bl, 'assist', 'No assisted goals in these seasons yet.') + '</div></div></section>';
+    "<div><h3>Who sets them up</h3><p class='pf-muted'>Assisters on the goals they scored</p>" + bars(Bl, 'assist', 'No assisted goals in these seasons yet.') + '</div></div>' + pfTwoWay(A, Bl) + '</section>';
+}
+
+// Two-way duos: partners with goals both ways, the most even first by the smaller of the two numbers
+function pfTwoWay(A, B) {
+  var back = keyBy(B, 'name');
+  var L = A.filter(function (x) { return back[x.name]; }).map(function (x) { return { name: x.name, to: x.n, from: back[x.name].n }; })
+    .sort(function (a, b) { return Math.min(b.to, b.from) - Math.min(a.to, a.from) || (b.to + b.from) - (a.to + a.from) || a.name.localeCompare(b.name, 'en'); });
+  if (!L.length) return '';
+  var top = Math.max.apply(null, L.map(function (x) { return Math.max(x.to, x.from); })), show = 8;
+  var bar = function (n) { return "<i style='width:" + Math.max(3, Math.round(100 * n / top)) + "%'></i>"; };
+  return "<h3>Two-way duos</h3><p class='pf-muted'>Partners where each has set up the other. Left: goals they set up for the partner. Right: goals the partner set up for them.</p>" +
+    "<ol class='pf-bars pf-ways'>" + L.map(function (x, i) {
+      return '<li' + (i >= show ? " class='pf-more' hidden" : '') + "><a class='pf-bar-k' href='" + esc(cProfile(x.name)) + "'>" + esc(x.name) + "</a><span class='pf-bar-v'>" + x.to + "</span><span class='pf-bar-t pf-way-l'>" + bar(x.to) +
+        "</span><span class='pf-bar-t'>" + bar(x.from) + "</span><span class='pf-bar-v'>" + x.from + '</span></li>';
+    }).join('') + '</ol>' + (L.length > show ? "<button type='button' class='card-clear pf-showall'>Show all " + L.length + '</button>' : '');
+}
+
+// ---------------------------------------------------------------- degrees of separation
+// Everyone with a goal or assist in a recorded game; two players are linked when they were on the same goal (scorer or either assist).
+function pfNet() {
+  if (BB.pfNet) return BB.pfNet;
+  materialize(BB.db, ['v_point']);
+  var near = {}, n = {}, add = function (a, b) { (near[a] = near[a] || {})[b] = (near[a][b] || 0) + 1; };
+  q('SELECT shooter, assist1, assist2 FROM v_point').forEach(function (r) {
+    var on = [r.shooter, r.assist1, r.assist2].filter(function (x, i, all) { return x && isPlayer(x) && all.indexOf(x) === i; });
+    on.forEach(function (a) { near[a] = near[a] || {}; on.forEach(function (b) { if (a !== b) add(a, b); }); });
+  });
+  Object.keys(near).forEach(function (a) { n[a] = Object.keys(near[a]).sort(function (x, y) { return near[a][y] - near[a][x] || x.localeCompare(y, 'en'); }); });
+  BB.pfNet = { goals: near, near: n, hub: null };
+  var most = 0, least = Infinity;   // the player who reaches the most others, in the fewest steps on average
+  Object.keys(n).sort(function (a, b) { return a.localeCompare(b, 'en'); }).forEach(function (a) {
+    var S = pfSteps(a), all = S.order.length, sum = S.order.reduce(function (t, p) { return t + S.far[p]; }, 0);
+    if (all > most || (all === most && sum < least)) { most = all; least = sum; BB.pfNet.hub = a; }
+  });
+  return BB.pfNet;
+}
+function pfSteps(from) {   // steps to everyone who can be reached, and who comes before them
+  var N = pfNet().near, far = {}, via = {}, line = [from]; far[from] = 0;
+  for (var i = 0; i < line.length; i++) N[line[i]].forEach(function (b) { if (!(b in far)) { far[b] = far[line[i]] + 1; via[b] = line[i]; line.push(b); } });
+  return { far: far, via: via, order: line };
+}
+function pfRoute(from, to, S) {
+  if (!(to in S.far)) return "<p class='pf-muted'>" + esc(to) + ' has no link to ' + esc(from) + ' through goals in recorded games.</p>';
+  var G = pfNet().goals, path = [to]; while (path[0] !== from) path.unshift(S.via[path[0]]);
+  return "<ol class='pf-route' aria-label='" + esc('From ' + from + ' to ' + to) + "'>" + path.map(function (p, i) {
+    return '<li>' + (i ? '<small>' + G[path[i - 1]][p] + (G[path[i - 1]][p] === 1 ? ' goal' : ' goals') + '</small>' : '') + "<a href='" + esc(cProfile(p)) + "'>" + esc(p) + '</a></li>';
+  }).join('') + "</ol><p class='pf-muted'>" + (path.length - 1) + (path.length === 2 ? ' step' : ' steps') + '. The number on each step is the goals those two were both on.</p>';
+}
+function pfDegrees(name) {
+  var net = pfNet(); if (!net.near[name] || !net.near[name].length) return '';
+  var S = pfSteps(name), all = S.order.length - 1, at = {}, sum = 0;
+  S.order.slice(1).forEach(function (p) { at[S.far[p]] = (at[S.far[p]] || 0) + 1; sum += S.far[p]; });
+  var last = S.order[all], to = name === net.hub ? last : net.hub, max = S.far[last], big = Math.max.apply(null, Object.keys(at).map(function (k) { return at[k]; })), o = '';
+  for (var k = 1; k <= max; k++) o += "<li><span class='pf-bar-k'>" + (k === 1 ? '1 step (partners)' : k + ' steps') + "</span><span class='pf-bar-t'><i style='width:" + Math.max(1, Math.round(100 * at[k] / big)) + "%'></i></span><span class='pf-bar-v'>" + at[k] + '</span></li>';
+  return "<section class='card pf-card' id='pf-degrees'><h2>Degrees of separation</h2><p class='pf-muted'>Two players are one step apart when they were on the same goal, as scorer or with an assist, in any recorded game since Autumn 2014. " +
+    "The <a href='#reference/glossary/network-stats'>glossary</a> says more.</p><div class='pf-two'><div><h3>How far away the league is</h3><ol class='pf-bars'>" + o + "</ol><p class='pf-muted'>" + (sum / all).toFixed(1) + ' steps on average to ' + all + (all === 1 ? ' player' : ' players') + '</p></div>' +
+    "<div><h3><label for='pf-route-pick'>Find the route to</label></h3><input id='pf-route-pick' type='text' placeholder='Type a player' value='" + esc(to) + "'><div id='pf-route' aria-live='polite'>" + pfRoute(name, to, S) + '</div></div></div></section>';
+}
+function pfWireDegrees(name) {
+  var input = document.getElementById('pf-route-pick'); if (!input) return;
+  var S = pfSteps(name), names = Object.keys(pfNet().near).filter(function (p) { return p !== name; }).sort(function (a, b) { return a.localeCompare(b, 'en'); });
+  var go = function (p) { input.value = p; input.blur(); document.getElementById('pf-route').innerHTML = pfRoute(name, p, S); };
+  attachSuggest(input, names.map(function (p) { return { value: p, note: p in S.far ? S.far[p] + (S.far[p] === 1 ? ' step' : ' steps') : 'no link' }; }), go);
+  input.addEventListener('focus', function () { input.select(); });
+  input.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return; e.preventDefault();
+    var v = fold(input.value).trim(), m = names.filter(function (p) { return fold(p) === v; }); if (!m.length && v) m = names.filter(function (p) { return fold(p).indexOf(v) >= 0; });
+    if (m.length === 1) go(m[0]); else document.getElementById('pf-route').innerHTML = "<p class='pf-muted'>" + (m.length ? m.length + ' players match. Pick one from the list.' : 'No player with a goal or assist matches.') + '</p>';
+  });
 }
 
 function renderProfile(arg) {
@@ -306,10 +375,10 @@ function renderProfile(arg) {
   var name = null; try { name = decodeURIComponent(arg || ''); } catch (e) { name = null; }
   if (name && !byName[name]) name = null;
   var app = document.getElementById('app');
-  var picker = "<div class='card-picker'><label for='pf-pick'>" + (name ? 'Open another player' : 'Pick a player') + "</label><div class='card-pick-row'>" +
+  var picker = "<div><div class='card-picker'><label for='pf-pick'>" + (name ? 'Open another player' : 'Pick a player') + "</label><div class='card-pick-row'>" +
     "<input id='pf-pick' type='text' placeholder='Type a name' autocomplete='off' spellcheck='false'>" +
     "<button type='button' class='card-btn' id='pf-go'>Open</button><button type='button' class='card-btn ghost' id='pf-random'>Random player</button></div>" +
-    "<p class='card-msg' id='pf-msg' aria-live='polite'></p></div>";
+    "<p class='card-msg' id='pf-msg' aria-live='polite'></p></div></div>";
   if (!name) {
     // three players picked at random, new ones each time the page is opened without a player
     var pool = players.map(function (p) { return p.name; }), top = [];
@@ -337,7 +406,7 @@ function renderProfile(arg) {
   var sig = [];
   [['runner', 'Runner', d.rcard], ['goalie', 'Goalie', d.gcard]].forEach(function (x) {   // the card's styles, the first one filled
     if (x[2]) x[2].styles.forEach(function (st, i) {
-      sig.push("<span class='pf-sig " + x[0] + (i ? ' more' : '') + "' title='" + esc(x[1] + ' card style: ' + st[1]) + "'>" + esc(st[0]) + '</span>');
+      sig.push("<span class='pf-sig " + x[0] + (i ? ' more' : '') + "' title='" + esc(x[1] + ' card style: ' + st[1] + formulaTip(CARDS_CFG[x[0]], st[0])) + "'>" + esc(st[0]) + '</span>');
     });
   });
   var nSeasons = S.length, titles = c.CH || 0;
@@ -386,7 +455,7 @@ function renderProfile(arg) {
     'Each point is a season the player was on a roster or in net, in order; seasons they missed are skipped. ' +
     'Stats marked <i>recorded games</i> exist only for seasons with game-by-game records (from Autumn 2014). In <i>Career to date</i> rates are worked out from all their games so far, ' +
     'not averaged across seasons.');
-  html += pfLinks(d);
+  html += pfLinks(d) + pfDegrees(name);
   // every season
   var trows = S.slice().reverse().map(function (s) {
     var o = { Season: seasonLink(s.id, esc(pfSeasonName(s))), Team: s.team ? teamLink(s.id, s.team, chip(s.color, esc(s.team))) + roleBadge(s.role) : "<span class='pf-muted'>Substitute</span>" };
@@ -405,6 +474,7 @@ function renderProfile(arg) {
   pfDrawCharts();
   pfWireLinks();
   pfWirePerf(PF_BASIC[prim]);
+  pfWireDegrees(name);
 }
 // The section with the charts: which stats to plot, one chart or several, each point or the running total. d.seasons
 // holds the points; basic the stats picked at first; groups [key, name] the rows of stats. Picks stay for the next profile.

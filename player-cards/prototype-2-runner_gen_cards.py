@@ -86,6 +86,21 @@ for s_, a1_, a2_ in c.execute("select shooter, assist1, assist2 from v_point"):
 top2 = lambda d: sorted(d.items(), key=lambda x: (-sum(x[1]), x[0]))[:2]
 G = cards_config.go; GL = cards_config.GLOSSARY
 
+def season_bars(seas, rt):
+    """In place of the chart for players without a recorded game: per-game rates, then goals and assists by season, oldest first."""
+    tile = lambda v, k: '<div class="tile"><span class="num" style="font-size:22px;font-weight:700">%.2f</span><span class="k">%s A GAME</span></div>' % (v or 0, k)
+    ss = sorted(seas, key=lambda s: s['season_id']); wide = len(ss) <= 6; mx = max([1] + [s['P'] for s in ss]); o = []
+    for s in ss:
+        team = E(s['team'] or 'Substitute')
+        label = '<i class="dot" style="background:%s;flex:none;margin-right:8px"></i><span style="min-width:0"><span style="display:block">%s %d</span>%s</span>' % (E(s['color'] or '#666'), SEAS[s['season']], s['year'],
+            '<span style="display:block;font-size:11px;color:#A9B6D3;overflow:hidden;text-overflow:ellipsis">%s</span>' % team if wide else '')
+        bars = ''.join('<i style="width:%.1f%%;background:%s;border-radius:3px"></i>' % (v / mx * 100, col) for v, col in ((s['G'], '#5EEAD4'), (s['A'], 'rgba(94,234,212,.38)')) if v)
+        o.append('<div%s title="%s" style="display:grid;grid-template-columns:170px 1fr 62px;gap:12px;align-items:center;height:%dpx;font-size:12.5px;line-height:1.3;white-space:nowrap"><span style="display:flex;align-items:center;min-width:0">%s</span><span style="display:flex;gap:2px;height:12px">%s</span><span style="text-align:right;color:#C3CDE4">%d G, %d A</span></div>'
+                 % (G('#profile/seasons/%d' % s['season_id']), team, 34 if wide else 19, label, bars, s['G'], s['A']))
+    return ('<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 8px">%s</div>\n%s\n<div style="font-size:11px;line-height:1.45;color:#A9B6D3;margin-top:8px">These seasons have totals only, not game-by-game records, so there is no style chart. '
+            'Without a record of the team\'s games, a season counts as 8.</div>') % (tile(rt['P/GP'], 'POINTS') + tile(rt['G/GP'], 'GOALS') + tile(rt['A/GP'], 'ASSISTS'), '\n'.join(o))
+
+
 def card(name):
     t = traits(name)
     if not t: print("skip", name); return
@@ -94,7 +109,20 @@ def card(name):
     for s in seas:   # a FREE AGENT team means they never registered that season and subbed: shown as Substitute
         if (s['team'] or '').startswith('FREE AGENT'): s['team'] = s['color'] = None
     y0 = min(s['year'] for s in seas); cur = next((s for s in seas if s['team']), seas[0])
-    r = RES[name]; svg = cards_config.chart(K, r, '#5EEAD4'); first, last = name.split(' ', 1); stem = name.replace(' ', '')
+    r = RES[name]; old = not rt['GPR']; svg = '' if old else cards_config.chart(K, r, '#5EEAD4'); first, last = name.split(' ', 1); stem = name.replace(' ', '')
+    if old: picture = '''<div%s style="display:flex;justify-content:space-between;align-items:center;height:16px">
+<span class="k" style="color:#DCE3F2">SEASON BY SEASON</span>
+<span style="font-size:11px;color:#A9B6D3">goals, then assists</span>
+</div>
+%s''' % (G(cards_config.profile_link(name)), season_bars(seas, rt))
+    else: picture = f'''<div{G(GL + 'card-chart')} style="display:flex;justify-content:space-between;align-items:center;height:16px">
+<span class="k" style="color:#DCE3F2">PLAYING STYLE</span>
+<span style="font-size:11px;color:#A9B6D3">{cards_config.ring_note(K, r)}</span>
+</div>
+<svg viewBox="-28 -4 484 320" width="452" height="299" role="img" aria-label="Playing style chart. {cards_config.aria(K, r)}" style="display:block;font-family:Inter,system-ui,sans-serif">
+{svg}
+</svg>
+{cards_config.legend(K, r, '#5EEAD4', 'rgba(94,234,212,.24)')}'''
     f = HEAD % f"{E(name)}: front" + f'''<div style="width:500px;height:700px;box-sizing:border-box;border-radius:24px;background:#14213D;color:#fff;border:1px solid rgba(255,255,255,.12);overflow:hidden">
 <div style="height:5px;background:#5EEAD4"></div>
 <div style="padding:20px 24px 24px;display:flex;flex-direction:column;gap:16px">
@@ -105,8 +133,8 @@ def card(name):
 <div style="display:flex;gap:18px;height:160px">
 <div data-picture-slot style="width:128px;height:160px;flex:none;border-radius:14px;background:#1E2F55;border:1px solid rgba(255,255,255,.14);display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;box-sizing:border-box;font-size:11px;color:#A9B6D3">Player photo</div>
 <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-width:0">
-{cards_config.chips(r)}
-<h1{G(cards_config.profile_link(name))} style="margin:0;font-family:'Space Grotesk',Inter,sans-serif;font-size:36px;line-height:1;font-weight:700;letter-spacing:-.01em">{E(first)}<br>{E(last)}</h1>
+{cards_config.chips(r, K)}
+<h1{G(cards_config.profile_link(name))} style="margin:0;font-family:'Space Grotesk',Inter,sans-serif;font-size:{36 if len(last) <= 16 else 30}px;line-height:1;font-weight:700;letter-spacing:-.01em">{E(first)}<br>{E(last)}</h1>
 <div{G('#profile/seasons/%d' % cur['season_id'])} style="display:flex;align-items:center;gap:8px;font-size:13px;color:#DCE3F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><i class="dot" style="background:{E(cur['color'] or '#666')};margin-right:0;flex:none"></i>{E(cur['team'] or 'Substitute')} &middot; {SEAS[cur['season']]} {cur['year']}</div>
 <div style="font-size:13px;color:#A9B6D3">Playing since {y0}</div>
 </div>
@@ -118,14 +146,7 @@ def card(name):
 <div><div class="num" style="font-size:28px;font-weight:700;line-height:1.05">{k['A']}</div><div class="k">ASSISTS</div></div>
 </div>
 <div style="display:flex;flex-direction:column;gap:4px">
-<div{G(GL + 'card-chart')} style="display:flex;justify-content:space-between;align-items:center;height:16px">
-<span class="k" style="color:#DCE3F2">PLAYING STYLE</span>
-<span style="font-size:11px;color:#A9B6D3">{cards_config.ring_note(K, r)}</span>
-</div>
-<svg viewBox="-28 -4 484 320" width="452" height="299" role="img" aria-label="Playing style chart. {cards_config.aria(K, r)}" style="display:block;font-family:Inter,system-ui,sans-serif">
-{svg}
-</svg>
-{cards_config.legend(K, r, '#5EEAD4', 'rgba(94,234,212,.24)')}
+{picture}
 </div>
 </div>
 </div>
@@ -169,8 +190,15 @@ def card(name):
     bgtxt = f"{bg['P']} pts" if bg and bg['P'] else "First point ahead"
     bgsub = f"{SEAS[bg['season']]} {bg['year']}" if bg and bg['P'] else "every game counts"
     bstxt = f"{bs['P']} pts" if bs['P'] else f"{bs['GP']} GP"
+    tile1 = f'''<div class="tile"{G('#profile/seasons/%d' % bg['season_id']) if bg and bg['P'] else ''}><span class="num" style="font-size:{22 if bg and bg['P'] else 15}px;line-height:1.2;font-weight:700;color:#FB923C">{bgtxt}</span><span class="k">BEST GAME</span><span style="font-size:11px;color:#A9B6D3">{bgsub}</span></div>'''
     tile4 = (f'<span class="num" style="font-size:22px;font-weight:700">{k["CH"]}</span><span class="k">TITLES</span><span style="font-size:11px;color:#A9B6D3">with their team</span>'
-             if k['CH'] else f'<span class="num" style="font-size:22px;font-weight:700">{round(t["pts"]*100)}%</span><span class="k">CONSISTENCY</span><span style="font-size:11px;color:#A9B6D3">games with a point</span>')
+             if k['CH'] else f'<span class="num" style="font-size:22px;font-weight:700">{round((t["pts"] or 0)*100)}%</span><span class="k">CONSISTENCY</span><span style="font-size:11px;color:#A9B6D3">games with a point</span>')
+    if old:   # no recorded games: the season with the most goals, and the most assists for a player without a title
+        gs, as_ = (max(seas, key=lambda s: (s[x], s['season_id'])) for x in 'GA')
+        sub = '<span style="font-size:11px;color:#A9B6D3">%s</span>'
+        tile1 = ('<div class="tile"%s><span class="num" style="font-size:%dpx;line-height:1.2;font-weight:700;color:#FB923C">%s</span><span class="k">MOST GOALS</span>%s</div>'
+                 % (G('#profile/seasons/%d' % gs['season_id']) if gs['G'] else '', 22 if gs['G'] else 15, gs['G'] or 'No goals yet', sub % ('%s %d' % (SEAS[gs['season']], gs['year']) if gs['G'] else 'in one season')))
+        if not k['CH']: tile4 = '<span class="num" style="font-size:22px;font-weight:700">%d</span><span class="k">MOST ASSISTS</span>%s' % (as_['A'], sub % ('%s %d' % (SEAS[as_['season']], as_['year']) if as_['A'] else 'in one season'))
     b = HEAD % f"{E(name)}: back" + f'''<div style="width:500px;height:700px;box-sizing:border-box;border-radius:24px;background:#14213D;color:#fff;border:1px solid rgba(255,255,255,.12);overflow:hidden">
 <div style="height:5px;background:#5EEAD4"></div>
 <div style="height:695px;box-sizing:border-box;padding:20px 24px 22px;display:flex;flex-direction:column;gap:16px">
@@ -181,7 +209,7 @@ def card(name):
 <div style="display:flex;flex-direction:column;gap:8px">
 <span class="k" style="color:#DCE3F2">PERSONAL BESTS</span>
 <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
-<div class="tile"{G('#profile/seasons/%d' % bg['season_id']) if bg and bg['P'] else ''}><span class="num" style="font-size:{22 if bg and bg['P'] else 15}px;line-height:1.2;font-weight:700;color:#FB923C">{bgtxt}</span><span class="k">BEST GAME</span><span style="font-size:11px;color:#A9B6D3">{bgsub}</span></div>
+{tile1}
 <div class="tile"{G('#profile/seasons/%d' % bs['season_id'])}><span class="num" style="font-size:22px;font-weight:700">{bstxt}</span><span class="k">BEST SEASON</span><span style="font-size:11px;color:#A9B6D3">{SEAS[bs['season']]} {bs['year']}</span></div>
 <div class="tile">{tile4}</div>
 </div>

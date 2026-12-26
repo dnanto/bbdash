@@ -9,7 +9,7 @@ import json, math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'player-cards'))
 import cards_config
-from cards_config import E, GLOSSARY, fmt, formula_svg, go, profile_link, quantile, text
+from cards_config import E, GLOSSARY, fmt, formula_svg, formula_tip, go, profile_link, quantile, text
 
 SEAS = {21: 'Spring', 22: 'Summer', 23: 'Autumn', 24: 'Winter'}
 SEASON_AVG, ORANGE, CHALK, SLATE = '#F9A8D4', '#FB923C', '#E6ECFA', '#5D6F9B'
@@ -178,7 +178,7 @@ def strip(t, by):
         tip = 'Week %d: %s %d-%d against %s%s' % (g['week'], {'W': 'won', 'L': 'lost', 'T': 'tied'}[g['result']], g['GF'], g['GA'], opp['name'], ', championship game' if g['final'] else '')
         o.append('<g%s><title>%s</title><rect x="%.1f" y="0" width="%.1f" height="116" fill="transparent"></rect>' % (go('#season/%d/matches/week-%d/game-%d' % (t['season_id'], g['week'], g['game'])), E(tip), x - step / 2, step))
         for h, y, c in ((h1, mid - 3, t['color']), (h2, mid + 1, opp['color'])):
-            if not h: o.append('<rect x="%.1f" y="%d" width="%.1f" height="2" fill="%s"></rect>' % (x - bw / 2, y, bw, c))
+            if not h: o.append('<rect x="%.1f" y="%d" width="%.1f" height="2" fill="%s"%s stroke-width=".6"></rect>' % (x - bw / 2, y, bw, c, EDGE))
         if h1: o.append('<path d="M%.1f %dv%.1fq0-3 3-3h%.1fq3 0 3 3v%.1fz" fill="%s"%s></path>' % (x - bw / 2, mid - 1, 3 - h1, bw - 6, h1 - 3, t['color'], EDGE))
         if h2: o.append('<path d="M%.1f %dv%.1fq0 3 3 3h%.1fq3 0 3-3v%.1fz" fill="%s"%s></path>' % (x - bw / 2, mid + 1, h2 - 3, bw - 6, 3 - h2, opp['color'], EDGE))
         o.append('<text x="%.1f" y="%.1f" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">%d</text>' % (x, mid - h1 - 6, g['GF']))
@@ -236,7 +236,7 @@ def team_card(K, t, by):
     size = min(size, int(440 / (.6 * max(len(w) for w in t['name'].split()))))
     style = 'style="--t:%s;--i:%s"' % (t['color'], ink(t['color']))
     chips = ([('Champions' if t['role'] == 'Champion' else 'Finalists', 'Won the season' if t['role'] == 'Champion' else 'Played in the championship game', 'badges')] if t['role'] else []) + [(a, b, 'styles') for a, b, _ in t['styles']]
-    chips = ''.join('<span class="chip%s" title="%s"%s>%s</span>' % (' on' if i == 0 else '', E(w), go(GLOSSARY + sec), E(nm.upper())) for i, (nm, w, sec) in enumerate(chips))
+    chips = ''.join('<span class="chip%s" title="%s"%s>%s</span>' % (' on' if i == 0 else '', E(w + formula_tip(K, nm, sec)), go(GLOSSARY + sec), E(nm.upper())) for i, (nm, w, sec) in enumerate(chips))
     stat = lambda v, k: '<div><div class="num">%s</div><div class="k">%s</div></div>' % (v, k)
     line = E(t['season']) + (' &middot; in progress' if t['in_progress'] else '') + (' &middot; Captain%s %s' % ('s' if len(cap) > 1 else '', E(' and '.join(p['name'] for p in cap))) if cap else '')
     front = '''<div class="tc" %s><div class="head" style="height:206px;padding:20px 24px 18px;display:flex;flex-direction:column">%s
@@ -260,7 +260,7 @@ def team_card(K, t, by):
     if t['GP']:
         back += sec('GAME BY GAME', strip(t, by) + others(t, by), 'goals for above, against below' + ('; <span style="color:%s">&#9733;</span> championship game' % ORANGE if any(g['final'] for g in t['games']) else ''))
     else: back += others(t, by)
-    if t['badges']: back += sec('BADGES EARNED', '<div style="display:flex;flex-wrap:wrap;gap:6px">%s</div>' % ''.join('<span class="badge" title="%s"%s>%s%s</span>' % (E(b['description']), go(GLOSSARY + 'badges'), CHECK, E(b['name'])) for b in t['badges']))
+    if t['badges']: back += sec('BADGES EARNED', '<div style="display:flex;flex-wrap:wrap;gap:6px">%s</div>' % ''.join('<span class="badge" title="%s"%s>%s%s</span>' % (E(b['description'] + formula_tip(K, b['name'], 'badges')), go(GLOSSARY + 'badges'), CHECK, E(b['name'])) for b in t['badges']))
     back += sec('ROSTER', roster_table(t, order), 'goals and assists for this team' if t['GP'] else 'season totals')
     foot = [] if t['GP'] else ['Games were not recorded one by one this season, so there is no game-by-game chart. Net is the number of wins and losses in goal.']
     if subs:

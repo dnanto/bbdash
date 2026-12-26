@@ -22,11 +22,11 @@ for i,(a,b) in enumerate(zip(R,M)):
         bad=[(x,y) for x,y in zip(a,b) if not (len(x)==len(y) and all(eq(p,q) for p,q in zip(x,y)))]
         print(' table',i,'rows',len(a),len(b),'differing rows',len(bad), bad[:2])
 print('stats identical',same,'of',len(R))
-# home page tables
+# home page: only the seasons table; a gallery of cards replaced the three tables above it in 0.15.0
 s=open(site+'index.html').read()
 norm=lambda c: re.sub(r'\s+',' ',re.sub(r'<[^>]+>','',c)).strip()
 R=[[[norm(c) for c in re.findall(r'<t[dh][^>]*>(.*?)</t[dh]>', r, re.S)] for r in re.findall(r'<tr.*?</tr>', t, re.S)] for t in re.findall(r'<table.*?</table>', s, re.S)]
-M=js['home']; print('home tables',len(R),len(M))
+R=R[-1:]; M=js['home'][-1:]; print('home tables',len(R),len(M))
 for i,(a,b) in enumerate(zip(R,M)):
     a=[[fold(c) for c in r] for r in a]; b=[[fold(c) for c in r] for r in b]
     print(' table',i,'identical' if a==b else ('DIFF', [(x,y) for x,y in zip(a,b) if x!=y][:2]))
