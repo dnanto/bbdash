@@ -67,20 +67,12 @@ seasons overstated. Whether any older game ended in a tie is only known through 
 
 ## 4. Team names
 
-Not changed in the database. Spelling in the sheet differs from the database for these champions (matching ignores case,
-hyphens and a leading "The", and three names needed an alias in `tools/make_champions_sql.py`):
+Settled in 0.18.1 to 0.18.3: names are in title case, seven spellings were fixed (`history/2026-12-26-spelling/`), and every
+champion in champions.xlsx has the database's name, at SD's request. That includes Mad Mach: Fuschia Road (2026 Summer), which the sheet used
+to spell Fuchsia. Red Borchatta may also be a typo; not changed.
 
-| Sheet | Database |
-|:--|:--|
-| Mad Mach: Fuchsia Road | Mad Mach: Fuschia Road (trailing space) |
-| RED (William's Version) | William's Version |
-| Gold Team | gold |
-| The Grapes of Lust | GRAPES OF LUST |
-| Frank's Bar All Stars | FRANK'S BAR ALL-STARS |
-| Yellow Bellied Chickens | Yellow-Bellied Chickens |
-
-Several team names also end in spaces, and one ends in a non-breaking space ("Red Red Wine(d up and shoot)", 2024 Fall).
-`champions.sql` trims both. Cleaning the names would be safer.
+Several team names also end in spaces, and one ends in a non-breaking space ("Red Red Wine(d Up and Shoot)", 2024 Fall).
+`champions.sql` trims both. The sheet has no such spaces. Cleaning the names would be safer.
 
 ## 5. Possible use of the sheet's rink column (not done)
 
@@ -147,10 +139,10 @@ season total needs a roster spot, so these four lines are not in the database:
 
 | Team | W | L | GA |
 |:--|--:|--:|--:|
-| NUDI BAR | 1 | 0 | 1 |
-| RED BARONS | 1 | 0 | 2 |
-| CONNECT FOUR LOKO | 1 | 0 | 2 |
-| SNOWBALLIN' | 1 | 1 | 4 |
+| Nudi Bar | 1 | 0 | 1 |
+| Red Barons | 1 | 0 | 2 |
+| Connect Four Loko | 1 | 0 | 2 |
+| Snowballin' | 1 | 1 | 4 |
 
 No table on the site uses old goalie totals, so nothing shown is wrong. A FREE AGENT team for that season would hold them,
 but the site would then count 8 games and a season for Schradin, more than the lines show.

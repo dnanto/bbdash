@@ -146,7 +146,7 @@ var STAT_HELP = {
   HAT: 'Hat tricks: games with three or more goals', P2: 'Games with two or more points',
   'G/GP': 'Goals per game', 'A/GP': 'Assists per game', 'P/GP': 'Points per game', 'P1/GP': 'Primary points per game', 'PIM/GP': 'Penalty minutes per game',
   'PT%': 'Share of games with at least one point', 'CLEAN%': 'Share of recorded games without a penalty',
-  Mix: 'Finisher, Playmaker or Two-way: how goals and assists per game compare with the league\'s assists per goal', Signature: 'The style named on the player\'s card',
+  Mix: 'Finisher, Playmaker, or Two-way: how goals and assists per game compare with the league\'s assists per goal', Signature: 'The style named on the player\'s card',
   SH: 'Shots against the goalie', SV: 'Saves', GAA: 'Goals against per game played', 'SH/GP': 'Shots against per game with shots recorded', SHO: 'Shutouts: games with no goals against'
 };
 // the calculation behind a column, where it is more than a plain count (all are in the glossary)
@@ -204,7 +204,7 @@ function fmtTime(x) {
 }
 
 function standingsNote(stages, champs) {
-  var order = 'The other teams are ordered by wins, then fewest losses, most ties and goal difference.';
+  var order = 'The other teams are ordered by wins, then fewest losses, most ties, and goal difference.';
   var hasChamp = champs.some(function (c) { return c.role === 'Champion'; });
   var hasRunner = champs.some(function (c) { return c.role === 'Runner-up'; });
   var hasFinal = stages.some(function (s) { return s.stage === 'Championship'; });
@@ -625,7 +625,7 @@ function winningRows(gw, cw, base) {
   gw.concat(cw).forEach(function (r) { WIN_COLS.forEach(function (k) { if (k in r) by[r.name][k] = nz(r[k]); }); });
   return arrange(rows, WIN_COLS.map(function (k) { return [k, 'desc']; }).concat([['name', 'asc']]));
 }
-// The roles table: how often each player was a runner, a goalie and a captain (v_player_role)
+// The roles table: how often each player was a runner, a goalie, and a captain (v_player_role)
 function rolesHtml() {
   if (!VIEW_SQL.v_player_role) return note('This database has no v_player_role view yet. Run the current stats.sql on it (update.sh) and build again.');
   materialize(BB.db, ['v_player_role']);
@@ -637,7 +637,7 @@ function rolesHtml() {
   var capTeams = q('SELECT COUNT(DISTINCT team) AS n FROM roster WHERE captain = 1')[0].n, teams = q('SELECT COUNT(*) AS n FROM team')[0].n;
   return dataTable(rows, cols, 2, head).html + note('<strong>Assumptions.</strong>',
     'Runner seasons count every season with a roster spot, including the older seasons that only have season totals; runner games are games played as in the other tables, so they include any games in net.',
-    'Goalie seasons and games count only games with game-by-game records in which a shot, goal or penalty record names the player as the goalie.',
+    'Goalie seasons and games count only games with game-by-game records in which a shot, goal, or penalty record names the player as the goalie.',
     'Captains and co-captains both count. Captains are recorded for ' + capTeams + ' of the ' + teams + ' teams so far, so these counts are a lower bound.',
     'Captain CH counts the seasons in which the captained team was the official champion.',
     'Commissioners are not filled in yet (roster.commissioner is 0 for everyone), so that column is 0 for now.');
@@ -717,16 +717,16 @@ function renderStats() {
   var penP = dataTable(arrange(pen, [['PIM', 'desc']]), ['offender', 'call', 'PEN', 'PIM'], 3, plainHead(['offender', 'call', 'PEN', 'PIM']));
   var penC = dataTable(arrange(call, [['PIM', 'desc']]), ['call', 'PEN', 'PIM'], 2, plainHead(['call', 'PEN', 'PIM']));
 
-  var html = '<div class="page-head"><h1>Stats</h1><p class="muted">All-time numbers for every runner, goalie and penalty taker, including the older seasons that only have season totals. Click a column heading to sort; hover over it for a definition.</p></div>' +
+  var html = '<div class="page-head"><h1>Stats</h1><p class="muted">All-time numbers for every runner, goalie, and penalty taker, including the older seasons that only have season totals. Click a column heading to sort; hover over it for a definition.</p></div>' +
     '<div class="section level2 tabset"><h2>All-time stats</h2>' + tabset([
     { label: 'RUNNERS', html: tabset([
       { label: 'TOTALS', html: tabset([
           { label: 'TOTALS', html: panel(summary) },
           { label: 'PER GAME', html: panel(perGame) + note('<strong>Assumptions.</strong>',
             'Attendance is not recorded, so a player is assumed to have played every game of their assigned team in each season.',
-            'Games played (GP) also adds every other game in which the player appears in a goal, assist, shot or penalty record, such as substitute games for another team and free-agent games.',
+            'Games played (GP) also adds every other game in which the player appears in a goal, assist, shot, or penalty record, such as substitute games for another team and free-agent games.',
             'Free agents have no team, so only the games they appear in are counted; their games are likely undercounted, which overstates their rates.',
-            "The older seasons that only have season totals are included: a player with a roster spot in one is assumed to have played every game of the assigned team, with goals, assists, points and penalty minutes taken from the season totals. The team's games are its final record (wins + losses + ties) where the database has it, which is so for each season's champion, and otherwise the 8 games the league confirmed for those seasons. Those totals have no first assists or games with a point, so P1/GP and PT% use only the games with game-by-game records.",
+            "The older seasons that only have season totals are included: a player with a roster spot in one is assumed to have played every game of the assigned team, with goals, assists, points, and penalty minutes taken from the season totals. The team's games are its final record (wins + losses + ties) where the database has it, which is so for each season's champion, and otherwise the 8 games the league confirmed for those seasons. Those totals have no first assists or games with a point, so P1/GP and PT% use only the games with game-by-game records.",
             'Players with fewer than', pgMin, 'games are listed last. Points per game are goals plus assists; primary points are goals plus first assists.') },
           { label: 'PER SEASON', html: panel(perSeason) + note('<strong>Assumptions.</strong>',
             'Each total (including the older season totals in the legacy table) is divided by the seasons played, which counts every season with a roster spot or a recorded appearance, so seasons missed by an absent player still count.',
@@ -738,29 +738,29 @@ function renderStats() {
           { label: 'GAME-WINNING', html: panel(winT) + note('<strong>Assumptions.</strong>',
             "A game-winning goal is the winning team's goal number (the losing team's final goals + 1); tied games have none.",
             'GWG includes the game-winning goals in the older season totals (the legacy table).',
-            'Those totals have no game-winning assists, so GWA, GWA1 and GWA2 count game-by-game records only, and GWP = GWG + GWA.') +
+            'Those totals have no game-winning assists, so GWA, GWA1, and GWA2 count game-by-game records only, and GWP = GWG + GWA.') +
             note('A championship-winning goal is the game-winning goal of a championship game, and CWA1 and CWA2 are the first and second assists on it.',
             'Only the', cwSeasons, 'seasons with a championship game in the database count; seasons without a champion, decided by the regular-season record, or with missing games have none.',
             'The older season totals have no championship-winning goals or assists. CWA = CWA1 + CWA2 and CWP = CWG + CWA.') },
           { label: 'BIG MOMENTS', html: panel(moments) + note('<strong>Assumptions.</strong>',
             'Only games with game-by-game records are counted, so the older totals kept only as season totals are not included.',
-            'Goals are assumed to have been entered in the order they were scored, which decides opening, tying and go-ahead goals.',
+            'Goals are assumed to have been entered in the order they were scored, which decides opening, tying, and go-ahead goals.',
             'A goal with no assists listed is counted as unassisted.',
             'N/A means the value cannot be calculated: the share of unassisted goals for a player with no goals.') }
       ]) },
       { label: 'HISTORY', html: panel(log) + note('<strong>Assumptions.</strong>',
-        'A player has a row for every season with a roster spot or a recorded appearance (a goal, assist, penalty, shot or goalie record).',
+        'A player has a row for every season with a roster spot or a recorded appearance (a goal, assist, penalty, shot, or goalie record).',
         "GP is the games of the player's assigned team plus other games they are recorded in; for older seasons that only have season totals, GP is the number of games in the final record of the player's assigned team (wins + losses + ties) where the database has it, which is so for each season's champion, and otherwise the 8 games the league confirmed for those seasons, assuming the player played them all.",
-        'Goals, assists, points and penalty minutes include the older season totals (the legacy table) for that season. First and second assists do not.',
+        'Goals, assists, points, and penalty minutes include the older season totals (the legacy table) for that season. First and second assists do not.',
         "The champion label means the player's assigned team is the league's official champion for that season (older seasons included); the runner-up label means it lost the championship game. Substitutes are not labelled.",
         'N/A in the Team column means the player had no roster spot that season.') }
     ]) },
     { label: 'GOALIES', html: panel(goalies) + note('<strong>Assumptions.</strong>',
       'Only games with game-by-game records are counted.',
-      'A goalie is counted as playing a game if a shot, goal or penalty record names them as the goalie in it, so games where nobody recorded the goalie are missing.',
-      'Shots, saves and save percentage use only games where shots were recorded; goals against and goals against per game (GAA) use every game played, with goals scored on an empty net not counted.',
+      'A goalie is counted as playing a game if a shot, goal, or penalty record names them as the goalie in it, so games where nobody recorded the goalie are missing.',
+      'Shots, saves, and save percentage use only games where shots were recorded; goals against and goals against per game (GAA) use every game played, with goals scored on an empty net not counted.',
       'A shutout is a game played with no goal recorded against the goalie.',
-      'N/A means the value cannot be calculated: shots, saves and the rates built on them for a goalie with no recorded shots.') },
+      'N/A means the value cannot be calculated: shots, saves, and the rates built on them for a goalie with no recorded shots.') },
     { label: 'TEAMS', html: teamsHtml() },
     { label: 'PENALTIES', html: tabset([{ label: 'BY PLAYER', html: panel(penP) }, { label: 'BY CALL', html: panel(penC) }]) },
     { label: 'ROLES', html: rolesHtml() }
@@ -956,7 +956,7 @@ function renderSeason(sid, seasons) {
         { label: 'PER GAME', html: "<div class='stat-panel'>" + tPg.html + '</div>' + note(
           '<strong>Assumptions.</strong>',
           'Attendance is not recorded, so a player is assumed to have played every game of their assigned team.',
-          'Games played (GP) also adds every other game in which the player appears in a goal, assist, shot or penalty record, such as substitute games for another team.',
+          'Games played (GP) also adds every other game in which the player appears in a goal, assist, shot, or penalty record, such as substitute games for another team.',
           'Free agents have no team, so only the games they appear in are counted; their games are likely undercounted, which overstates their rates.',
           'Goals and assists in games for any team count toward the rates.',
           'Players with fewer than', pgMin, 'games (half of the most games played by any team) are listed last.',
@@ -970,7 +970,7 @@ function renderSeason(sid, seasons) {
           '<p>A championship-winning goal is the game-winning goal of the championship game; CWA1 and CWA2 are the first and second assists on it, and CWA = CWA1 + CWA2, CWP = CWG + CWA.</p></div>' },
         { label: 'BIG MOMENTS', html: "<div class='stat-panel'>" + tMom.html + '</div>' + note(
           '<strong>Assumptions.</strong>',
-          'Goals are assumed to have been entered in the order they were scored, which decides opening, tying and go-ahead goals.',
+          'Goals are assumed to have been entered in the order they were scored, which decides opening, tying, and go-ahead goals.',
           'A goal with no assists listed is counted as unassisted.',
           'N/A means the value cannot be calculated: the share of unassisted goals for a player with no goals.') }
     ]) }
@@ -985,10 +985,10 @@ function renderSeason(sid, seasons) {
   var tGoa = dataTable(arrange(goa, [['GP', 'desc'], ['SV%', 'desc'], ['goalie', 'asc']]), ['color', 'team', 'goalie', 'GP', 'SH', 'SV', 'GA', 'SV%', 'GAA', 'SH/GP', 'SHO'], 4);
   var goalies = "<div class='stat-panel'>" + tGoa.html + '</div>' + note(
     '<strong>Assumptions.</strong>',
-    'A goalie is counted as playing a game if a shot, goal or penalty record names them as the goalie in it, so games where nobody recorded the goalie are missing.',
-    'Shots, saves and save percentage use only games where shots were recorded; goals against and goals against per game (GAA) use every game played, with goals scored on an empty net not counted.',
+    'A goalie is counted as playing a game if a shot, goal, or penalty record names them as the goalie in it, so games where nobody recorded the goalie are missing.',
+    'Shots, saves, and save percentage use only games where shots were recorded; goals against and goals against per game (GAA) use every game played, with goals scored on an empty net not counted.',
     'A shutout is a game played with no goal recorded against the goalie.',
-    'N/A means the value cannot be calculated: shots, saves and the rates built on them for a goalie with no recorded shots.');
+    'N/A means the value cannot be calculated: shots, saves, and the rates built on them for a goalie with no recorded shots.');
 
   // PENALTIES
   var pp = vPen.map(function (r) { var ro = rosBy[r.offender] || {}; return { rawcolor: isNA(ro.color) ? null : ro.color, team: ro.team, offender: r.offender, call: r.call, PEN: r.PEN, PIM: r.PIM }; });

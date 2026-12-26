@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------- team and season profiles (#profile/teams/<id>, #profile/seasons/<id>)
 // The Profile page's other two kinds. A team plays one season, so its page follows that season game by game: record and
-// team numbers, charts, every game, the record against each opponent, the roster and who set up whom. A season's page
-// follows it week by week: standings, leaders, the assist network and the pairs who scored most together. The data is
+// team numbers, charts, every game, the record against each opponent, the roster, and who set up whom. A season's page
+// follows it week by week: standings, leaders, the assist network, and the pairs who scored most together. The data is
 // that of the cards (teamData() and seasonData() in cards.js), so the two always agree. Older seasons have totals only.
 function pfTabs(on) {
   return "<div class='pf-tabs'><nav class='card-tabs' aria-label='Kind of profile'>" + [['#profile', 'Players'], ['#profile/teams', 'Teams'], ['#profile/seasons', 'Seasons']].map(function (x) {
@@ -104,7 +104,7 @@ function renderTeamProfile(arg) {
     var seasons = [];
     D.list.forEach(function (x) { var g = seasons[seasons.length - 1]; if (g && g[0].season_id === x.season_id) g.push(x); else seasons.push([x]); });
     app.innerHTML = "<div class='page-head'><h1>Profile</h1><p class='lede'>One team's page: its record and team numbers, charts of how they changed game by game, every result, the record against " +
-      "each opponent, the roster and who set up whom. Teams play one season, so a team's page is that season.</p></div>" + pfTabs('Teams') + pfPick('teams', 'team', false, 'Type a team, season or year') +
+      "each opponent, the roster, and who set up whom. Teams play one season, so a team's page is that season.</p></div>" + pfTabs('Teams') + pfPick('teams', 'team', false, 'Type a team, season, or year') +
       "<div class='team-wall'><h2>Every team</h2>" + seasons.map(function (g) {
         return '<h3>' + seasonLink(g[0].season_id, esc(g[0].season)) + "</h3><div class='team-wall-row'>" + g.map(function (x) {
           return "<a class='team-tile' href='#profile/teams/" + x.id + "' style='--t:" + x.color + ';--i:' + teamInk(x.color) + "'><b>" + esc(x.name) + '</b><small>' +
@@ -140,9 +140,9 @@ function renderTeamProfile(arg) {
     if (t.comebacks) tiles.push(pfTile(t.comebacks, 'Comeback wins', 'after trailing'));
     if (t.win_streak > 1) tiles.push(pfTile(t.win_streak, 'Longest win streak', 'games'));
   } else tiles.push(pfTile(t.GF, 'Goals', ''), pfTile(t.A, 'Assists', ''), pfTile(t.players, 'Players', ''));
-  var html = head + pfPick('teams', 'team', true, 'Type a team, season or year') + "<section class='card pf-card'><h2>The season</h2><div class='pf-tiles'>" + tiles.join('') + '</div>' +
+  var html = head + pfPick('teams', 'team', true, 'Type a team, season, or year') + "<section class='card pf-card'><h2>The season</h2><div class='pf-tiles'>" + tiles.join('') + '</div>' +
     (t.badges.length ? "<h3>Badges</h3><div class='pf-badges'>" + t.badges.map(function (b) { return "<a class='pf-badge' href='#reference/glossary/badges' title='" + esc(b.description + formulaTip(CARDS_CFG.team, b.name, 'badges')) + "'>" + esc(b.name) + '</a>'; }).join('') + '</div>' : '') +
-    (t.GP ? '' : "<p class='pf-muted'>This season only has season totals, so there are no games, shots or assist pairs to show.</p>") + '</section>';
+    (t.GP ? '' : "<p class='pf-muted'>This season only has season totals, so there are no games, shots, or assist pairs to show.</p>") + '</section>';
   var td = function (k, label, align) { return { key: k, label: label, align: align || 'center' }; };
   if (games.length) {
     html += pfPerf({ seasons: games }, ['GF', 'GA', 'SF'], 'Game by game', PF_ROWS,
@@ -169,7 +169,7 @@ function renderTeamProfile(arg) {
   var subs = people.filter(function (p) { return !p.rostered; });
   html += "<section class='card pf-card'><h2>Roster</h2><div class='pf-scroll'>" + rows(people.filter(function (p) { return p.rostered; })) + '</div>' +
     (subs.length ? "<h3>Substitutes</h3><div class='pf-scroll'>" + rows(subs) + '</div>' : '') +
-    "<p class='pf-muted'>" + (t.GP ? 'Goals, assists and penalty minutes for this team only, so a player who also subbed elsewhere can have more on the ' + "<a href='#season/" + sid + "/runners'>season's runners table</a>." : 'Season totals.') + '</p></section>';
+    "<p class='pf-muted'>" + (t.GP ? 'Goals, assists, and penalty minutes for this team only, so a player who also subbed elsewhere can have more on the ' + "<a href='#season/" + sid + "/runners'>season's runners table</a>." : 'Season totals.') + '</p></section>';
   if (t.GP) {   // who set up whom, on this team's goals
     var link = new Map();
     q('SELECT p.shooter, p.assist1, p.assist2 FROM point AS p JOIN match AS m ON m.id = p.match WHERE CASE p.team WHEN 1 THEN m.home ELSE m.away END = ?', [t.id]).forEach(function (r) {
@@ -206,8 +206,8 @@ var PF_SEASON = { key: 'season', name: function (w) { return 'Week ' + w.week; }
 function renderSeasonProfile(arg) {
   var D = seasonData(), s = D.by[+arg], items = pfSeasonItems(), app = document.getElementById('app');
   if (!s) {
-    app.innerHTML = "<div class='page-head'><h1>Profile</h1><p class='lede'>One season's page: the standings, the season's leaders, charts of how it went week by week, the assist network and the pairs who scored most together. " +
-      'The older seasons, which only have season totals, are here too.</p></div>' + pfTabs('Seasons') + pfPick('seasons', 'season', false, 'Type a season or year') +
+    app.innerHTML = "<div class='page-head'><h1>Profile</h1><p class='lede'>One season's page: the standings, the season's leaders, charts of how it went week by week, the assist network, and the pairs who scored most together. " +
+      'The older seasons, which only have season totals, are here too.</p></div>' + pfTabs('Seasons') + pfPick('seasons', 'season', false, 'Type a season, or year') +
       seasonWall(function (x) { return "href='#profile/seasons/" + x.id + "'"; }) + updatedHtml();
     pfWirePick('seasons', 'season', items);
     return;
@@ -235,10 +235,10 @@ function renderSeasonProfile(arg) {
     var d = t.GF - t.GA;
     return { Team: tl(t, chip(t.color, esc(t.name))) + roleBadge(T[t.id].role), R: t.rec ? t.W + '-' + t.L + '-' + t.T : 'N/A', GF: t.GF, GA: t.GA, D: (d > 0 ? '+' : d < 0 ? '&minus;' : '') + Math.abs(d), A: t.A };
   });
-  var html = head + pfPick('seasons', 'season', true, 'Type a season or year') + "<section class='card pf-card'><h2>The season</h2><div class='pf-tiles'>" + tiles.join('') + '</div>' +
+  var html = head + pfPick('seasons', 'season', true, 'Type a season, or year') + "<section class='card pf-card'><h2>The season</h2><div class='pf-tiles'>" + tiles.join('') + '</div>' +
     "<h3>Standings</h3><div class='pf-scroll'>" + htmlTable(table, [td('Team', 'Team', 'left'), td('R', 'W-L-T'), td('GF', hdr('GF'))].concat(s.GP ? [td('GA', hdr('GA')), td('D', hdr('DIFF'))] : [], [td('A', 'Assists')])) + '</div>' +
     (s.GP ? "<p class='pf-links pf-more-links'><a href='" + at + "/standings/team-stats'>Team stats</a><a href='" + at + "/results'>Results</a><a href='" + at + "/matches'>Match cards</a><a href='" + at + "/runners'>Runners</a><a href='" + at + "/goalies'>Goalies</a><a href='" + at + "/penalties'>Penalties</a></p>"
-      : "<p class='pf-muted'>This season only has season totals, so there are no games, goals against or assist pairs to show.</p>") + '</section>';
+      : "<p class='pf-muted'>This season only has season totals, so there are no games, goals against, or assist pairs to show.</p>") + '</section>';
   if (s.GP) {
     var weeks = groupBy(pfSeasonGames(s.id), 'week').map(function (g) {
       var L = g[1], home = L.filter(function (x) { return x.idx === 1; }), S = L.filter(function (x) { return x.SF !== null; }), add = function (rows, k) { return rows.reduce(function (a, x) { return a + (x[k] || 0); }, 0); };

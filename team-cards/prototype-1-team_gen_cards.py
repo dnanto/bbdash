@@ -265,7 +265,7 @@ def team_card(K, t, by):
     foot = [] if t['GP'] else ['Games were not recorded one by one this season, so there is no game-by-game chart. Net is the number of wins and losses in goal.']
     if subs:
         names = ['<span%s>%s</span>' % (go(profile_link(p['name'])), E(p['name'])) for p in subs]
-        foot.append('<b style="color:#DCE3F2">Subs</b> ' + ', '.join(names[:6]) + (' and %d more' % (len(names) - 6) if len(names) > 6 else ''))
+        foot.append('<b style="color:#DCE3F2">Subs</b> ' + ', '.join(names[:6]) + (', and %d more' % (len(names) - 6) if len(names) > 6 else ''))
     if t['styles']: foot.append(' &middot; '.join('<b style="color:%s">%s</b> %s' % (ORANGE if i == 0 else '#DCE3F2', E(a), E(b)) for i, (a, b, _) in enumerate(t['styles'])))
     back += '<div class="tnote" style="margin-top:auto;display:flex;flex-direction:column;gap:4px">%s</div></div></div>' % ''.join('<div>%s</div>' % f for f in foot)
     return front, back

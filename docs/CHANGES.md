@@ -1090,3 +1090,31 @@ Home page, Profile pages and glossary, at SD's request. No data or schema change
   games alone was over 90% for most players. Seasons count with 4 or more recorded games for the player, except the few
   seasons with no penalties written down; a player with no such season has only the share of games.
 - Team cards, the Clean player style and CLEAN% in the Stats tables are unchanged.
+
+# Version 0.18.1 (2026-12-26)
+
+Team names, at SD's request. No other data and no schema change.
+
+- 126 team names are now in title case, such as Blue Bananas of Death (was BLUE BANANAS OF DEATH). Short words (a, an, the, and, or, for,
+  and prepositions of up to three letters) are lower case unless they come first or last. Only capitals changed.
+- Kept as they are: NAAPP (initials), GoldSchlager, KLee and Char-izard, and the FREE AGENT names, which the site shows as Substitute.
+- Old and new names: `history/2026-12-26-title-case/changes.csv`.
+
+# Version 0.18.2 (2026-12-26)
+
+- #YELO is in capitals again, at SD's request; the other 125 names of 0.18.1 stay in title case. `changes.csv` is updated to match.
+- champions.xlsx (kept outside this package): its team names follow the same title case rule. Only capitals changed.
+
+# Version 0.18.3 (2026-12-26)
+
+Team name spellings, at SD's request (`history/2026-12-26-spelling/apply.py`). No other data and no schema change.
+
+- Red-Shirted Stepchildren (was Red Shirted Step Children), Tiger Uppercut (Tiger Upper Cut), Rippin' and the Scorin' (Rippin and the
+  Scorin), Too Many Nicks on the Ice Floor (Icefloor), By the Power of Grayskull (Greyskull), The Fightin' Buscemis (Fightin),
+  Tyrannosexuals (Tyrannasexuals).
+- champions.xlsx (kept outside this package): every champion now has the same name as in the database.
+
+# Version 0.18.4 (2026-12-26)
+
+- The Oxford comma is used throughout the site, at SD's request: pages, notes, tooltips, search boxes, and the descriptions of styles and
+  badges, and in the lists the site puts together itself, such as the suggested players and the subs on the team cards. Only text changed.

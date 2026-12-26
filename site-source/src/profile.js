@@ -386,7 +386,7 @@ function renderProfile(arg) {
     app.innerHTML = "<div class='page-head'><h1>Profile</h1><p class='lede'>One player's page: their teams and seasons, career numbers, " +
       'personal bests, who they set up and who sets them up, and charts of how their numbers have changed season by season. ' +
       'It shows their own numbers only, never ranks. Teams and seasons have profiles too.</p></div>' + pfTabs('Players') + picker +
-      "<p class='card-empty'>No player picked yet." + (top.length ? ' Try ' + top.map(function (n) { return "<a href='#profile/" + encodeURIComponent(n) + "'>" + esc(n) + '</a>'; }).join(', ').replace(/, ([^,]*)$/, ' or $1') + '.' : '') + '</p>' + updatedHtml();
+      "<p class='card-empty'>No player picked yet." + (top.length ? ' Try ' + top.map(function (n) { return "<a href='#profile/" + encodeURIComponent(n) + "'>" + esc(n) + '</a>'; }).join(', ').replace(/, ([^,]*)$/, function (m, last, at, all) { return (all.indexOf(',') < at ? ',' : '') + ' or ' + last; }) + '.' : '') + '</p>' + updatedHtml();
     pfWirePicker(players, byName);
     return;
   }

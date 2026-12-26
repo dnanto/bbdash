@@ -4,7 +4,7 @@
 // progress, never league ranks or percentiles. The card markup is the scripts' markup, character for character;
 // tools/compare_player_cards.py checks that.
 
-// The style chart, styles and badges are defined in cards.json (built into the page as CARDS_CFG); the same file
+// The style chart, styles, and badges are defined in cards.json (built into the page as CARDS_CFG); the same file
 // drives the card scripts. Each card kind has a 'stats' query with one row per player, and every axis value, style,
 // badge condition and the pool are SQL expressions over that row.
 var CSEAS = { 21: 'Spring', 22: 'Summer', 23: 'Autumn', 24: 'Winter' };
@@ -642,7 +642,7 @@ function goalieCard(name) {
 
 // ---------------------------------------------------------------- team cards: one team in one season
 // A port of prototype-1-team_gen_cards.py (team-cards in the package), same markup, character for character;
-// tools/compare_team_cards.py checks that. The stats, games and players queries, axes, styles and badges are the
+// tools/compare_team_cards.py checks that. The stats, games and players queries, axes, styles, and badges are the
 // "team" part of cards.json. The styles of the card itself (.tc) are in app.css.
 var T_AVG = '#F9A8D4', T_CHALK = '#E6ECFA', T_SLATE = '#5D6F9B', T_EDGE = ' stroke="rgba(255,255,255,.65)"', TCX = 226, TCY = 166, TRR = 114;
 var T_COLORS = { black: '#17181c', white: '#ffffff', blue: '#1546d8', red: '#d71920', yellow: '#ffe100', green: '#0b7a3b', pink: '#ff9ec4', orange: '#ff8a1f',
@@ -859,7 +859,7 @@ function teamCard(id) {
   back += sec('ROSTER', teamRoster(t, order), t.GP ? 'goals and assists for this team' : 'season totals');
   var foot = t.GP ? [] : ['Games were not recorded one by one this season, so there is no game-by-game chart. Net is the number of wins and losses in goal.'];
   if (subs.length) foot.push('<b style="color:#DCE3F2">Subs</b> ' + subs.slice(0, 6).map(function (p) { return '<span' + cGo(cProfile(p.name)) + '>' + pyE(p.name) + '</span>'; }).join(', ') +
-    (subs.length > 6 ? ' and ' + (subs.length - 6) + ' more' : ''));
+    (subs.length > 6 ? ', and ' + (subs.length - 6) + ' more' : ''));
   if (t.styles.length) foot.push(t.styles.map(function (s, i) { return '<b style="color:' + (i === 0 ? C_ORANGE : '#DCE3F2') + '">' + pyE(s[0]) + '</b> ' + pyE(s[1]); }).join(' &middot; '));
   back += '<div class="tnote" style="margin-top:auto;display:flex;flex-direction:column;gap:4px">' + foot.map(function (f) { return '<div>' + f + '</div>'; }).join('') + '</div></div></div>';
   return { front: front, back: back };
@@ -889,10 +889,10 @@ function renderTeamCards(arg) {
   teams.forEach(function (t) { var g = seasons[seasons.length - 1]; if (g && g[0].season_id === t.season_id) g.push(t); else seasons.push([t]); });   // newest first
   var picked = (arg || '').split(',').map(Number).filter(function (n, i, a) { return D.by[n] && a.indexOf(n) === i; });
   document.getElementById('app').innerHTML = "<div class='page-head'><h1>Cards</h1><p class='lede'>A card for every team. Teams play one season, so each card is that season: " +
-    "the record, a style chart against the season's average team, every game, the badges and the whole roster. The glossary explains the " +
-    "<a href='#reference/glossary/card-chart'>chart</a>, the <a href='#reference/glossary/styles'>styles</a> and the <a href='#reference/glossary/badges'>badges</a>.</p></div>" +
+    "the record, a style chart against the season's average team, every game, the badges, and the whole roster. The glossary explains the " +
+    "<a href='#reference/glossary/card-chart'>chart</a>, the <a href='#reference/glossary/styles'>styles</a>, and the <a href='#reference/glossary/badges'>badges</a>.</p></div>" +
     '<div>' + cardTabs('Teams') + "<div class='card-picker'><label for='card-pick'>Add a team</label><div class='card-pick-row'>" +
-    "<input id='card-pick' type='text' placeholder='Type a team, season or year' autocomplete='off' spellcheck='false'>" +
+    "<input id='card-pick' type='text' placeholder='Type a team, season, or year' autocomplete='off' spellcheck='false'>" +
     "<button type='button' class='card-btn' id='card-add'>Add</button><button type='button' class='card-btn ghost' id='card-random'>Random team</button></div>" +
     "<p class='card-msg' id='card-msg' aria-live='polite'></p><div class='card-picked' id='card-picked'></div></div></div>" +
     "<div class='card-view' id='card-view'>" + chartSwitch() + "</div><div id='card-list'></div>" +
@@ -1380,10 +1380,10 @@ function seasonWall(attrs) {   // a tile for every season, a row per year, newes
 function renderSeasonCards(arg) {
   var D = seasonData(), seasons = D.list, byLabel = keyBy(seasons, 'label'), note = seasonNote;
   var picked = (arg || '').split(',').map(Number).filter(function (n, i, a) { return D.by[n] && a.indexOf(n) === i; });
-  document.getElementById('app').innerHTML = "<div class='page-head'><h1>Cards</h1><p class='lede'>A card for every season: the whole league as one assist network, with the standings, the season's leaders and its " +
+  document.getElementById('app').innerHTML = "<div class='page-head'><h1>Cards</h1><p class='lede'>A card for every season: the whole league as one assist network, with the standings, the season's leaders, and its " +
     "dynamic duos on the back. The glossary explains the <a href='#reference/glossary/season-network'>network</a> and the <a href='#reference/glossary/styles'>styles</a>.</p></div>" +
     '<div>' + cardTabs('Seasons') + "<div class='card-picker'><label for='card-pick'>Add a season</label><div class='card-pick-row'>" +
-    "<input id='card-pick' type='text' placeholder='Type a season, year or champion' autocomplete='off' spellcheck='false'>" +
+    "<input id='card-pick' type='text' placeholder='Type a season, year, or champion' autocomplete='off' spellcheck='false'>" +
     "<button type='button' class='card-btn' id='card-add'>Add</button><button type='button' class='card-btn ghost' id='card-random'>Random season</button></div>" +
     "<p class='card-msg' id='card-msg' aria-live='polite'></p><div class='card-picked' id='card-picked'></div></div></div><div id='card-list'></div>" +
     seasonWall(function (s) { return "href='#cards/seasons/" + s.id + "' data-season='" + s.id + "'"; }) + updatedHtml();
@@ -1460,9 +1460,9 @@ function renderCards(arg) {
   }
   var app = document.getElementById('app');
   app.innerHTML = "<div class='page-head'><h1>Cards</h1><p class='lede'>Trading cards made from each player's own numbers: a style chart, " +
-    'their playing styles, personal bests, badges and the next milestones. They show no ranks: the chart measures a player against players ' +
+    'their playing styles, personal bests, badges, and the next milestones. They show no ranks: the chart measures a player against players ' +
     "at the same stage of their career, and marks their own best seasons. Pick players to make their cards; the glossary explains the " +
-    "<a href='#reference/glossary/card-chart'>chart</a>, the <a href='#reference/glossary/styles'>styles</a> and the <a href='#reference/glossary/badges'>badges</a>.</p></div>" +
+    "<a href='#reference/glossary/card-chart'>chart</a>, the <a href='#reference/glossary/styles'>styles</a>, and the <a href='#reference/glossary/badges'>badges</a>.</p></div>" +
     "<div>" + cardTabs('Players') + "<div class='card-picker'><label for='card-pick'>Add a player</label><div class='card-pick-row'>" +
     "<input id='card-pick' type='text' placeholder='Type a name' autocomplete='off' spellcheck='false'>" +
     "<button type='button' class='card-btn' id='card-add'>Add</button><button type='button' class='card-btn ghost' id='card-random'>Random player</button></div>" +
@@ -1500,7 +1500,7 @@ function renderCards(arg) {
       var tries = randomTries();
       list.innerHTML = "<p class='card-empty'>No players picked yet." + (tries.length ? ' Try ' + tries.map(function (n) {
         return "<a href='#cards/" + encodeURIComponent(n) + "' data-pick='" + esc(n) + "'>" + esc(n) + '</a>';
-      }).join(', ').replace(/, ([^,]*)$/, ' or $1') + '.' : '') + '</p>';
+      }).join(', ').replace(/, ([^,]*)$/, function (m, last, at, all) { return (all.indexOf(',') < at ? ',' : '') + ' or ' + last; }) + '.' : '') + '</p>';
       return;
     }
     list.innerHTML = picked.slice().reverse().map(function (n) {

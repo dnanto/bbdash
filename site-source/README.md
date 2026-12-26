@@ -87,3 +87,7 @@ The GAME-WINNING tab now holds the R site's GAME-WINNING and CHAMPIONSHIP-WINNIN
 counts differ from the R site by one per page (the values were checked to match). Match cards now have coloured header bands (classes hx-title, hx-sec, hx-sub and hx-cols in app.css); the card
 check compares structure, borders and team colours, so the bands don't count as differences. The compare scripts fold away the R build's own text defects (curly apostrophes, dropped accents, emoji and
 non-breaking spaces) so they don't count as differences.
+
+## Writing
+
+Text on the site uses the Oxford comma: goals, assists, and points.

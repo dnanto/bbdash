@@ -300,7 +300,7 @@ def formula_cell(x, kind):   # the formula of a style or badge; for a style also
     return '<span class="fx">%s</span>' % sub(x['formula']) + ('<br><span class="fx-need">%s</span>' % sub(', '.join(need)) if need else '')
 def stage_text(kind):
     st = cards[kind]['chart']['stages']
-    return ', '.join(s['label'] for s in st[:-1]) + ' or ' + st[-1]['label'] if len(st) > 1 else st[0]['label']
+    return ', '.join(s['label'] for s in st[:-1]) + (', or ' if len(st) > 2 else ' or ') + st[-1]['label'] if len(st) > 1 else st[0]['label']
 glossary = read('src', 'pages', 'glossary.html')
 for mark, value in [('<!--CARDS:styles-->\n', glossary_rows('styles')), ('<!--CARDS:axes-->\n', glossary_rows('axes')),
                     ('<!--CARDS:badges-->\n', glossary_rows('badges')),

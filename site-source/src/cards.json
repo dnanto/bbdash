@@ -436,7 +436,7 @@
       {
         "name": "Full set+",
         "earned": "ev_goals >= 1 AND pp_goals >= 1 AND sh_goals >= 1 AND en_goals >= 1 AND open_goals >= 1 AND tying_goals >= 1 AND go_ahead_goals >= 1 AND GWG >= 1 AND a1_ev >= 1 AND a2_ev >= 1 AND a1_pp >= 1 AND a2_pp >= 1 AND a1_sh >= 1 AND a2_sh >= 1 AND a1_en >= 1 AND a2_en >= 1 AND a1_open >= 1 AND a2_open >= 1 AND a1_tying >= 1 AND a2_tying >= 1 AND a1_go_ahead >= 1 AND a2_go_ahead >= 1 AND a1_gw >= 1 AND a2_gw >= 1",
-        "description": "Full set, down to every point: a goal, a first assist (A1) and a second assist (A2) at even strength, on the power play, short-handed and into an empty net, and on an opening, a tying, a go-ahead and a game-winning goal.",
+        "description": "Full set, down to every point: a goal, a first assist (A1), and a second assist (A2) at even strength, on the power play, short-handed, and into an empty net, and on an opening, a tying, a go-ahead, and a game-winning goal.",
         "formula": "min_v min(G_v, A1_v, A2_v) ≥ 1, v = all 8 kinds",
         "replaces": [
           "Full set",
@@ -452,7 +452,7 @@
       {
         "name": "Full set",
         "earned": "ev_goals >= 1 AND pp_goals >= 1 AND sh_goals >= 1 AND en_goals >= 1 AND open_goals >= 1 AND tying_goals >= 1 AND go_ahead_goals >= 1 AND GWG >= 1",
-        "description": "Scored every kind of goal: even-strength, power-play, short-handed and empty-net, plus an opening, a tying, a go-ahead and a game-winning goal.",
+        "description": "Scored every kind of goal: even-strength, power-play, short-handed, and empty-net, plus an opening, a tying, a go-ahead, and a game-winning goal.",
         "formula": "min_v G_v ≥ 1, v = all 8 kinds",
         "replaces": [
           "Every situation",
@@ -470,7 +470,7 @@
       {
         "name": "Every situation+",
         "earned": "ev_goals >= 1 AND pp_goals >= 1 AND sh_goals >= 1 AND en_goals >= 1 AND a1_ev >= 1 AND a2_ev >= 1 AND a1_pp >= 1 AND a2_pp >= 1 AND a1_sh >= 1 AND a2_sh >= 1 AND a1_en >= 1 AND a2_en >= 1",
-        "description": "Every situation, down to every point: a goal, a first assist (A1) and a second assist (A2) at even strength, on the power play, short-handed and into an empty net.",
+        "description": "Every situation, down to every point: a goal, a first assist (A1), and a second assist (A2) at even strength, on the power play, short-handed, and into an empty net.",
         "formula": "min_v min(G_v, A1_v, A2_v) ≥ 1, v = EV, PP, SH, EN",
         "replaces": [
           "Every situation",
@@ -481,7 +481,7 @@
       {
         "name": "Every situation",
         "earned": "ev_goals >= 1 AND pp_goals >= 1 AND sh_goals >= 1 AND en_goals >= 1",
-        "description": "Scored an even-strength, a power-play, a short-handed and an empty-net goal.",
+        "description": "Scored an even-strength, a power-play, a short-handed, and an empty-net goal.",
         "formula": "min_v G_v ≥ 1, v = EV, PP, SH, EN",
         "replaces": [
           "Special teams"
@@ -490,7 +490,7 @@
       {
         "name": "Special teams+",
         "earned": "pp_goals >= 1 AND sh_goals >= 1 AND a1_pp >= 1 AND a2_pp >= 1 AND a1_sh >= 1 AND a2_sh >= 1",
-        "description": "Special teams, down to every point: a goal, a first assist (A1) and a second assist (A2) on the power play and short-handed.",
+        "description": "Special teams, down to every point: a goal, a first assist (A1), and a second assist (A2) on the power play and short-handed.",
         "formula": "min_v min(G_v, A1_v, A2_v) ≥ 1, v = PP, SH",
         "replaces": [
           "Special teams"
@@ -505,7 +505,7 @@
       {
         "name": "Big moments+",
         "earned": "open_goals >= 1 AND tying_goals >= 1 AND go_ahead_goals >= 1 AND GWG >= 1 AND a1_open >= 1 AND a2_open >= 1 AND a1_tying >= 1 AND a2_tying >= 1 AND a1_go_ahead >= 1 AND a2_go_ahead >= 1 AND a1_gw >= 1 AND a2_gw >= 1",
-        "description": "Big moments, down to every point: a goal, a first assist (A1) and a second assist (A2) on an opening, a tying, a go-ahead and a game-winning goal.",
+        "description": "Big moments, down to every point: a goal, a first assist (A1), and a second assist (A2) on an opening, a tying, a go-ahead, and a game-winning goal.",
         "formula": "min_v min(G_v, A1_v, A2_v) ≥ 1, v = opening, tying, go-ahead, game-winning",
         "replaces": [
           "Big moments",
@@ -515,7 +515,7 @@
       {
         "name": "Big moments",
         "earned": "open_goals >= 1 AND tying_goals >= 1 AND go_ahead_goals >= 1 AND GWG >= 1",
-        "description": "Scored an opening, a tying, a go-ahead and a game-winning goal.",
+        "description": "Scored an opening, a tying, a go-ahead, and a game-winning goal.",
         "formula": "min_v G_v ≥ 1, v = opening, tying, go-ahead, game-winning",
         "replaces": [
           "Game-winner"
@@ -545,7 +545,7 @@
       {
         "name": "Journeyman",
         "earned": "sub_teams >= 5",
-        "description": "Subbed for 5 or more different teams over their career: teams they scored, assisted or took a penalty for without a roster spot on them.",
+        "description": "Subbed for 5 or more different teams over their career: teams they scored, assisted, or took a penalty for without a roster spot on them.",
         "formula": "∑_s N_s ≥ 5",
         "replaces": [
           "Subbed in"
@@ -563,7 +563,7 @@
       {
         "name": "Subbed in",
         "earned": "sub_teams >= 1",
-        "description": "Played for a team other than their own (a goal, assist or penalty for it, without a roster spot on it).",
+        "description": "Played for a team other than their own (a goal, assist, or penalty for it, without a roster spot on it).",
         "formula": "∑_s N_s ≥ 1"
       },
       {
@@ -888,7 +888,7 @@
       {
         "name": "Full set",
         "earned": "wins >= 1 AND ties >= 1 AND SHO >= 1 AND max_game_saves >= 20 AND pk_games >= 1 AND title_wins >= 1",
-        "description": "Has it all in net: a win, a tie, a shutout, a 20-save game, a penalty killed and a championship game won.",
+        "description": "Has it all in net: a win, a tie, a shutout, a 20-save game, a penalty killed, and a championship game won.",
         "formula": "min(W, T, SHO) ≥ 1, max_m SV_m ≥ 20, ∑_m [PEN_m ≥ 1][PPGA_m = 0] ≥ 1, ∑_m C_m [GF_m > GA_m] ≥ 1",
         "replaces": [
           "Title game win",
