@@ -378,7 +378,7 @@
           "needs": "P_r ≥ 8, ∑_v [P_v ≥ 1] ≥ 6"
         },
         {
-          "name": "Roamer",
+          "name": "Mercenary",
           "family": "sub",
           "value": "1.0 * sub_P / sub_rec_P",
           "eligible": "sub_P >= 2 AND sub_teams >= 2",

@@ -1181,3 +1181,8 @@ Placings settled by the consolation game, at SD's request. No data changed; two 
 - Home page, Seasons table, at SD's request: under each session, a dot for every team in its color, in the order the teams placed with the
   champion first. Hovering over a dot shows the team's name, and clicking it opens the team's profile.
 - Two sessions in one season are on separate lines, not separated by a bar.
+
+# Version 0.24.1 (2026-12-28)
+
+- The runner style "Roamer" is now called "Mercenary" (`cards.json`, so the player cards, the card script and the glossary).
+  Only the name changed: the rule, the formula and the players who earn it are the same. No data changed.
