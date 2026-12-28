@@ -101,8 +101,7 @@ var PF_ROWS = [['goals', 'Goals'], ['shots', 'Shots'], ['other', 'Other']];
 function renderTeamProfile(arg) {
   var D = teamData(), t = D.by[+arg], items = pfTeamItems(), app = document.getElementById('app');
   if (!t) {
-    var seasons = [];
-    D.list.forEach(function (x) { var g = seasons[seasons.length - 1]; if (g && g[0].season_id === x.season_id) g.push(x); else seasons.push([x]); });
+    var seasons = teamsByPlace();
     app.innerHTML = "<div class='page-head'><h1>Profile</h1><p class='lede'>One team's page: its record and team numbers, charts of how they changed game by game, every result, the record against " +
       "each opponent, the roster, and who set up whom. Teams play one season, so a team's page is that season.</p></div>" + pfTabs('Teams') + pfPick('teams', 'team', false, 'Type a team, season, or year') +
       "<div class='team-wall'><h2>Every team</h2>" + seasons.map(function (g) {

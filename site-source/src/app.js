@@ -210,9 +210,10 @@ function standingsNote(stages, champs) {
   var hasFinal = stages.some(function (s) { return s.stage === 'Championship'; });
   if (stages.some(function (s) { return s.in_progress === 1; }))
     return note('This season is still being played, so no champion is shown yet. A season counts as in progress until', IN_PROGRESS_DAYS, 'days after its last game.', order);
+  var consoled = stages.some(function (s) { return s.stage === 'Consolation'; });
   if (hasChamp && hasFinal && hasRunner)
     return note("The champion comes from the league's official list. The runner-up lost the championship game. Both are listed first whatever their record.",
-                'The consolation game, when there is one, is the other game of the championship week.', order);
+                consoled ? 'The winner of a consolation game, a game played in the championship week or later, comes right before its loser.' : '', order);
   if (hasChamp)
     return note("The champion comes from the league's official list and is listed first. The database has no championship game for this season",
                 '(it had none, or its games are not all recorded), so there is no runner-up.', order);
@@ -543,20 +544,32 @@ function renderHome(seasons) {
   seasons.slice().sort(function (a, b) { return a.id - b.id; }).forEach(function (s) {
     var y = years[s.year] = years[s.year] || {};
     var name = seasonName(s.season);
-    y[name] = (y[name] ? y[name] + '&nbsp;&#124;&nbsp;' : '') + "<a href='#season/" + s.id + "'>Session " + s.session + '</a>';
+    y[name] = (y[name] || '') + "<span class='ses'><a href='#season/" + s.id + "'>Session " + s.session + "</a><span class='ses-dots' data-season='" + s.id + "'></span></span>";
   });
-  var ys = Object.keys(years).sort().reverse(), cols = ['year'].concat(SEASON_NAMES), n = ys.length;
+  var ys = Object.keys(years).sort().reverse(), cols = ['year', 'Winter', 'Spring', 'Summer', 'Autumn'], n = ys.length;
   var cell = function (tag, v, r, c, cls) {
     var b = [r === 0 ? 0.4 : 0, c === 4 ? 0.4 : 0, (r === 0 || r === n) ? 0.4 : 0, c === 0 ? 0.4 : 0];
     return '<' + tag + ' class="huxtable-cell' + (cls || '') + '" style="vertical-align: middle; text-align: center; border-style: solid; border-width: ' +
            b.map(function (x) { return x + 'pt'; }).join(' ') + ';">' + v + '</' + tag + '>';
   };
-  html += '<div id="seasons" class="section level2"><h2>Seasons</h2><div class="stat-panel"><table class="huxtable" style="width: 100%; margin-left: auto; margin-right: auto;"><thead><tr>' +
+  html += '<div id="seasons" class="section level2"><h2>Seasons</h2><div class="stat-panel"><table class="huxtable" style="width: 100%; margin-left: auto; margin-right: auto; table-layout: fixed;"><colgroup><col style="width: 14%"><col span="4" style="width: 21.5%"></colgroup><thead><tr>' +
     cols.map(function (c, j) { return cell('th', c, 0, j, ' huxtable-header'); }).join('') + '</tr></thead><tbody>' +
     ys.map(function (y, i) { return '<tr>' + cols.map(function (c, j) { return cell('td', j === 0 ? y : (years[y][c] || ''), i + 1, j); }).join('') + '</tr>'; }).join('') +
-    '</tbody></table></div>' + "<p><a href='#profile/seasons'>Season profiles</a> also cover the older seasons, which only have season totals.</p></div>" + updatedHtml();
+    '</tbody></table></div>' + "<p><a href='#profile/seasons'>Season profiles</a> also cover the older seasons, which only have season totals. The dots are the teams of each session in the order they placed, the champion first.</p></div>" + updatedHtml();
   document.getElementById('app').innerHTML = html;
-  setTimeout(function () { homeGallery(cur.id); }, 0);   // the page shows first, then the cards
+  setTimeout(function () { homeDots(); homeGallery(cur.id); }, 0);   // the page shows first, then the cards
+}
+
+// The teams of every session in the seasons grid, as dots in their colors, in the order they placed (champion first)
+function homeDots() {
+  var by = seasonData().by;
+  document.querySelectorAll('#seasons .ses-dots').forEach(function (el) {
+    var ts = by[el.getAttribute('data-season')].table;
+    el.innerHTML = ts.map(function (t) {
+      var n = esc(t.name + (t.champ ? ', champions' : ''));
+      return "<a href='#profile/teams/" + t.id + "' title='" + n + "' aria-label='" + n + "' tabindex='-1'><i style='background:" + t.color + "'></i></a>";
+    }).join('');
+  });
 }
 
 // The gallery: the current season's card, then a card for each of its teams in the order of the standings, front and back
@@ -1186,14 +1199,104 @@ function networkData(poi, rosBy) {
   var nodes = names.map(function (n) { var r = rosBy[n] || {}; return { id: n, label: n, color: { background: r.color || undefined, border: 'black' }, borderWidth: 8 }; });
   return { nodes: nodes, edges: edges };
 }
+// Drawn like the season card's network (cards.js): the same colours, dot sizes, and starting places on navy. Here every goal
+// keeps its own numbered arrow, names are written out, and the picture can be dragged and zoomed.
 function assistNetwork(el, poi, rosBy) {
-  var d = networkData(poi, rosBy), nodes = d.nodes, edges = d.edges;
-  el.innerHTML = "<div class='stat-panel'><div id='assist-net' class='visNetwork' style='width:100%;height:750px'></div></div>";
-  if (!edges.length) { el.innerHTML = note('No goals recorded for this season.'); return; }
-  BB.network = new vis.Network(el.querySelector('#assist-net'), { nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges) },
-    { width: '100%', height: '100%', nodes: { shape: 'dot' }, manipulation: { enabled: false },
-      edges: { width: 2, arrows: { to: { enabled: true } }, smooth: true, shadow: true } });
-  BB.network.once('afterDrawing', function () { this.fit(); });
+  var d = networkData(poi, rosBy);
+  if (!d.edges.length) { el.innerHTML = note('No goals recorded for this season.'); return; }
+  var D = seasonData(), s = D.by[BB.current], ids = {}, font = "Inter, 'Helvetica Neue', Arial, sans-serif";
+  Array.from(s.people).forEach(function (p) { ids[D.player[p]] = p; });
+  var subs = d.nodes.some(function (n) { return !s.roster.has(ids[n.id]); });
+  el.innerHTML = "<div class='pf-net an-net'><div id='assist-net' class='visNetwork'></div>" + networkLegend(s, subs) + '</div>';
+  var box = el.querySelector('#assist-net'), tall = box.clientWidth < 600, W = tall ? 560 : 1120, H = tall ? 1200 : 740;
+  var at = networkPlaces(d.nodes, d.edges, s, ids, W, H);
+  var nodes = d.nodes.map(function (n, i) {
+    var p = ids[n.id], v = s.P.get(p) || [0, 0], t = s.teams[s.roster.get(p)], fill = t ? t.color : S_NAVY, rim = t && teamLum(t.color) > 0.12 ? S_NAVY : '#A9B6D3';
+    return { id: n.id, label: n.label, x: at[i].x, y: at[i].y, size: at[i].r, borderWidth: 1.6, borderWidthSelected: 2.5, shapeProperties: { borderDashes: t ? false : [3, 3] },
+      color: { background: fill, border: rim, highlight: { background: fill, border: '#FFFFFF' }, hover: { background: fill, border: '#FFFFFF' } },
+      title: n.id + ', ' + (t ? t.name : 'Substitute') + ': ' + v[0] + ' G, ' + v[1] + ' A' };
+  });
+  // Arrows from one player to the same other player fan out, each bowed further than the last; those going back bow the other way.
+  // Loops sit in the widest gap between the player's other arrows, each larger than the last.
+  var place = {}, sofar = {}, loops = {};
+  nodes.forEach(function (n) { place[n.id] = n; });
+  d.edges.forEach(function (e) { if (e.from === e.to) loops[e.from] = (loops[e.from] || 0) + 1; });
+  var free = {};
+  Object.keys(loops).forEach(function (n) {
+    var a = place[n], turn = [Math.PI / 2];   // the name is under the dot
+    d.edges.forEach(function (e) { var o = e.from === n ? e.to : e.to === n ? e.from : n; if (o !== n) turn.push(Math.atan2(place[o].y - a.y, place[o].x - a.x)); });
+    turn.sort(function (x, y) { return x - y; });
+    var best = [0, 0]; turn.forEach(function (t, i) { var gap = (i + 1 < turn.length ? turn[i + 1] : turn[0] + 2 * Math.PI) - t; if (gap > best[0]) best = [gap, t]; });
+    free[n] = best;
+  });
+  var edges = d.edges.map(function (e) {
+    var k = e.from + '\u0000' + e.to, i = sofar[k] = (k in sofar ? sofar[k] + 1 : 0), a = place[e.from], b = place[e.to], col = sOnNavy(teamColor(e.color)), self = e.from === e.to;
+    var o = { from: e.from, to: e.to, label: e.label, width: e.dashes ? 2.4 : 1.8, dashes: e.dashes ? [0.01, 5.5] : false, color: { color: col, highlight: col, hover: col, opacity: 0.85 },
+      title: 'Goal ' + e.label + ': ' + (self ? e.from + ', unassisted' : e.from + ' to ' + e.to + (e.dashes ? ', second assist' : '')) };
+    if (self) o.selfReference = { size: 12 + 10 * i, angle: -(free[e.from][1] + free[e.from][0] / 2), renderBehindTheNode: false };
+    else {
+      var dist = Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)) || 1;
+      o.smooth = { enabled: true, type: 'curvedCW', roundness: Math.min(0.95, (9 + 15 * i) / (0.39 * dist)) };
+    }
+    return o;
+  });
+  BB.network = new vis.Network(box, { nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges) }, {
+    width: '100%', height: '100%', physics: false, manipulation: { enabled: false }, interaction: { hover: true, tooltipDelay: 120 },
+    nodes: { shape: 'dot', font: { face: font, size: 14, color: '#E6ECFA', strokeWidth: 4, strokeColor: S_NAVY, vadjust: -3 } },
+    edges: { arrows: { to: { enabled: true, scaleFactor: 0.55 } }, hoverWidth: 1, selectionWidth: 1.5, font: { face: font, size: 11, color: '#FFFFFF', strokeWidth: 4, strokeColor: S_NAVY } }
+  });
+  BB.network.on('beforeDrawing', function (c) { c.lineCap = 'round'; });   // round dots for second assists
+  BB.network.once('afterDrawing', function () {   // fill the panel; vis's own fit() leaves wide margins
+    var edge = function (k, sg, f) { return sg * Math.max.apply(null, at.map(function (p) { return sg * p[k] + f(p); })); }, wide = function (p) { return p.w + 6; };
+    var x0 = edge('x', -1, wide), x1 = edge('x', 1, wide), y0 = edge('y', -1, function (p) { return p.r + 26; }), y1 = edge('y', 1, function (p) { return p.r + 28; });
+    this.moveTo({ position: { x: (x0 + x1) / 2, y: (y0 + y1) / 2 }, scale: Math.min(1.25, box.clientWidth / (x1 - x0), box.clientHeight / (y1 - y0)) });
+  });
+}
+// The legend under the picture: what the arrows, numbers, and dots mean, then the teams
+function networkLegend(s, subs) {
+  var line = '#DCE3F2', item = function (w, svg, text) { return "<li><svg width='" + w + "' height='20' viewBox='0 0 " + w + " 20' aria-hidden='true'>" + svg + '</svg>' + text + '</li>'; };
+  var head = "<path d='M46 10l-9-4v8z' fill='" + line + "'></path>", dot = function (x, r) { return "<circle cx='" + x + "' cy='10' r='" + r + "' fill='" + line + "'></circle>"; };
+  return "<div class='an-legend' role='group' aria-label='Legend'><h3>Legend</h3><ul>" +
+    item(48, "<path d='M2 10H38' stroke='" + line + "' stroke-width='1.8'></path>" + head, 'First assist to scorer') +
+    item(48, "<path d='M3 10H37' stroke='" + line + "' stroke-width='2.4' stroke-linecap='round' stroke-dasharray='0 5.5'></path>" + head, 'Second assist to first assist') +
+    item(22, "<path d='M6 16A7 7 0 1 1 16 15.5' fill='none' stroke='" + line + "' stroke-width='1.8'></path><path d='M11.5 18.5l1.6-8 6 4.6z' fill='" + line + "'></path>", 'Unassisted goal') +
+    item(48, "<path d='M2 10H14M34 10H38' stroke='" + line + "' stroke-width='1.8'></path>" + head + "<text x='24' y='14' text-anchor='middle' font-size='12' font-weight='600' fill='#fff'>12</text>", "Goal number, here the season's 12th") +
+    item(44, dot(5, 4) + dot(18, 6) + dot(35, 8.5), 'Bigger dot, more points') +
+    (subs ? item(18, "<circle cx='9' cy='10' r='7' fill='none' stroke='#A9B6D3' stroke-width='1.6' stroke-dasharray='3 3'></circle>", 'Substitute') : '') +
+    "</ul><p>Dots are in the color of the player's team, arrows in the color of the team that scored.</p><div class='pf-net-teams'>" +
+    s.table.map(function (t) { return "<a href='#profile/teams/" + t.id + "'>" + chip(t.color, esc(t.name)) + '</a>'; }).join('') + '</div></div>';
+}
+// Where the dots start: their places on the season card, spread over W by H, then moved apart until no name covers another
+// player's dot or name and players with many arrows between them have room for the numbers. No random numbers, so a season always starts the same.
+function networkPlaces(list, edges, s, ids, W, H) {
+  var h = Math.round(S_W * H / W), G = seasonLayout(s, h), c = document.createElement('canvas').getContext('2d'); c.font = '14px Inter, Arial, sans-serif';
+  var P = list.map(function (n, i) {
+    var k = G.at.get(ids[n.id]), v = s.P.get(ids[n.id]) || [0, 0], r = 8 + 2 * Math.sqrt(v[0] + v[1]), xy = k === undefined ? [S_W / 2 + i % 7, h / 2 + i % 5] : G.pos[k];
+    return { x: xy[0] * W / S_W, y: xy[1] * H / h, r: r, w: Math.max(2 * r, c.measureText(n.label).width) / 2 + 7 };
+  });
+  ['x', 'y'].forEach(function (k) {   // players without an arrow are not drawn, so spread the others over the whole picture
+    var v = P.map(function (p) { return p[k]; }), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), m = k === 'x' ? 60 : 30, size = k === 'x' ? W : H;
+    if (hi - lo > size / 4) P.forEach(function (p) { p[k] = m + (p[k] - lo) / (hi - lo) * (size - 2 * m); });
+  });
+  var index = {}, count = {}; list.forEach(function (n, i) { index[n.id] = i; });
+  edges.forEach(function (e) { var a = index[e.from], b = index[e.to], k = Math.min(a, b) + ',' + Math.max(a, b); if (a !== b) count[k] = (count[k] || 0) + 1; });
+  var pairs = Object.keys(count).map(function (k) { return k.split(',').map(Number).concat(Math.min(210, 95 + 14 * count[k])); });
+  for (var step = 0; step < 500; step++) {
+    var moved = false;
+    if (step < 400) pairs.forEach(function (l) {
+      var a = P[l[0]], b = P[l[1]], dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) || 1, gap = (l[2] - d) / d * 0.12;
+      if (gap > 0) { moved = true; a.x -= dx * gap; a.y -= dy * gap; b.x += dx * gap; b.y += dy * gap; }
+    });
+    for (var i = 0; i < P.length; i++) for (var j = i + 1; j < P.length; j++) {
+      var a = P[i], b = P[j], dx = b.x - a.x, dy = b.y - a.y, ox = a.w + b.w - Math.abs(dx), oy = (dy >= 0 ? a.r + 22 + b.r : b.r + 22 + a.r) + 8 - Math.abs(dy);   // the name takes 22 under the dot
+      if (ox <= 0 || oy <= 0) continue;
+      moved = true;
+      if (ox < oy) { ox = (dx >= 0 ? ox : -ox) * 0.3; a.x -= ox; b.x += ox; } else { oy = (dy >= 0 ? oy : -oy) * 0.3; a.y -= oy; b.y += oy; }
+    }
+    P.forEach(function (p) { p.x = Math.min(Math.max(p.x, p.w), W - p.w); p.y = Math.min(Math.max(p.y, p.r + 4), H - p.r - 24); });
+    if (!moved) break;
+  }
+  return P;
 }
 
 // readable text on every team-coloured cell (footer.html of the R site)

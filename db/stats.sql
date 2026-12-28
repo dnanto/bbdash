@@ -147,7 +147,7 @@ ORDER BY a.season_id, a.week, a.game, a.match_id, a.idx;
 
 -- v_stage: the stage of every match.
 --   'Championship'  the match flagged match.championship (the official championship game, see champions.sql).
---   'Consolation'   the other game, if there is one, played in the same week as the championship game.
+--   'Consolation'   every other game played in the week of the championship game or after it.
 -- A season without a flagged game has no stages: an older season without matches, a season without a championship
 -- game, a season whose games are incomplete (see DATA_ISSUES.md) or the season in progress.
 -- n and pos are the number of matches of the season and the match's position in it; 'in_progress' is 1 when the last
@@ -157,7 +157,7 @@ SELECT
   season_id, match_id, week, game, date, n, pos, last_date, in_progress,
   CASE
     WHEN championship == 1 THEN 'Championship'
-    WHEN week_has_championship == 1 THEN 'Consolation'
+    WHEN week >= championship_week THEN 'Consolation'
   END AS stage
 FROM (
   SELECT
@@ -169,7 +169,7 @@ FROM (
       COUNT(*) OVER (PARTITION BY m.season) AS n,
       ROW_NUMBER() OVER (PARTITION BY m.season ORDER BY m.week, m.game, m.id) AS pos,
       MAX(SUBSTR(m.date, 1, 10)) OVER (PARTITION BY m.season) AS last_date,
-      MAX(m.championship) OVER (PARTITION BY m.season, m.week) AS week_has_championship
+      MAX(CASE WHEN m.championship == 1 THEN m.week END) OVER (PARTITION BY m.season) AS championship_week
     FROM match AS m
   ) AS s
 );
@@ -188,29 +188,57 @@ FROM v_result AS r
 JOIN v_stage AS s ON s.match_id == r.match_id AND s.stage == 'Championship'
 WHERE r.result == 'L';
 
--- v_standing: record of each team in each season. The champion and runner-up come first (rank 1 and 2)
--- whatever their record; the others follow by wins, fewest losses, ties and goal difference.
+-- v_standing: record of each team in each season, in the order the teams placed (rank).
+--   1, 2          the champion and the runner-up, whatever their record (no rank 2 without a championship game)
+--   3 and later   the others by wins, fewest losses, ties and goal difference (seed), except that the winner of a
+--                 consolation game comes right before its loser, at the better seed of the two. A tie there leaves them
+--                 in order of record. A team without a consolation game keeps its place by record.
 CREATE VIEW "stats"."v_standing" AS
+WITH
+  record AS (
+    SELECT
+      season_id, name, color,
+      COUNT(*) AS GP,
+      SUM(result == 'W') AS W,
+      SUM(result == 'T') AS "T",
+      SUM(result == 'L') AS L,
+      SUM(OTL) AS OTL,
+      SUM(GF) AS GF,
+      SUM(GA) AS GA,
+      SUM(GF) - SUM(GA) AS DIFF
+    FROM v_result
+    GROUP BY season_id, name, color
+  ),
+  seeded AS (
+    SELECT
+      t.*, c.role,
+      ROW_NUMBER() OVER (PARTITION BY t.season_id, c.role ORDER BY t.W DESC, t.L, t."T" DESC, t.DIFF DESC, t.name) AS seed
+    FROM record AS t
+    LEFT JOIN v_champion AS c ON c.season_id == t.season_id AND c.name == t.name AND c.color == t.color
+  ),
+  consolation AS (
+    SELECT r.season_id, r.match_id, r.name, r.color, r.result
+    FROM v_result AS r
+    JOIN v_stage AS s ON s.match_id == r.match_id AND s.stage == 'Consolation'
+  ),
+  paired AS (
+    SELECT
+      t.*, k.result AS consolation,
+      CASE WHEN k.match_id IS NULL THEN t.seed ELSE MIN(t.seed) OVER (PARTITION BY k.match_id) END AS pair_seed
+    FROM seeded AS t
+    LEFT JOIN consolation AS k ON t.role IS NULL AND k.season_id == t.season_id AND k.name == t.name AND k.color == t.color
+  )
 SELECT
-  t.*,
-  c.role,
-  CASE c.role WHEN 'Champion' THEN 1 WHEN 'Runner-up' THEN 2 ELSE 3 END AS rank
-FROM (
-  SELECT
-    season_id, name, color,
-    COUNT(*) AS GP,
-    SUM(result == 'W') AS W,
-    SUM(result == 'T') AS "T",
-    SUM(result == 'L') AS L,
-    SUM(OTL) AS OTL,
-    SUM(GF) AS GF,
-    SUM(GA) AS GA,
-    SUM(GF) - SUM(GA) AS DIFF
-  FROM v_result
-  GROUP BY season_id, name, color
-) AS t
-LEFT JOIN v_champion AS c ON c.season_id == t.season_id AND c.name == t.name AND c.color == t.color
-ORDER BY t.season_id, rank, t.W DESC, t.L, t."T" DESC, t.DIFF DESC;
+  season_id, name, color, GP, W, "T", L, OTL, GF, GA, DIFF, role,
+  CASE role
+    WHEN 'Champion' THEN 1
+    WHEN 'Runner-up' THEN 2
+    ELSE 2 + ROW_NUMBER() OVER (
+      PARTITION BY season_id, role
+      ORDER BY pair_seed, CASE consolation WHEN 'W' THEN 0 WHEN 'L' THEN 2 ELSE 1 END, seed)
+  END AS rank
+FROM paired
+ORDER BY season_id, rank;
 
 -- v_team_stat: game-flow, shot and special-teams statistics of each team in each season.
 --   Game flow    OGW/OGL  wins and losses in one-goal games; SFW/SFL/SFT  record when scoring first;

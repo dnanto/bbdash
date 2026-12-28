@@ -809,8 +809,9 @@ The season's other teams are listed below it in the order of the standings, with
 </div>
 <div id="season-network" class="section level2">
 <h2>Season network</h2>
-<p>The front of a season card draws the whole league as one network, the same as the assist network on the season's page
-but with one line for all goals of a kind.</p>
+<p>The front of a season card draws the whole league as one network. The assist network on the season's page has the same style but
+draws every goal's own arrow, with the goal's number in the season, and writes the players' names out. It can be dragged and zoomed, and
+shows only the players with a goal or an assist.</p>
 <ul>
 <li><strong>Dots</strong> are players, with their initials, in their team's colour. More points make a bigger dot, and a dot
 without lines had no assists, given or received. The radius is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>7.6</mn><mo>+</mo><mn>1.15</mn><msqrt><mi>P</mi></msqrt></mrow><annotation encoding="application/x-tex">7.6 + 1.15 \sqrt{P}</annotation></semantics></math> for <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math> points. A dashed dot is a substitute, who had no roster spot that season.</li>
@@ -970,8 +971,13 @@ championship game; the runner-up is the loser of that game. A few
 seasons were decided by the regular-season record (no championship game
 was played) and four seasons had no championship at all. For a few
 seasons some games have not been recovered yet, so they show a champion
-but no runner-up. The consolation game is the other game of the
-championship week, if there is one. A season counts as in progress until
+but no runner-up. Every other game in the week of the championship game
+or after it is a consolation game.</li>
+<li><strong>Standings.</strong> The champion and the runner-up come first. The
+others are ordered by wins, then fewest losses, most ties, and goal differential,
+except that the winner of a consolation game comes right before its loser, in
+the better place of the two. A tied consolation game changes nothing.</li>
+<li><strong>Seasons in progress.</strong> A season counts as in progress until
 21 days after its last game, and has no champion until then.</li>
 <li><strong>Older seasons.</strong> Seasons from before game-by-game
 records have only season totals. The number of games a team played comes

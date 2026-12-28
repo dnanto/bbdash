@@ -72,10 +72,10 @@ for sid, name, raw, rank in rows('SELECT season_id, name, color, rank FROM v_sta
 res = {}
 for mid, idx, gf, ga, r, otl, trailed in rows('SELECT match_id, idx, GF, GA, result, OTL, trailed FROM v_result'): res[mid, idx] = (gf, ga, r, otl, trailed)
 where = {}
-for mid, sid, home, away, ch in rows('SELECT id, season, home, away, championship FROM match ORDER BY season, week, game, id'):
+for mid, sid, week, game, home, away, ch in rows('SELECT id, season, week, game, home, away, championship FROM match ORDER BY season, week, game, id'):
     s = S[sid]; a, b = res[mid, 1], res[mid, 2]; s['GP'] += 1; where[mid] = (sid, home, away)
     for tid, x in ((home, a), (away, b)):
-        t = s['teams'][tid]; t['form'].append(x[:2] + (away if tid == home else home,)); t[x[2]] += 1; t['GF'] += x[0]; t['GA'] += x[1]; t['rec'] = True
+        t = s['teams'][tid]; t['form'].append(x[:2] + (away if tid == home else home, week, game)); t[x[2]] += 1; t['GF'] += x[0]; t['GA'] += x[1]; t['rec'] = True
         s['cb'] += x[2] == 'W' and x[4]; s['sho'] += x[1] == 0; s['ot'] += x[3]
     s['close'] += abs(a[0] - a[1]) <= 1
     if ch == 1: s['final'] = (home, a[0], b[0], away)
@@ -268,7 +268,8 @@ CSS = '''
 .sc h2{margin:0;font-weight:700;letter-spacing:-.01em;color:inherit;text-transform:none}
 .sc .cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .sc .head{position:relative;overflow:hidden;background:#1D2E55;border-bottom:1px solid rgba(255,255,255,.22);flex:none}
-.sc .head>svg{position:absolute;right:0;top:0;height:100%}
+.sc .head>svg{position:absolute;right:0;top:0;height:100%;z-index:1;pointer-events:none}
+.sc .head>svg path{pointer-events:all}
 .sc .chip{font-size:11px;font-weight:700;letter-spacing:.08em;border:1.5px solid currentColor;border-radius:999px;padding:3px 10px;white-space:nowrap}
 .sc .chip.on{background:#fff;border-color:#fff;color:#14213D}
 .sc .bdg{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;line-height:1.35;color:#DCE3F2;background:rgba(230,236,250,.07);border:1px solid rgba(230,236,250,.32);border-radius:999px;padding:3px 9px;white-space:nowrap}
@@ -291,12 +292,13 @@ def dates(s):
 
 
 def stripes(s):
-    """The league's team colours as slanted bands, champion first (rightmost and widest)."""
+    """The league's team colours as slanted bands, champion first (rightmost and widest). Each links to its team; the clear
+    outline closes the gaps between the links."""
     ts = s['table']; o = []; x = 260
     for i, t in enumerate(ts):
         w = 46 if t['champ'] else 22
-        o.append('<path d="M%d -2h%dl-62 204h-%dz" fill="%s"></path>' % (x - w + 62, w, w, t['color'])); x -= w + 5
-    return '<svg viewBox="0 0 260 200" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">%s</svg>' % ''.join(o)
+        o.append('<path%s d="M%d -2h%dl-62 204h-%dz" fill="%s" stroke="transparent" stroke-width="5"><title>%s</title></path>' % (team_go(t), x - w + 62, w, w, t['color'], E(t['name']))); x -= w + 5
+    return '<svg viewBox="0 0 260 200" preserveAspectRatio="xMaxYMid slice" role="group" aria-label="Teams">%s</svg>' % ''.join(o)
 
 
 def both(a, b):
@@ -397,19 +399,21 @@ def cards(s):
     if s['badges']: back += '<div style="display:flex;flex-wrap:wrap;gap:6px">%s</div>' % ''.join('<span class="bdg" title="%s"%s>%s%s</span>' % (E(b['description'] + formula_tip(K, b['name'], 'badges')), go('#reference/glossary/badges'), CHECK, E(b['name'])) for b in s['badges'])
     if s['GP']:
         most = max(len(t['form']) for t in ts); step = min(15, 128 / most)
-        u = 9 / (max([4] + [abs(a - b) for t in ts for a, b, _ in t['form']]) - 1)   # one goal is 3 high, clear of the thin line; the season's widest margin fills the row
+        u = 9 / (max([4] + [abs(a - b) for t in ts for a, b, *_ in t['form']]) - 1)   # one goal is 3 high, clear of the thin line; the season's widest margin fills the row
         def form(t):
             """Goal differential, game by game, coloured as on the team cards: a win goes up in the team's colour, a loss down in the
-            opponent's; the other side, and both sides of a tie, is a thin line in that team's colour."""
+            opponent's; the other side, and both sides of a tie, is a thin line in that team's colour. Each game links to its match card; the clear box makes its
+            whole column the link."""
             o = '<path d="M0 13H%.1f" stroke="rgba(255,255,255,.3)"></path>' % (len(t['form']) * step)
-            for i, (a, b, opp) in enumerate(t['form']):
-                opp = s['teams'][opp]; x = i * step + .5; o += '<g><title>%s %d-%d against %s</title>' % ('Won' if a > b else ('Lost' if a < b else 'Tied'), a, b, E(opp['name']))
+            for i, (a, b, opp, week, game) in enumerate(t['form']):
+                opp = s['teams'][opp]; x = i * step + .5; o += '<g%s><title>%s %d-%d against %s</title>' % (go('#season/%d/matches/week-%s/game-%s' % (s['id'], week, game)), 'Won' if a > b else ('Lost' if a < b else 'Tied'), a, b, E(opp['name']))
+                o += '<rect x="%.1f" y="0" width="%.1f" height="26" fill="transparent"></rect>' % (i * step, step)
                 for d, up, c in ((a - b, 1, t['color']), (b - a, 0, opp['color'])):
                     h = 3 + (d - 1) * u
                     if d > 0: o += '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="1" fill="%s" stroke="rgba(255,255,255,.65)" stroke-width=".8"></rect>' % (x, 13 - h if up else 13, step - 4, h, c)
                     else: o += '<rect x="%.1f" y="%s" width="%.1f" height="1.2" fill="%s"></rect>' % (x, '11.3' if up else '13.5', step - 4, on_navy(c))
                 o += '</g>'
-            return '<svg width="128" height="26" viewBox="0 0 128 26" role="img" aria-label="Goal differential by game: %s" style="display:block">%s</svg>' % (', '.join('%d' % (g[0] - g[1]) for g in t['form']), o)
+            return '<svg width="128" height="26" viewBox="0 0 128 26" role="group" aria-label="Goal differential by game: %s" style="display:block">%s</svg>' % (', '.join('%d' % (g[0] - g[1]) for g in t['form']), o)
         body = ''.join('<tr><td><span style="display:flex;align-items:center;gap:7px">%s<span class="cut"%s%s>%s</span></span></td><td>%s</td><td class="n">%d-%d-%d</td><td class="n">%d</td><td class="n">%d</td></tr>' % (
             dot(t), team_go(t), ' style="font-weight:700"' if t['champ'] else '', E(t['name']), form(t), t['W'], t['L'], t['T'], t['GF'], t['GA']) for t in ts)
         back += sec('STANDINGS', '<table><colgroup><col><col style="width:134px"><col style="width:48px"><col style="width:30px"><col style="width:30px"></colgroup><thead><tr><th>TEAM</th><th>GOAL DIFF.</th><th class="n">W-L-T</th><th class="n">GF</th><th class="n">GA</th></tr></thead><tbody>%s</tbody></table>' % body, 'up is the winning margin, down the losing one')
@@ -429,18 +433,18 @@ def cards(s):
             if pts(b) > pts(a): a, b = b, a
             tid = max(l['team'], key=lambda t: (l['team'][t], t)); na, nb = l['by'].get(a, 0), l['by'].get(b, 0)
             cell = 'display:flex;gap:2px;height:10px;flex:1'
-            o += ('<div style="display:grid;grid-template-columns:minmax(0,1fr) 96px minmax(0,1fr) 14px;gap:10px;align-items:center;height:22px;font-size:12.5px" title="%s"><span class="cut" style="text-align:right">%s</span>'
+            o += ('<div style="display:grid;grid-template-columns:minmax(0,1fr) 96px minmax(0,1fr) 14px;gap:10px;align-items:center;height:22px;font-size:12.5px" title="%s"><span class="cut"%s style="justify-self:end;max-width:100%%">%s</span>'
                   '<svg width="96" height="14" viewBox="0 0 96 14" aria-hidden="true"><path d="M5 7H91" stroke="%s" stroke-width="%.1f"></path><circle cx="6" cy="7" r="5" fill="%s" stroke="#fff" stroke-width="1.2"></circle><circle cx="90" cy="7" r="5" fill="%s" stroke="#fff" stroke-width="1.2"></circle></svg>'
-                  '<span class="cut">%s</span><b class="n">%d</b></div>') % (
-                E('%s set up %d, %s set up %d' % (player[a], na, player[b], nb)), E(player[a]), on_navy(s['teams'][tid]['color']), 1.1 + 1.25 * (l['n'] - 1),
-                *[s['teams'][s['roster'][p]]['color'] if p in s['roster'] else NAVY for p in (a, b)], E(player[b]), l['n'])
+                  '<span class="cut"%s style="justify-self:start;max-width:100%%">%s</span><b class="n">%d</b></div>') % (
+                E('%s set up %d, %s set up %d' % (player[a], na, player[b], nb)), go(profile_link(player[a])), E(player[a]), on_navy(s['teams'][tid]['color']), 1.1 + 1.25 * (l['n'] - 1),
+                *[s['teams'][s['roster'][p]]['color'] if p in s['roster'] else NAVY for p in (a, b)], go(profile_link(player[b])), E(player[b]), l['n'])
         back += sec('DYNAMIC DUOS', '<div>%s</div>' % o, 'goals made together')
     else:
         top = sorted(s['P'], key=lambda p: (-sum(s['P'][p]), player[p].lower()))[:(10 if n < 6 else 8) - (2 if s['badges'] else 0)]; mx = sum(s['P'][top[0]]); o = ''
         for p in top:
             g, a = s['P'][p]
-            o += ('<div style="display:grid;grid-template-columns:11px 140px 1fr 68px;gap:8px;align-items:center;height:24px;font-size:12.5px">%s<span class="cut">%s</span><span style="display:flex;gap:2px;height:10px"><i style="width:%.1f%%;background:%s;border-radius:3px"></i><i style="width:%.1f%%;background:#5D6F9B;border-radius:3px"></i></span><span class="n" style="color:#C3CDE4">%d G, %d A</span></div>') % (
-                dot(s['teams'][s['roster'][p]]) if p in s['roster'] else '<i></i>', E(player[p]), g / mx * 100, CHALK, a / mx * 100, g, a)
+            o += ('<div style="display:grid;grid-template-columns:11px 140px 1fr 68px;gap:8px;align-items:center;height:24px;font-size:12.5px">%s<span class="cut"%s style="justify-self:start;max-width:100%%">%s</span><span style="display:flex;gap:2px;height:10px"><i style="width:%.1f%%;background:%s;border-radius:3px"></i><i style="width:%.1f%%;background:#5D6F9B;border-radius:3px"></i></span><span class="n" style="color:#C3CDE4">%d G, %d A</span></div>') % (
+                dot(s['teams'][s['roster'][p]]) if p in s['roster'] else '<i></i>', go(profile_link(player[p])), E(player[p]), g / mx * 100, CHALK, a / mx * 100, g, a)
         back += sec('MOST POINTS', '<div>%s</div>' % o, 'goals, then assists')
     foot = []
     if s['GP']:

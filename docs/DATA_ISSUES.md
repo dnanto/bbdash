@@ -62,7 +62,7 @@ seasons overstated. Whether any older game ended in a tie is only known through 
   that the champion won.
 - **2024 Summer.** The champion, Post Nut Garrity, won both of the last two games (weeks 12 and 13, both against Joyce's
   Choice Summertime Warriors). The second-to-last game (week 12) is marked as the championship game, as the old rule
-  did. If week 13 was the championship, change that one line in `champions.sql`.
+  did. SD, 2026-12-27: games after the championship game are consolation games, so week 13 is labelled Consolation.
 - **Season in progress.** 2027 Winter has no champion and no championship game until the sheet is extended.
 
 ## 4. Team names

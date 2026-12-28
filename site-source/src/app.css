@@ -182,7 +182,8 @@ a.player-link:hover, a.player-link:focus-visible { text-decoration: underline; }
 .sc h2{margin:0;font-weight:700;letter-spacing:-.01em;color:inherit;text-transform:none}
 .sc .cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .sc .head{position:relative;overflow:hidden;background:#1D2E55;border-bottom:1px solid rgba(255,255,255,.22);flex:none}
-.sc .head>svg{position:absolute;right:0;top:0;height:100%}
+.sc .head>svg{position:absolute;right:0;top:0;height:100%;z-index:1;pointer-events:none}
+.sc .head>svg path{pointer-events:all}
 .sc .chip{font-size:11px;font-weight:700;letter-spacing:.08em;border:1.5px solid currentColor;border-radius:999px;padding:3px 10px;white-space:nowrap}
 .sc .chip.on{background:#fff;border-color:#fff;color:#14213D}
 .sc .bdg{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;line-height:1.35;color:#DCE3F2;background:rgba(230,236,250,.07);border:1px solid rgba(230,236,250,.32);border-radius:999px;padding:3px 9px;white-space:nowrap}
@@ -198,7 +199,9 @@ a.player-link:hover, a.player-link:focus-visible { text-decoration: underline; }
 .sc [data-go] { cursor: pointer; }
 .sc [data-go]:hover { text-decoration: underline; text-underline-offset: 2px; }
 .sc .chip[data-go]:hover, .sc .bdg[data-go]:hover { text-decoration: none; box-shadow: 0 0 0 1px currentColor; }
+.sc .head path[data-go]:hover, .sc .head path[data-go]:focus-visible { stroke: #fff; outline: none; }
 .sc g[data-go]:hover circle { stroke: #fff; stroke-width: 2; }
+.sc g[data-go]:hover rect[fill=transparent] { fill: rgba(255,255,255,.14); }
 .sc [data-go]:focus-visible { outline: 2px solid #FB923C; outline-offset: 2px; border-radius: 4px; }
 
 /* formulas in the glossary's Styles and Badges tables */

@@ -113,3 +113,9 @@ a.pf-sig:hover, a.pf-badge:hover { box-shadow: 0 0 0 1px currentColor; }
 .pf-net-teams a { color: #DCE3F2; } .pf-net-teams .chip i { border-color: rgba(255,255,255,.65); }
 .pf-net [data-go] { cursor: pointer; } .pf-net g[data-go]:hover circle { stroke: #fff; stroke-width: 2; }
 .pf-net [data-go]:focus-visible { outline: 2px solid #FB923C; outline-offset: 2px; border-radius: 4px; }
+/* the season page's assist network: the same panel, with every goal's own numbered arrow */
+.an-net #assist-net { width: 100%; height: 720px; }
+.an-legend { border-top: 1px solid rgba(255,255,255,.14); margin-top: 8px; padding-top: 12px; font-size: 14px; }
+.an-legend h3 { color: #C3CDE4; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 8px; }
+.an-legend ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 26px; } .an-legend li { display: flex; align-items: center; gap: 8px; margin: 0; }
+.an-legend svg { flex: none; } .an-legend p { margin: 10px 0 0; color: #C3CDE4; }

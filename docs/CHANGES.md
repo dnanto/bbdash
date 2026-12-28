@@ -1118,3 +1118,66 @@ Team name spellings, at SD's request (`history/2026-12-26-spelling/apply.py`). N
 
 - The Oxford comma is used throughout the site, at SD's request: pages, notes, tooltips, search boxes, and the descriptions of styles and
   badges, and in the lists the site puts together itself, such as the suggested players and the subs on the team cards. Only text changed.
+
+# Version 0.19.0 (2026-12-27)
+
+Links on the back of the season cards, at SD's request. No data and no schema change.
+
+- Dynamic duos: each name opens that player's profile. So do the names under Most points, which the seasons without assist records show instead.
+- Standings: each goal differential bar opens that game's match card.
+
+# Version 0.20.0 (2026-12-27)
+
+The season page's assist network, at SD's request. No data and no schema change.
+
+- It has the style of the season card's network: navy panel, card team colors, dots sized by points, a dashed dot for a substitute, dotted
+  arrows for second assists. Dots start in about the same places as on the card, moved apart to make room for the names.
+- As before, every goal has its own numbered arrow, names are written out, and the picture can be dragged and zoomed. Arrows between the
+  same two players fan out, and a player's loops grow in size, so that the numbers can be read.
+- A legend under the picture explains arrows, loops, numbers, dots, and team colors.
+
+# Version 0.21.0 (2026-12-27)
+
+The "Every team" and "Every season" lists on the Cards and Profile pages, at SD's request. No data and no schema change.
+
+- Both lists run from the first season to the latest (they were newest first). Within a year the order is Winter, Spring, Summer, Autumn.
+- The teams of a season are in the order they placed, the same as in the season card's standings: champion, runner-up, then by record.
+  The seasons before Autumn 2014 have no full standings, so there the champion comes first and the others follow by goals scored.
+
+# Version 0.22.0 (2026-12-27)
+
+- Season cards, at SD's request: each colored band in the top right corner, front and back, opens that team's profile, and hovering
+  over it shows the team's name. No data and no schema change.
+
+# Version 0.23.0 (2026-12-27)
+
+Placings settled by the consolation game, at SD's request. No data changed; two views did (`v_stage`, `v_standing` in stats.sql).
+
+- `v_stage`: every game after the championship game is a consolation game too, not only the others of its week. This labels one more
+  game, week 13 of Summer 2024.
+- `v_standing`: `rank` is now the full order, 1 to the number of teams (it was 1, 2, and 3 for all others). The others still go by wins,
+  fewest losses, ties, and goal difference, but the winner of a consolation game comes right before its loser. That swaps third and
+  fourth in seven seasons (Spring 2015, 2016, 2022, and 2025, Winter 2023, Autumn 2024 and 2026) and fourth and fifth in Spring 2018.
+- The season page, the season and team cards, the profiles, and the "Every team" lists all use this order now. The cards used to go by
+  points, which put La Framboise Bleu Icee Slurpees before Nathan's Famous Shotdogs in Summer 2025; that season has no championship
+  game, so it goes by wins everywhere.
+- "Every team" and "Every season" are newest first again, with the teams in the order they placed.
+
+# Version 0.23.1 (2026-12-27)
+
+- "Every season": the latest year is still on top, but the seasons of a year now run in the order they were played, from Winter to Autumn
+  and session 1 before session 2.
+
+# Version 0.23.2 (2026-12-27)
+
+- Home page, Seasons table: the columns run Winter, Spring, Summer, Autumn, the order the seasons are played in (Winter was last).
+
+# Version 0.23.3 (2026-12-27)
+
+- Home page, Seasons table: the four season columns have the same width, and the whole table fits on a phone.
+
+# Version 0.24.0 (2026-12-27)
+
+- Home page, Seasons table, at SD's request: under each session, a dot for every team in its color, in the order the teams placed with the
+  champion first. Hovering over a dot shows the team's name, and clicking it opens the team's profile.
+- Two sessions in one season are on separate lines, not separated by a bar.
