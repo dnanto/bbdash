@@ -72,14 +72,14 @@ for sid, name, raw, rank in rows('SELECT season_id, name, color, rank FROM v_sta
 res = {}
 for mid, idx, gf, ga, r, otl, trailed in rows('SELECT match_id, idx, GF, GA, result, OTL, trailed FROM v_result'): res[mid, idx] = (gf, ga, r, otl, trailed)
 where = {}
-for mid, sid, week, game, home, away, ch in rows('SELECT id, season, week, game, home, away, championship FROM match ORDER BY season, week, game, id'):
+for mid, sid, week, game, home, away, ch in rows('SELECT id, season, week, game, home, away, championship FROM match WHERE played = 1 ORDER BY season, week, game, id'):
     s = S[sid]; a, b = res[mid, 1], res[mid, 2]; s['GP'] += 1; where[mid] = (sid, home, away)
     for tid, x in ((home, a), (away, b)):
         t = s['teams'][tid]; t['form'].append(x[:2] + (away if tid == home else home, week, game)); t[x[2]] += 1; t['GF'] += x[0]; t['GA'] += x[1]; t['rec'] = True
         s['cb'] += x[2] == 'W' and x[4]; s['sho'] += x[1] == 0; s['ot'] += x[3]
     s['close'] += abs(a[0] - a[1]) <= 1
     if ch == 1: s['final'] = (home, a[0], b[0], away)
-for sid, a, b in rows('SELECT season, MIN(SUBSTR(date, 1, 10)), MAX(SUBSTR(date, 1, 10)) FROM match WHERE date IS NOT NULL GROUP BY season'): S[sid]['dates'] = (a, b)
+for sid, a, b in rows('SELECT season, MIN(SUBSTR(date, 1, 10)), MAX(SUBSTR(date, 1, 10)) FROM match WHERE played = 1 AND date IS NOT NULL GROUP BY season'): S[sid]['dates'] = (a, b)
 hats = {}
 for mid, side, g, a1, a2, pp, sh in rows('SELECT match, team, shooter, assist1, assist2, PP, SH FROM point ORDER BY id'):
     sid, home, away = where[mid]; s = S[sid]; tid = home if side == 1 else away
@@ -374,7 +374,8 @@ def cards(s):
         call = ''
         how = KEY
     else:
-        call = '<div class="nt" style="border-top:1px solid rgba(255,255,255,.14);padding:10px 24px 0;margin-top:auto">Only season totals were kept this season, so there are no lines: who assisted whom was not recorded.</div>'
+        call = '<div class="nt" style="border-top:1px solid rgba(255,255,255,.14);padding:10px 24px 0;margin-top:auto">%s</div>' % (
+            'No goals with an assist yet. A line joins two players once they score together.' if s['GP'] else 'Only season totals were kept this season, so there are no lines: who assisted whom was not recorded.')
         how = 'dot size: points'
     front = '''<div class="sc"><div class="head" style="height:%dpx;padding:18px 24px 14px;display:flex;flex-direction:column">%s
 <div class="k h" style="position:relative">SEASON</div>
@@ -440,12 +441,12 @@ def cards(s):
                 *[s['teams'][s['roster'][p]]['color'] if p in s['roster'] else NAVY for p in (a, b)], go(profile_link(player[b])), E(player[b]), l['n'])
         back += sec('DYNAMIC DUOS', '<div>%s</div>' % o, 'goals made together')
     else:
-        top = sorted(s['P'], key=lambda p: (-sum(s['P'][p]), player[p].lower()))[:(10 if n < 6 else 8) - (2 if s['badges'] else 0)]; mx = sum(s['P'][top[0]]); o = ''
+        top = sorted(s['P'], key=lambda p: (-sum(s['P'][p]), player[p].lower()))[:(10 if n < 6 else 8) - (2 if s['badges'] else 0)]; mx = sum(s['P'][top[0]]) if top else 1; o = ''
         for p in top:
             g, a = s['P'][p]
             o += ('<div style="display:grid;grid-template-columns:11px 140px 1fr 68px;gap:8px;align-items:center;height:24px;font-size:12.5px">%s<span class="cut"%s style="justify-self:start;max-width:100%%">%s</span><span style="display:flex;gap:2px;height:10px"><i style="width:%.1f%%;background:%s;border-radius:3px"></i><i style="width:%.1f%%;background:#5D6F9B;border-radius:3px"></i></span><span class="n" style="color:#C3CDE4">%d G, %d A</span></div>') % (
                 dot(s['teams'][s['roster'][p]]) if p in s['roster'] else '<i></i>', go(profile_link(player[p])), E(player[p]), g / mx * 100, CHALK, a / mx * 100, g, a)
-        back += sec('MOST POINTS', '<div>%s</div>' % o, 'goals, then assists')
+        if top: back += sec('MOST POINTS', '<div>%s</div>' % o, 'goals, then assists')
     foot = []
     if s['GP']:
         m = [(s['hat'], 'hat trick'), (s['sho'], 'shutout'), (s['ppg'], 'power-play goal'), (s['shg'], 'short-handed goal'), (s['cb'], 'comeback win')]
@@ -458,8 +459,9 @@ def cards(s):
 
 if __name__ == '__main__':
     OUT = ARGS[1]; os.makedirs(OUT, exist_ok=True); ids = [int(x) for x in ARGS[2:]]; out = []
+    started = {r[0] for r in rows('SELECT season_id FROM v_season_games WHERE started')}
     for s in S.values():
-        if ids and s['id'] not in ids: continue
+        if ids and s['id'] not in ids or s['id'] not in started: continue   # a season that is only set up has no card yet
         f, b = cards(s); champ = next((t['name'] for t in s['table'] if t['champ']), '')
         out.append(dict(id=s['id'], name=s['name'] + (', session %d' % s['session'] if s['sub'] else ''), champion=champ, colors=[t['color'] for t in s['table']], network=bool(s['link']), front=f, back=b))
     with open(os.path.join(OUT, 'cards.json'), 'w', encoding='utf-8') as fh:

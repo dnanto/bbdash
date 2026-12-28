@@ -1,0 +1,56 @@
+.mg-tabs { overflow-x: auto; overflow-y: hidden; } .mg-tabs a { white-space: nowrap; }
+/* the New season page (new-season.js), the labels of unplayed games, and the preview bar */
+.badge.upcoming { background: #DBEAFE; color: #1E3A8A; margin-left: 0; white-space: nowrap; }
+.badge.awaiting { background: #FEF3C7; color: #78350F; margin-left: 0; white-space: nowrap; }
+:root[data-theme="dark"] .badge.upcoming { background: #22355C; color: #DCE6FF; }
+:root[data-theme="dark"] .badge.awaiting { background: #4A3510; color: #FDE68A; }
+.home-next { margin: 12px 0 0; font-weight: 600; } .home-next .badge { margin-right: 6px; }
+.sched-head { font-size: 20px; margin: 20px 0 10px; }
+.match-todo { text-align: center; padding: 28px 16px; } .match-todo-when { font-weight: 600; }
+.match-todo-teams { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 16px; font-size: 20px; }
+#preview-bar { position: sticky; top: 0; z-index: 60; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 20px; padding: 10px 16px; background: #FEF3C7; color: #451A03; font-size: 15px; }
+#preview-bar a { color: #451A03; font-weight: 700; text-decoration: underline; }
+
+#ns input, #ns select { height: 38px; padding: 0 10px; border: 1px solid var(--dt-border); border-radius: 8px; background: var(--dt-input); color: var(--ink); font: inherit; font-size: 15px; min-width: 0; width: 100%; box-sizing: border-box; }
+#ns input:focus, #ns select:focus, #ns button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#ns button:disabled { opacity: .45; cursor: not-allowed; }
+.ns-card { margin-bottom: 20px; overflow: visible; }
+.ns-h { font-size: 22px; margin: 24px 0 4px; }
+.ns-hint { color: var(--muted); font-size: 14px; margin: 6px 0 12px; max-width: 80ch; } .ns-hint:empty { display: none; }
+.ns-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; }
+.ns-fields label { font-size: 13px; font-weight: 600; margin: 0; flex: 0 1 130px; min-width: 0; } .ns-fields label.ns-wide { flex: 1 1 190px; }
+.ns-fields label > * { display: block; margin-top: 4px; font-weight: 400; }
+.ns-fill label:first-child { flex-basis: 160px; } .ns-fill label:nth-child(2) { flex-basis: 80px; }
+.ns-teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); align-items: start; gap: 16px; margin-bottom: 16px; }
+.ns-team { overflow: visible; padding: 16px 18px; border: 1px solid var(--line); }
+.ns-team .ns-fields { flex-wrap: nowrap; } .ns-team .ns-fields label { flex: 0 0 104px; } .ns-team .ns-fields label.ns-wide { flex: 1 1 auto; }
+.ns-team-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 14px; }
+.ns-dot { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--muted); flex: none; }
+.ns-end { margin-left: auto; }
+.ns-x { border: 0; background: none; color: var(--accent); font-size: 14px; padding: 5px 8px; border-radius: 6px; } .ns-x:hover { background: var(--note-bg); }
+.ns-roster { list-style: none; margin: 10px 0 0; padding: 0; }
+.ns-roster li { display: flex; align-items: center; gap: 6px; min-height: 36px; border-top: 1px solid var(--line); font-size: 15px; }
+.ns-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; } .ns-new { color: var(--muted); }
+.ns-roster .ns-x, .ns-lock { flex: none; width: 46px; text-align: center; padding: 5px 0; } .ns-roster .ns-x { font-size: 18px; line-height: 1; } .ns-lock { color: var(--muted); font-size: 12px; }
+.ns-tag { flex: none; border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 999px; font-size: 12px; font-weight: 600; padding: 3px 9px; }
+.ns-tag:hover, .ns-tag.strong { border-color: var(--accent); color: var(--accent); }
+.ns-tag[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--card); }
+.ns-ask { background: var(--note-bg); color: var(--note-ink); border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-size: 14px; } .ns-ask p { margin: 0 0 6px; } .ns-ask div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ns-ask .ns-tag { background: var(--card); color: var(--accent); }
+.ns-add { display: flex; gap: 8px; margin-top: 12px; } .ns-add .suggest-wrap { flex: 1 1 auto; display: block; } #ns .ns-add .card-btn { height: 38px; }
+.ns-scroll { overflow-x: auto; margin: 4px 0 14px; }
+.main-container .ns-table { width: 100%; min-width: 900px; border-collapse: collapse; font-size: 14px; }
+.main-container .ns-table th { font-size: 12px; color: var(--muted); text-align: left; padding: 6px 4px; font-weight: 600; }
+.main-container .ns-table td { padding: 3px 4px; font-weight: 400; }
+.main-container .ns-table th:first-child, .main-container .ns-table td:first-child { width: 62px; } .ns-table th:nth-child(2) { width: 62px; } .ns-table th:nth-child(3) { width: 178px; } .ns-table th:nth-child(4) { width: 118px; } .ns-table th:nth-child(8) { width: 118px; }
+#ns .ns-table input, #ns .ns-table select { height: 34px; padding: 0 6px; font-size: 14px; }
+.ns-first td { border-top: 1px solid var(--tab-line); } .ns-done td { color: var(--muted); height: 34px; }
+.ns-date { white-space: nowrap; } #ns .ns-date input { width: 136px; margin-right: 6px; }
+.ns-acts { white-space: nowrap; text-align: right; }
+.ns-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0 6px; }
+.ns-bad, .ns-odd { font-size: 15px; } .ns-bad:empty { display: none; } .ns-bad h3, .ns-odd h3 { font-size: 15px; font-weight: 700; margin: 10px 0 4px; } .ns-bad ul, .ns-odd ul { padding-left: 20px; margin: 0 0 8px; }
+.ns-bad h3, p.ns-bad { color: #B91C1C; } :root[data-theme="dark"] .ns-bad h3, :root[data-theme="dark"] p.ns-bad { color: #FCA5A5; }
+.ns-sql { max-height: 420px; overflow: auto; font-size: 12.5px; white-space: pre; background: var(--code-bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+#ns summary { cursor: pointer; color: var(--accent); font-weight: 600; margin: 8px 0; }
+@media (max-width: 1080px) { .site-header-in { gap: 16px; } .site-header nav { gap: 0; } }
+#ns-teams { margin-bottom: 24px; }

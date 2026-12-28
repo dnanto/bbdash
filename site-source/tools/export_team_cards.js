@@ -8,7 +8,7 @@ const fs = require('fs');
   page.on('pageerror', e => errs.push(e.message));
   await page.goto('file://' + process.argv[2] + '#cards/teams');
   await page.waitForFunction(() => window.BB && BB.page === 'cards', null, { timeout: 60000 });
-  const out = await page.evaluate(() => teamData().list.map(t => Object.assign({ id: t.id, name: t.name, season: t.season }, teamCard(t.id))));
+  const out = await page.evaluate(() => teamData().list.filter(t => !t.soon).map(t => Object.assign({ id: t.id, name: t.name, season: t.season }, teamCard(t.id))));
   fs.writeFileSync(process.argv[3], JSON.stringify(out));
   console.log('teams', out.length, errs.join('\n') || 'no errors');
   await browser.close();

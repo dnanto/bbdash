@@ -281,10 +281,11 @@ def main(argv):
     flags = [a for a in argv if a in ('--html', '--flower')]; argv = [a for a in argv if a not in flags]
     if len(argv) < 2: sys.exit(__doc__)
     db, out, names = argv[0], argv[1], [x.strip().lower() for x in argv[2:]]
-    K = cards_config.load(config)['team']; teams, by = load_teams(cards_config.open_db(db), K); os.makedirs(out, exist_ok=True); done = []
+    K = cards_config.load(config)['team']; conn = cards_config.open_db(db); teams, by = load_teams(conn, K); os.makedirs(out, exist_ok=True); done = []
+    started = {r[0] for r in conn.execute('SELECT season_id FROM v_season_games WHERE started')}
     css = CSS + ('.tc .chart-flower{display:inline}.tc .chart-radar{display:none}\n' if '--flower' in flags else '')
     for t in teams:
-        if names and t['name'].lower() not in names: continue
+        if names and t['name'].lower() not in names or t['season_id'] not in started: continue   # a season that is only set up has no cards yet
         f, b = team_card(K, t, by)
         done.append(dict(id=t['id'], name=t['name'], season=t['season'], sid=t['season_id'], color=t['color'], ink=ink(t['color']), record=record(t), role=t['role'] or '', front=f, back=b))
         if '--html' in flags:

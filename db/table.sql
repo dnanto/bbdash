@@ -76,6 +76,7 @@ CREATE TABLE "stats"."match"(
   "time" TEXT CHECK (time IS NULL OR strftime('%H:%M', time) IS NOT NULL),
   "meta" TEXT,
   "championship" INTEGER CHECK (championship == 0 OR championship == 1),   -- 1 championship game, 0 another game of a season that has one, NULL no championship information
+  "played" INTEGER NOT NULL DEFAULT 0 CHECK (played == 0 OR played == 1),   -- 1 the game was played, 0 it is only scheduled; set to 1 by trigger.sql when a goal, shot or penalty is entered
   CONSTRAINT "uq_match_idx"
     UNIQUE("season","week","game"),
   CONSTRAINT "fk_match_home"

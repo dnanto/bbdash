@@ -51,6 +51,7 @@ var SEASON_VIEWS = ['v_matchup', 'v_shot', 'v_point', 'v_penalty', 'v_result', '
 function start() {
   var t0 = performance.now();
   initSqlJs({ wasmBinary: bytesOf('sqlite-wasm') }).then(function (SQL) {
+    BB.SQL = SQL;
     var t1 = performance.now();
     BB.db = new SQL.Database(bytesOf('stats-db'));
     var t2 = performance.now();
@@ -62,6 +63,16 @@ function start() {
   }).catch(function (e) {
     document.getElementById('app').innerHTML = '<p class="note">The database could not be loaded: ' + esc(String(e)) + '</p>';
   });
+}
+
+// Shows another copy of the database on every page (the preview of the Manage pages, new-season.js), or the site's own
+// again: whatever was worked out from the old one is forgotten.
+function useDatabase(db) {
+  if (BB.db) BB.db.close();
+  BB.db = db || new BB.SQL.Database(bytesOf('stats-db'));
+  VIEW_SQL = null; DONE = {}; CARD_PARTNERS = null;
+  ['teamIds', 'cards', 'teamCards', 'seasonCards', 'pfPlayers', 'pfGames', 'pfNet', 'rosBy'].forEach(function (k) { delete BB[k]; });
+  materialize(BB.db, []);
 }
 
 // ---------------------------------------------------------------- helpers (port of site.R)
@@ -202,6 +213,11 @@ function fmtTime(x) {
   if (isNA(x) || /\?/.test(x)) return 'N/A';
   return x.replace(/\.000$/, '').replace(/^0(?=\d:)/, '');
 }
+
+// A game that is only scheduled (match.played = 0): the date decides what the page says about it, nothing else.
+function todayIso() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function unplayedLabel(date) { return !isNA(date) && date.slice(0, 10) < todayIso() ? 'Awaiting result' : 'Upcoming'; }
+function unplayedBadge(date) { var l = unplayedLabel(date); return "<span class='badge " + (l === 'Upcoming' ? 'upcoming' : 'awaiting') + "'>" + l + '</span>'; }
 
 function standingsNote(stages, champs) {
   var order = 'The other teams are ordered by wins, then fewest losses, most ties, and goal difference.';
@@ -472,26 +488,32 @@ function openTabPath(arg) {
 
 // ---------------------------------------------------------------- routing
 // One file holds every page; the part of the address after # says which one: #seasons, #stats, #cards, #profile, #reference,
-// #about or #season/<id>. Anything else is the home page. The Glossary and Design pages are tabs of #reference now;
+// #manage, #about or #season/<id>. Anything else is the home page. The Glossary and Design pages are tabs of #reference now;
 // #glossary and #design (old bookmarks and links) go to #reference/glossary and #reference/design.
+// The seasons kept game by game in the order they are played (a winter is the first season of its year), with the number of
+// games played; 0 for a season that is set up but hasn't started
 function seasonsPlayed() {
-  return q('SELECT DISTINCT season.id, season.year, season.season, season.session FROM match JOIN season ON match.season = season.id ORDER BY season.year, season.season, season.session');
+  materialize(BB.db, ['v_season_games']);
+  return q('SELECT s.id, s.year, s.season, s.session, g.games FROM season AS s JOIN v_season_games AS g ON g.season_id = s.id WHERE g.recorded ' +
+           'ORDER BY s.year, CASE s.season WHEN 24 THEN 20 ELSE s.season END, s.session');
 }
 var TITLES = { home: 'BB Dash: broomball league stats', stats: 'Stats - BB Dash', cards: 'Cards - BB Dash', profile: 'Profile - BB Dash', reference: 'Reference - BB Dash',
-               about: 'About - BB Dash' };
+               about: 'About - BB Dash', manage: 'Manage - BB Dash' };
 function route() {
   // #page or #page/<more>: a season id, the players picked on the cards page, a player's, team's or season's profile, or a section of a written page
   var h = location.hash.replace(/^#/, '');
   if (/^(glossary|design)(\/|$)/.test(h)) { h = 'reference/' + h; history.replaceState(null, '', '#' + h); }
+  if (/^new-season(\/|$)/.test(h)) { h = h.replace('new-season', 'manage/season'); history.replaceState(null, '', '#' + h); }   // its address until 0.28.0
   // a season's standings were a tab of their own until 0.25.0 (STANDINGS > RECORD and TEAM STATS); they are under TEAMS now
   var old = /^(season\/\d+)\/standings(?:\/(.*))?$/.exec(h);
   if (old) { h = old[1] + '/teams/' + (old[2] === 'team-stats' ? 'team-stats' : 'standings'); history.replaceState(null, '', '#' + h); }
   var m = /^season\/(\d+)(?:\/(.*))?$/.exec(h), seasons = seasonsPlayed();
-  var parts = /^([a-z]+)(?:\/(.*))?$/.exec(h) || [], arg = (m ? m[2] : parts[2]) || '';
-  var page = m ? 'season' : (['stats', 'cards', 'profile', 'reference', 'about'].indexOf(parts[1]) >= 0 ? parts[1] : 'home');
+  var parts = /^([a-z-]+)(?:\/(.*))?$/.exec(h) || [], arg = (m ? m[2] : parts[2]) || '';
+  var page = m ? 'season' : (['stats', 'cards', 'profile', 'reference', 'about', 'manage'].indexOf(parts[1]) >= 0 ? parts[1] : 'home');
   if (m && !seasons.some(function (s) { return s.id === +m[1]; })) page = 'home';
   if (BB.network) { BB.network.destroy(); BB.network = null; }
   TABLES = []; LAZY = {}; TABSET = 0;
+  if (page === 'manage') endPreview();   // these pages always work from the site's own database
   var t = performance.now();
   if (page === 'season') { renderSeason(+m[1], seasons); BB.current = +m[1]; }
   else {
@@ -501,6 +523,7 @@ function route() {
     else if (page === 'cards') renderCards(arg);
     else if (page === 'profile') renderProfile(arg);
     else if (page === 'reference') renderReference();
+    else if (page === 'manage') renderManage(arg);
     else renderStatic(page);
   }
   BB.page = page;
@@ -527,9 +550,9 @@ function markNav(page, h) {
 // ---------------------------------------------------------------- the home page (port of index.Rmd and home_html() of site.R)
 function renderHome(seasons) {
   materialize(BB.db, ['v_stage', 'v_champion']);
-  var cur = seasons[seasons.length - 1], P = [cur.id];
+  var started = seasons.filter(function (s) { return s.games; }), cur = started[started.length - 1], P = [cur.id];
   var stages = q('SELECT * FROM v_stage WHERE season_id = ?', P), champs = q('SELECT * FROM v_champion WHERE season_id = ?', P);
-  var weeks = q('SELECT MAX(week) AS n FROM match WHERE season = ?', P)[0].n;
+  var weeks = q('SELECT MAX(week) AS n FROM match WHERE season = ? AND played = 1', P)[0].n;
   var active = stages.some(function (s) { return s.in_progress === 1; });
   var champ = champs.filter(function (c) { return c.role === 'Champion'; });
   var eyebrow = active ? 'In progress &middot; ' + weeks + (weeks === 1 ? ' week played' : ' weeks played')
@@ -540,6 +563,10 @@ function renderHome(seasons) {
   var html = "<div class='home-hero'><div class='eyebrow'>" + eyebrow + '</div><h1>' + esc(seasonLabel(cur)) + '</h1></div>' +
     "<section class='gallery' id='gallery' role='region' aria-roledescription='carousel' aria-label='Cards of " + esc(seasonLabel(cur)) + "'><div class='gal-wait'></div></section>" +
     "<p class='home-links'><a href='#season/" + cur.id + "/results'>Latest results</a><a href='#season/" + cur.id + "'>Full season stats</a><a href='#profile/seasons/" + cur.id + "'>Season profile</a></p>" +
+    seasons.slice(seasons.indexOf(cur) + 1).map(function (s) {   // a season that is set up but hasn't started
+      var d = q('SELECT MIN(date) AS d FROM match WHERE season = ?', [s.id])[0].d;
+      return "<p class='home-next'><span class='badge upcoming'>Upcoming</span> <a href='#season/" + s.id + "'>" + esc(seasonLabel(s)) + '</a>' + (d ? ' starts ' + pfDay(d) : '') + '</p>';
+    }).join('') +
     "<section class='chips' aria-label='Browse seasons'><strong>Browse seasons</strong>" + chips + "<a href='#seasons'>All seasons</a></section>";
 
   // every season with game-by-game records, one row per year
@@ -806,7 +833,7 @@ function fillWritten(app) {
     // the counts in the overview are read from the database, as on the R site
     var n = function (sql) { return Number(BB.db.exec(sql)[0].values[0][0]).toLocaleString('en-US'); };
     var counts = {
-      all_seasons: n('SELECT COUNT(*) FROM season'), seasons: n('SELECT COUNT(DISTINCT season) FROM match'), matches: n('SELECT COUNT(*) FROM match'),
+      all_seasons: n('SELECT COUNT(*) FROM season'), seasons: n('SELECT COUNT(DISTINCT season) FROM match WHERE played = 1'), matches: n('SELECT COUNT(*) FROM match WHERE played = 1'),
       goals: n('SELECT COUNT(*) FROM point'), shots: n('SELECT COUNT(*) FROM shot'), penalties: n('SELECT COUNT(*) FROM penalty'),
       players: n('SELECT COUNT(*) FROM player'), views: Object.keys(VIEW_SQL).length.toLocaleString('en-US')
     };
@@ -857,6 +884,11 @@ function renderSeason(sid, seasons) {
   var vGw = sv('v_runner_gw_season'), vCw = sv('v_runner_cw_season'), vGoa = sv('v_goalie_season');
   var vPen = sv('v_penalty_player'), vCall = sv('v_penalty_call');
   var hasFinal = stage.some(function (s) { return s.stage === 'Championship'; });
+  // games still to play, and the teams that have not played yet: they stand at the foot of the standings with zeros
+  var todo = mat.filter(function (r) { return !r.played; }), begun = res.length > 0;
+  if (todo.length || !begun) q("SELECT name, color FROM team WHERE season = ? AND name NOT LIKE 'FREE AGENT%' ORDER BY name", P).forEach(function (t) {
+    if (!stand.some(function (r) { return r.name === t.name; })) stand.push({ name: t.name, color: t.color, GP: 0, W: 0, T: 0, L: 0, OTL: 0, GF: 0, GA: 0, DIFF: 0, role: null });
+  });
   var byName = function (rows, key) { var m = {}; rows.forEach(function (r) { m[r[key || 'name']] = r; }); return m; };
 
   // season bar: breadcrumb, previous and next season, heading (season_nav() of site.R)
@@ -870,12 +902,12 @@ function renderSeason(sid, seasons) {
   var record = staticTable(stand.map(function (r) {
     return { team: teamLink(sid, r.name, chip(r.color, r.name)) + roleBadge(r.role), GP: r.GP, W: r.W, T: r.T, L: r.L, OTL: r.OTL, GF: r.GF, GA: r.GA, DIFF: r.DIFF };
   }), [{ key: 'team', label: 'team', align: 'left' }].concat(['GP', 'W', 'T', 'L', 'OTL', 'GF', 'GA', 'DIFF'].map(function (k) { return { key: k, label: hdr(k) }; })));
-  record = "<div class='stat-panel'>" + record + '</div>' + standingsNote(stage, champ);
+  record = "<div class='stat-panel'>" + record + '</div>' + (begun ? standingsNote(stage, champ) : note('This season has not started yet.'));
 
   // TEAMS > TEAM STATS
   var ts = {}; tstat.forEach(function (r) { ts[r.name + '\u0001' + r.color] = r; });
   var tcols = ['1G', 'SFR', 'CB', 'SF', 'SA', 'SF%', 'SH%', 'SV%', 'PDO', 'PPG', 'PPO', 'PP%', 'PK%'];
-  var teamStats = staticTable(stand.map(function (s) {
+  var teamStats = staticTable(stand.filter(function (s) { return ts[s.name + '\u0001' + s.color]; }).map(function (s) {
     var r = ts[s.name + '\u0001' + s.color] || {};
     var o = { team: teamLink(sid, s.name, chip(s.color, s.name)) + roleBadge(s.role), '1G': r.OGW + '-' + r.OGL, SFR: [r.SFW, r.SFL, r.SFT].join('-'), CB: r.CB,
               SF: isNA(r.SF) ? 'N/A' : String(r.SF), SA: isNA(r.SA) ? 'N/A' : String(r.SA), PPG: r.PPG, PPO: r.PPO };
@@ -884,7 +916,7 @@ function renderSeason(sid, seasons) {
   }), [{ key: 'team', label: 'team', align: 'left', width: '15em' }].concat(tcols.map(function (k) { return { key: k, label: hdr(k) }; })),
      [[' ', 1], ['game flow', 3], ['shots', 6], ['special teams', 4]]);
   var sum = function (rows, k) { return rows.reduce(function (a, r) { return a + nz(r[k]); }, 0); };
-  teamStats = "<div class='stat-panel'>" + teamStats + '</div>' + note(
+  teamStats = !begun ? note('Team statistics appear once the first game of this season is played.') : "<div class='stat-panel'>" + teamStats + '</div>' + note(
     '<strong>Assumptions.</strong>',
     'Shot statistics (SF to PDO) use only the games where shots were recorded for both teams:', sum(tstat, 'SGP') / 2, 'of', res.length / 2, 'games.',
     'Power-play statistics use only the games with at least one recorded penalty:', sum(tstat, 'PGP') / 2, 'of', res.length / 2, 'games.',
@@ -902,13 +934,21 @@ function renderSeason(sid, seasons) {
                  name1: teamLink(sid, h.name, chip(h.color, h.name)), G1: h.GF, sign: h.GF < a.GF ? '&lt;' : h.GF > a.GF ? '&gt;' : '=', G2: a.GF, name2: teamLink(sid, a.name, chip(a.color, a.name)) });
   });
   games = arrange(arrange(games, [['week', 'asc'], ['game', 'asc']]), [['week', 'desc'], ['game', 'desc']]);
-  var results = "<div class='stat-panel'>" + staticTable(games, [
+  var results = !begun ? '' : "<div class='stat-panel'>" + staticTable(games, [
     { key: 'week', label: 'week' }, { key: 'game', label: 'game' }, { key: 'stage', label: 'stage', align: 'left' }, { key: 'name1', label: 'team', align: 'left' },
     { key: 'G1', label: ' ' }, { key: 'sign', label: ' ' }, { key: 'G2', label: ' ' }, { key: 'name2', label: 'team', align: 'right' }],
     [['match', 3], ['home', 1], ['result', 3], ['away', 1]]) + '</div>';
+  // the games still to play, in the order they are played
+  if (todo.length) results += "<h2 class='sched-head'>" + (begun ? 'Still to play' : 'Schedule') + "</h2><div class='stat-panel'>" + staticTable(groupBy(todo, 'match_id').map(function (g) {
+    var h = g[1][0], a = g[1][1];
+    return { week: h.week, game: h.game, when: isNA(h.date) ? 'To be set' : matchTitle(null, h.date, h.time), rink: isNA(h.rink) ? '' : esc(h.rink), home: teamLink(sid, h.name, chip(h.color, esc(h.name))),
+             status: unplayedBadge(h.date), away: teamLink(sid, a.name, chip(a.color, esc(a.name))), k: h.week * 1000 + h.game };
+  }).sort(function (x, y) { return x.k - y.k; }), [{ key: 'week', label: 'week' }, { key: 'game', label: 'game' }, { key: 'when', label: 'date', align: 'left' }, { key: 'rink', label: 'rink', align: 'left' },
+    { key: 'home', label: 'home', align: 'left' }, { key: 'status', label: ' ' }, { key: 'away', label: 'away', align: 'right' }]) + '</div>';
+  if (!results) results = note('No games are scheduled yet.');
 
   // MATCHES
-  var matches = tabset(groupBy(mat, 'week').map(function (w) {
+  var matches = !mat.length ? note('No games are scheduled yet.') : tabset(groupBy(mat, 'week').map(function (w) {
     return { label: 'Week ' + w[0], html: tabset(groupBy(w[1], 'game').map(function (g) {
       return { label: 'Game ' + g[0], html: matchCard(g[1], g[0], poi, sho, pen) };
     })) };
@@ -953,7 +993,7 @@ function renderSeason(sid, seasons) {
   var tMom = dataTable(arrange(mom, [['P1', 'desc'], ['HAT', 'desc'], ['G2', 'desc'], ['PTG', 'desc'], ['name', 'asc']]),
                        ['color', 'name', 'P1', 'OPEN', 'TYG', 'GAG', 'UNA', 'UNA%', 'PTG', 'G2', 'HAT', 'P2'], 3);
   var teamGP = {}; res.forEach(function (r) { teamGP[r.name] = (teamGP[r.name] || 0) + 1; });
-  var pgMin = Math.ceil(0.5 * Math.max.apply(null, Object.keys(teamGP).map(function (k) { return teamGP[k]; })));
+  var pgMin = Math.ceil(0.5 * Math.max.apply(null, [0].concat(Object.keys(teamGP).map(function (k) { return teamGP[k]; }))));
   var rateBy = byName(vRate);
   var pg = ros.filter(function (r) { return r.player !== 'BENCH'; }).map(function (r) {
     var s = rateBy[r.player] || {}, o = { name: r.player, color: teamLink(sid, r.team, chip(r.color, r.color)), GP: nz(s.GP) };
@@ -1058,6 +1098,11 @@ function headerClass(C, r, c) {
   return '';
 }
 function matchCard(m, gameNo, allPoi, allSho, allPen) {
+  if (!m[0].played) {   // only scheduled: who plays where and when, and no empty score sheet
+    var side = function (r) { return teamLink(r.season_id, r.name, chip(r.color, esc(r.name))); };
+    return "<div class='stat-panel match-todo'><p class='match-todo-when'>" + esc(matchTitle(m[0].rink, m[0].date, m[0].time)) + "</p><p class='match-todo-teams'>" + side(m[0]) + "<span class='muted'>against</span>" + side(m[1]) + '</p><p>' +
+      unplayedBadge(m[0].date) + "</p><p class='muted'>" + esc(m[0].name) + ' is the home team.</p></div>';
+  }
   var mid = m[0].match_id, colors = m.map(function (r) { return r.color; });
   var poi = allPoi.filter(function (r) { return r.match_id === mid; });
   var sho = allSho.filter(function (r) { return r.match_id === mid; });

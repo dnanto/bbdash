@@ -266,9 +266,9 @@ bootstrap = re.sub(r'@font-face\{[^}]*\}', '', read('lib', 'bootstrap.min.css'))
 bootstrap = re.sub(r'/\*# sourceMappingURL=[^*]*\*/', '', bootstrap)
 dt_css = re.sub(r'url\("\.\./images/[^"]+"\)', 'none', read('lib', 'jquery.dataTables.min.css'))       # no sort-arrow images
 css = '\n'.join([bootstrap, read('lib', 'lightable.css'), dt_css, read('lib', 'jquery.dataTables.extra.css'),
-                 read('lib', 'vis-network.min.css'), read('src', 'site.css'), read('src', 'app.css'), read('src', 'profile.css')])
+                 read('lib', 'vis-network.min.css'), read('src', 'site.css'), read('src', 'app.css'), read('src', 'profile.css'), read('src', 'new-season.css'), read('src', 'new-game.css')])
 libs = '\n'.join([read('lib', f) for f in ['jquery-3.6.1.min.js', 'jquery.dataTables.min.js', 'vis-network.min.js', 'sql-wasm.js']])
-app = read('src', 'app.js') + '\n' + read('src', 'cards.js') + '\n' + read('src', 'card-save.js') + '\n' + read('src', 'profile.js') + '\n' + read('src', 'profile-teams.js')
+app = read('src', 'app.js') + '\n' + read('src', 'cards.js') + '\n' + read('src', 'card-save.js') + '\n' + read('src', 'profile.js') + '\n' + read('src', 'profile-teams.js') + '\n' + read('src', 'new-season.js') + '\n' + read('src', 'new-game.js')
 for name, text in [('libraries', libs), ('app', app), ('footer', footer)]:
     if '</script' in text.lower():
         sys.exit(name + ' contains </script and cannot be inlined')

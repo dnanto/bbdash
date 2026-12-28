@@ -28,7 +28,9 @@ A change that breaks one of these rules is refused with a message, and nothing i
   (`penalty_strength_insert`, `penalty_strength_update`, `penalty_strength_delete`)
 
 **Matches and rosters**
-- A match is between two different teams of the season it is recorded under. (`match_team_check`, `match_season_check`)
+- A match is between two different teams of the season it is recorded under. (`match_team_check`, `match_season_check`,
+  and `match_team_update`, `match_season_update` for a match that is changed)
+- `match.played` is 0 or 1, and can't go back to 0 while the game has goals, shots, or penalties. (`match_played_update`)
 - A player is on one team per season; FREE AGENT counts as a team. (`roster_season_check`)
 
 **Old season totals** (`legacy`)
@@ -43,8 +45,35 @@ second a penalty starts or ends, either reading is accepted. Goals with no time 
 has no time, and goals in a period that a penalty from the previous period may reach are not judged (period lengths
 aren't recorded). `v_point_strength` shows the expected strength of every goal.
 
+## Adding or changing a season
+The site's New season page (under Manage) makes a SQL file from the teams, rosters, captains, and schedule someone fills in. To run it:
+
+    cp stats.sdb stats-backup.sdb
+    sqlite3 stats.sdb < spring-2027-session-1.sql
+
+It ends with "Done: ... is added." If something doesn't fit (the season exists already, a player's name was changed since
+the file was made), it says why and changes nothing. The checks and triggers above apply to it too. It works the same in DB Browser
+for SQLite (Execute SQL, then Write Changes). Read the file first: it is plain SQL with a comment on each step. Then
+rebuild the site.
+
+## Scheduled and played games
+A new match has `played` = 0: the site lists it as "Upcoming", or "Awaiting result" once its date has passed, and no
+statistic counts it. The first goal, shot, or penalty entered for it sets `played` to 1, so there is nothing else to do. Only
+a game with nothing to record needs it by hand: `UPDATE match SET played = 1 WHERE id = ...`. If a game is called off, change its
+date or delete the match.
+
 ## Entering a game
-Enter the match, then its penalties, then its goals in clock order (period 1 first, the largest time first). A goal is
+The site's Record a game page (under Manage) makes a SQL file from one game's goalies, shots, penalties, and goals. Run it like a
+season's file, one file for each game, in any order:
+
+    cp stats.sdb stats-backup.sdb
+    sqlite3 stats.sdb < winter-2027-session-1-week-4-game-1.sql
+
+It adds the game if it isn't on the schedule, adds new players, and sets `played`. It refuses a game that is already recorded. For a
+championship game it also sets `match.championship` and `team.champion`; add the champion to champions.xlsx too. Then rebuild the site.
+
+### By hand
+Find the match in the schedule (or add it), then enter its penalties, then its goals in clock order (period 1 first, the largest time first). A goal is
 checked against the penalties already there, and a power-play goal can end a minor early, which changes the next
 goal's strength. A correction that needs a penalty and a goal changed together is refused whichever goes first:
 do both in one transaction with the triggers dropped, then run `trigger.sql` again and check that
@@ -56,13 +85,13 @@ Placeholders: UNKNOWN for a player who wasn't written down, BENCH (player 34) as
 turns those around). `penalty.goalie` is the penalised team's own goalie.
 
 ## Tools (in `../tools`)
-    python3 tools/test_triggers.py db/stats.sdb                  # tries 21 good and bad edits on a copy; all should PASS
+    python3 tools/test_triggers.py db/stats.sdb                  # tries 31 good and bad edits on a copy; all should PASS
     python3 tools/audit_findings.py db/stats.sdb audit.csv       # errors no rule catches yet, and the record-keeping gaps
     python3 tools/strength_report.py db/stats.sdb strength.csv   # goals whose strength doesn't fit (0 today)
     python3 tools/rebuild_db.py db/stats.sdb /tmp/new db         # new /tmp/new/stats.sdb from the SQL files + this data
 All of them leave `stats.sdb` unchanged. Use `rebuild_db.py` after changing a table in `table.sql` (SQLite can't add a
 CHECK to an existing table): it creates the tables, copies every row, then adds the triggers. The output folder must
-not be `db/` itself. A new column needs adding to the copy step by hand.
+not be `db/` itself. A column that the old database doesn't have gets its default value.
 
 To change the statistics, edit `stats.sql` and run it against the database (it drops and recreates its views); then
 rebuild the site with `site-source/build.py`.

@@ -49,11 +49,32 @@ tests += [
   ('old total corrected',              f'UPDATE legacy SET G = G + 1 WHERE roster = {some_legacy}', True),
 ]
 if old_spot: tests += [('old total in a season without games', f'INSERT INTO legacy (roster, G) VALUES ({old_spot[0]}, 1)', True)]
+# scheduled and played games: each test leaves a query that must be true afterwards
+pl = one("SELECT player FROM roster WHERE team = ? LIMIT 1", team_a)[0]
+new = f"INSERT INTO match (season, home, away, week, game) VALUES ({roster[1]}, {team_a}, {team_b}, 99, 1)"
+rec = {'goal':    f"INSERT INTO point (match, team, shooter, EV) SELECT id, 1, {pl}, 1 FROM match WHERE week = 99",
+       'shots':   f"INSERT INTO shot (match, team, goalie, period, SH) SELECT id, 1, {pl}, 1, 5 FROM match WHERE week = 99",
+       'penalty': f"INSERT INTO penalty (match, team, offender, foul, duration) SELECT id, 1, {pl}, (SELECT MIN(id) FROM foul), 2 FROM match WHERE week = 99"}
+other_season = one("SELECT id FROM team WHERE season != ? LIMIT 1", roster[1])[0]
+is_played = 'SELECT played = 1 FROM match WHERE week = 99'
+tests += [('new match starts as scheduled', new, True, 'SELECT played = 0 FROM match WHERE week = 99'),
+          ('scheduled match is not a game played', new, True, f'SELECT COUNT(*) = 0 FROM v_result WHERE match_id = (SELECT id FROM match WHERE week = 99)')]
+tests += [(f'first {k} makes it played', [new, sql], True, is_played) for k, sql in rec.items()]
+tests += [
+  ('played set by hand (a 0-0 game)', [new, 'UPDATE match SET played = 1 WHERE week = 99'], True, is_played),
+  ('played taken off a game with goals', f'UPDATE match SET played = 0 WHERE id = {g[1]}', False),
+  ('played = 2',                      f'UPDATE match SET played = 2 WHERE id = {g[1]}', False),
+  ('match changed to one team twice', f'UPDATE match SET away = home WHERE id = {g[1]}', False),
+  ('match moved to a team of another season', f'UPDATE match SET away = {other_season} WHERE id = {g[1]}', False),
+]
 bad = 0
-for name, sql, ok in tests:
+for name, sql, ok, *after in tests:
     c.execute('SAVEPOINT t')
-    try: c.execute(sql); res, err = True, ''
+    try:
+        for q in [sql] if isinstance(sql, str) else sql: c.execute(q)
+        res, err = True, ''
     except sqlite3.DatabaseError as e: res, err = False, str(e)
+    if res and after and not one(after[0])[0]: res, err = None, 'allowed, but the result is wrong'
     c.execute('ROLLBACK TO t'); c.execute('RELEASE t')
     good = res == ok; bad += not good
     print('PASS' if good else 'FAIL', '-', name, '(allowed)' if res else '(blocked: %s)' % err)

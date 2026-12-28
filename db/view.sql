@@ -1,5 +1,6 @@
 BEGIN;
 
+-- v_matchup: one row per team per match, scheduled games included (played = 0).
 CREATE VIEW "stats"."v_matchup" AS
 SELECT
   season.id AS season_id,
@@ -11,11 +12,12 @@ SELECT
   match.time,
   team.name,
   team.color,
-  iif(match.home == team.id, 1, 2) AS idx
+  iif(match.home == team.id, 1, 2) AS idx,
+  match.played
 FROM (
-  SELECT id, season, home, away, rink, week, game, date, time, meta, home AS team FROM match
+  SELECT id, season, home, away, rink, week, game, date, time, meta, played, home AS team FROM match
   UNION ALL
-  SELECT id, season, home, away, rink, week, game, date, time, meta, away AS team FROM match
+  SELECT id, season, home, away, rink, week, game, date, time, meta, played, away AS team FROM match
 ) AS match
 LEFT JOIN season ON match.season == season.id
 LEFT JOIN team ON match.team == team.id
@@ -83,7 +85,7 @@ LEFT JOIN player AS server ON server == server.id
 LEFT JOIN player AS goalie ON goalie == goalie.id
 LEFT JOIN foul ON foul == foul.id;
 
--- Games a player is known to have played: every game of the team they are rostered on, plus every other
+-- Games a player is known to have played: every game played by the team they are rostered on, plus every other
 -- game in which they appear in a goal, shot or penalty record (substitutes and free agents).
 CREATE VIEW "stats"."v_played" AS
 SELECT played.season_id, played.match_id, player.name AS player
@@ -91,7 +93,7 @@ FROM (
   SELECT team.season AS season_id, match.id AS match_id, roster.player AS player
   FROM roster
   JOIN team ON team.id == roster.team
-  JOIN match ON match.home == team.id OR match.away == team.id
+  JOIN match ON match.played == 1 AND (match.home == team.id OR match.away == team.id)
   UNION SELECT match.season, point.match, point.shooter FROM point JOIN match ON match.id == point.match
   UNION SELECT match.season, point.match, point.assist1 FROM point JOIN match ON match.id == point.match WHERE point.assist1 IS NOT NULL
   UNION SELECT match.season, point.match, point.assist2 FROM point JOIN match ON match.id == point.match WHERE point.assist2 IS NOT NULL

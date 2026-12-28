@@ -671,8 +671,10 @@ function teamData() {
   sel.push('(' + K.pool + ') AS "in_pool"', '(' + st.fallback.reason + ') AS "fr"');
   var teams = q('SELECT s.*, ' + sel.join(', ') + ' FROM (\n' + cfgText(K.stats) + '\n) AS s'), by = {}, season = {}, mates = {};
   q('SELECT id, year, season, session FROM season').forEach(function (s) { season[s.id] = CSEAS[s.season] + ' ' + s.year + (s.session > 1 ? ' (session ' + s.session + ')' : ''); });
+  materialize(BB.db, ['v_season_games']);
+  var soon = {}; q('SELECT season_id FROM v_season_games WHERE NOT started').forEach(function (r) { soon[r.season_id] = true; });
   teams.forEach(function (t) {
-    by[t.id] = t; t.name = t.name.replace(/\u00a0/g, ' ').trim(); t.color = teamColor(t.color); t.season = season[t.season_id];
+    by[t.id] = t; t.soon = !!soon[t.season_id]; t.name = t.name.replace(/\u00a0/g, ' ').trim(); t.color = teamColor(t.color); t.season = season[t.season_id];
     t.v = {}; K.axes.forEach(function (a, i) { t.v[a.key] = t['a' + i]; });
     t.games = []; t.people = []; (mates[t.season_id] = mates[t.season_id] || []).push(t);
   });
@@ -826,7 +828,7 @@ function teamCard(id) {
     .concat(t.styles.map(function (s) { return [s[0], s[1], 'styles']; }))
     .map(function (x, i) { return '<span class="chip' + (i === 0 ? ' on' : '') + '" title="' + pyE(x[1] + formulaTip(K, x[0], x[2])) + '"' + cGo(C_GLOSSARY + x[2]) + '>' + pyE(x[0].toUpperCase()) + '</span>'; }).join('');
   var stat = function (v, k) { return '<div><div class="num">' + v + '</div><div class="k">' + k + '</div></div>'; };
-  var line = pyE(t.season) + (t.in_progress ? ' &middot; in progress' : '') + (cap.length ? ' &middot; Captain' + (cap.length > 1 ? 's' : '') + ' ' + pyE(cap.map(function (p) { return p.name; }).join(' and ')) : '');
+  var line = pyE(t.season) + (t.in_progress ? ' &middot; in progress' : t.soon ? ' &middot; upcoming' : '') + (cap.length ? ' &middot; Captain' + (cap.length > 1 ? 's' : '') + ' ' + pyE(cap.map(function (p) { return p.name; }).join(' and ')) : '');
   var front = '<div class="tc" ' + style + '><div class="head" style="height:206px;padding:20px 24px 18px;display:flex;flex-direction:column">' + T_ART + '\n' +
     '<div style="position:relative;display:flex;justify-content:space-between"><span class="k">TEAM</span><span class="k">BB DASH</span></div>\n' +
     '<div style="position:relative;margin-top:auto;display:flex;flex-direction:column;gap:9px"><h2' + own + ' style="font-size:' + size + 'px;line-height:1.02;text-wrap:balance">' + pyE(t.name) + '</h2>\n' +
@@ -839,6 +841,8 @@ function teamCard(id) {
       '<div class="tnote" style="display:flex;gap:16px;font-size:11px;margin-top:6px"><span><i style="' + key + 'height:8px;border-radius:2px;background:rgba(230,236,250,.26);border:1px solid ' + T_CHALK +
       '"></i>this team</span><span><i style="' + key + 'border-top:2px dotted ' + T_AVG + ';vertical-align:3px"></i>average of the season\'s ' + t.league + ' teams</span></div>' +
       (t.GP < K.chart.early_games && t.in_progress ? '<div class="tnote" style="font-size:11px;font-style:italic;color:#DCE3F2;margin-top:2px">Early read: ' + t.GP + ' game' + (t.GP === 1 ? '' : 's') + ' so far.</div>' : '') + '</div>';
+  } else if (t.soon) {
+    front += '<div class="tnote" style="padding:16px 24px 0">No game of this season has been played yet. The roster is on the back.</div>';
   } else {
     front += '<div style="padding:16px 24px 0"><div style="display:flex;justify-content:space-between;margin-bottom:12px"><span class="k" style="color:#DCE3F2">ON THE SCORESHEET</span>' +
       '<span class="tnote" style="font-size:11px">goals, then assists</span></div>' + teamTotals(order) + '</div>';
@@ -856,8 +860,8 @@ function teamCard(id) {
   if (t.badges.length) back += sec('BADGES EARNED', '<div style="display:flex;flex-wrap:wrap;gap:6px">' + t.badges.map(function (b) {
     return '<span class="badge" title="' + pyE(b.description + formulaTip(K, b.name, 'badges')) + '"' + cGo(C_GLOSSARY + 'badges') + '>' + T_CHECK + pyE(b.name) + '</span>';
   }).join('') + '</div>');
-  back += sec('ROSTER', teamRoster(t, order), t.GP ? 'goals and assists for this team' : 'season totals');
-  var foot = t.GP ? [] : ['Games were not recorded one by one this season, so there is no game-by-game chart. Net is the number of wins and losses in goal.'];
+  back += sec('ROSTER', teamRoster(t, order), t.GP ? 'goals and assists for this team' : t.soon ? '' : 'season totals');
+  var foot = t.GP ? [] : t.soon ? ['No game of this season has been played yet.'] : ['Games were not recorded one by one this season, so there is no game-by-game chart. Net is the number of wins and losses in goal.'];
   if (subs.length) foot.push('<b style="color:#DCE3F2">Subs</b> ' + subs.slice(0, 6).map(function (p) { return '<span' + cGo(cProfile(p.name)) + '>' + pyE(p.name) + '</span>'; }).join(', ') +
     (subs.length > 6 ? ', and ' + (subs.length - 6) + ' more' : ''));
   if (t.styles.length) foot.push(t.styles.map(function (s, i) { return '<b style="color:' + (i === 0 ? C_ORANGE : '#DCE3F2') + '">' + pyE(s[0]) + '</b> ' + pyE(s[1]); }).join(' &middot; '));
@@ -992,13 +996,14 @@ function sTeamOf(l) { return argmax(Object.keys(l.team).map(Number), function (t
 // Every season, newest first, with its teams, players, assist pairs, arrows and styles
 function seasonData() {
   if (BB.seasonCards) return BB.seasonCards;
-  materialize(BB.db, ['v_stage', 'v_standing', 'v_result', 'v_goalie_season']);
-  var clean = function (n) { return n.replace(/\u00a0/g, ' ').trim(); }, player = {}, live = {}, S = {}, list = [];
+  materialize(BB.db, ['v_stage', 'v_standing', 'v_result', 'v_goalie_season', 'v_season_games']);
+  var clean = function (n) { return n.replace(/\u00a0/g, ' ').trim(); }, player = {}, live = {}, soon = {}, S = {}, list = [];
+  q('SELECT season_id FROM v_season_games WHERE NOT started').forEach(function (r) { soon[r.season_id] = true; });   // set up, no game played yet
   q('SELECT id, name FROM player').forEach(function (p) { player[p.id] = p.name; });
   q('SELECT season_id FROM v_stage WHERE in_progress = 1').forEach(function (r) { live[r.season_id] = true; });
   q('SELECT id, year, season, session FROM season ORDER BY year DESC, CASE season WHEN 24 THEN 20 ELSE season END DESC, session DESC, id DESC').forEach(function (r) {
     var s = { id: r.id, name: CSEAS[r.season] + ' ' + r.year, year: r.year, session: r.session, teams: {}, roster: new Map(), P: new Map(), link: new Map(), pull: new Map(), same: new Set(),
-      arc: new Map(), loop: new Map(), G: 0, A: 0, cross: 0, GP: 0, close: 0, cb: 0, sho: 0, hat: 0, shg: 0, ppg: 0, final: null, dates: null, live: !!live[r.id], goalies: [] };
+      arc: new Map(), loop: new Map(), G: 0, A: 0, cross: 0, GP: 0, close: 0, cb: 0, sho: 0, hat: 0, shg: 0, ppg: 0, final: null, dates: null, live: !!live[r.id], soon: !!soon[r.id], goalies: [] };
     s.label = s.name + ', session ' + s.session; S[r.id] = s; list.push(s);
   });
   var each = function (o, f) { Object.keys(o).forEach(function (k) { f(o[k]); }); };
@@ -1014,7 +1019,7 @@ function seasonData() {
   });
   var res = {}, where = {}, hats = {};
   q('SELECT match_id, idx, GF, GA, result, trailed FROM v_result').forEach(function (r) { res[r.match_id + ',' + r.idx] = r; });
-  q('SELECT id, season, week, game, home, away, championship FROM match ORDER BY season, week, game, id').forEach(function (m) {
+  q('SELECT id, season, week, game, home, away, championship FROM match WHERE played = 1 ORDER BY season, week, game, id').forEach(function (m) {
     var s = S[m.season], a = res[m.id + ',1'], b = res[m.id + ',2']; s.GP++; where[m.id] = m;
     [[m.home, a], [m.away, b]].forEach(function (x) {
       var t = s.teams[x[0]], r = x[1];
@@ -1025,7 +1030,7 @@ function seasonData() {
     if (Math.abs(a.GF - a.GA) <= 1) s.close++;
     if (m.championship === 1) s.final = [m.home, a.GF, b.GF, m.away];
   });
-  q('SELECT season, MIN(SUBSTR(date, 1, 10)) AS a, MAX(SUBSTR(date, 1, 10)) AS b FROM match WHERE date IS NOT NULL GROUP BY season').forEach(function (r) { S[r.season].dates = [r.a, r.b]; });
+  q('SELECT season, MIN(SUBSTR(date, 1, 10)) AS a, MAX(SUBSTR(date, 1, 10)) AS b FROM match WHERE played = 1 AND date IS NOT NULL GROUP BY season').forEach(function (r) { S[r.season].dates = [r.a, r.b]; });
   q('SELECT match, team, shooter, assist1, assist2, PP, SH FROM point ORDER BY id').forEach(function (r) {
     var m = where[r.match], s = S[m.season], tid = r.team === 1 ? m.home : m.away, g = r.shooter, a1 = r.assist1, a2 = r.assist2;
     s.G++; s.ppg += r.PP; s.shg += r.SH;
@@ -1199,7 +1204,7 @@ function seasonNetwork(s, H) {
       pyE(player[p] + ', ' + (t ? t.name : 'Substitute') + ': ' + v[0] + ' G, ' + v[1] + ' A' + (nb ? ', ' + nb.size + ' partner' + sPlural(nb.size) : '')) + '</title></g>';
   });
   var say = s.GP ? ps.length + ' players, ' + s.link.size + ' pairs who scored together, ' + s.loop.size + ' players with unassisted goals. Arrows run from second assist to first assist to scorer.'
-    : ps.length + ' players by team; assist pairs were not recorded.';
+    : ps.length + (s.soon ? ' players by team; no game has been played yet.' : ' players by team; assist pairs were not recorded.');
   return '<svg viewBox="0 0 ' + S_W + ' ' + H + '" width="' + S_W + '" height="' + H + '" role="img" aria-label="Assist network. ' + pyE(say) + '" style="display:block">' + o + '</svg>';
 }
 function seasonDates(s) {
@@ -1271,7 +1276,7 @@ function seasonCard(id) {
   var teamGo = function (t) { return cGo('#profile/teams/' + t.id); }, dot = function (t) { return '<i class="dot" style="background:' + t.color + '"></i>'; };
   var head = 98 + 18 * (champ ? 2 : 1) + (s.styles.length ? 30 : 0);
   var net = seasonNetwork(s, (linked ? 578 : 516) - head - 18 * Math.ceil((n + (subs ? 1 : 0)) / 2));
-  var line = ['Session ' + s.session + (s.dates ? ' &middot; ' + seasonDates(s) : '') + (s.live ? ' &middot; in progress' : '')].concat(champ ? ['Champions <b>' + pyE(champ.name) + '</b>'] : [])
+  var line = ['Session ' + s.session + (s.dates ? ' &middot; ' + seasonDates(s) : '') + (s.live ? ' &middot; in progress' : s.soon ? ' &middot; upcoming' : '')].concat(champ ? ['Champions <b>' + pyE(champ.name) + '</b>'] : [])
     .map(function (x) { return '<div class="cut">' + x + '</div>'; }).join('');
   var chips = s.styles.map(function (x, i) { return '<span class="chip' + (i === 0 ? ' on' : '') + '" title="' + pyE(x[1] + formulaTip(CARDS_CFG.season, x[0])) + '"' + cGo(C_GLOSSARY + 'styles') + '>' + pyE(x[0].toUpperCase()) + '</span>'; }).join('');
   var stat = function (v, k) { return '<div><div class="num" style="font-size:26px;font-weight:700;line-height:1.05">' + v + '</div><div class="k">' + k + '</div></div>'; };
@@ -1279,14 +1284,15 @@ function seasonCard(id) {
   var legend = ts.map(function (t) {
     return '<div style="display:flex;align-items:center;gap:7px;min-width:0">' + dot(t) + '<span class="cut"' + teamGo(t) + ' style="' + (t.champ ? 'font-weight:700' : 'color:#C3CDE4') + '">' + pyE(t.name) + '</span></div>';
   }).join('') + (subs ? '<div style="display:flex;align-items:center;gap:7px"><i class="dot" style="border-style:dashed;border-color:#A9B6D3"></i><span style="color:#C3CDE4">Substitute</span></div>' : '');
-  var call = linked ? '' : '<div class="nt" style="border-top:1px solid rgba(255,255,255,.14);padding:10px 24px 0;margin-top:auto">Only season totals were kept this season, so there are no lines: who assisted whom was not recorded.</div>';
+  var call = linked ? '' : '<div class="nt" style="border-top:1px solid rgba(255,255,255,.14);padding:10px 24px 0;margin-top:auto">' + (s.soon ? 'No game of this season has been played yet. A line joins two players once they score together.' :
+    s.GP ? 'No goals with an assist yet. A line joins two players once they score together.' : 'Only season totals were kept this season, so there are no lines: who assisted whom was not recorded.') + '</div>';
   var front = '<div class="sc"><div class="head" style="height:' + head + 'px;padding:18px 24px 14px;display:flex;flex-direction:column">' + seasonStripes(s) + '\n' +
     '<div class="k h" style="position:relative">SEASON</div>\n' +
     '<div style="position:relative;margin-top:auto;display:flex;flex-direction:column;gap:5px"><h2' + season + ' style="font-size:42px;line-height:1">' + pyE(s.name) + '</h2><div style="font-size:13px;font-weight:500;padding-right:104px">' + line + '</div>' +
     (chips ? '<div style="display:flex;gap:6px;margin-top:4px">' + chips + '</div>' : '') + '</div></div>\n' +
     '<div style="display:flex;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.14);padding:10px 24px 8px">' + stats + '</div>\n' +
     '<div style="flex:1;min-height:0;display:flex;flex-direction:column;padding:9px 0 14px"><div class="bar" style="padding:0 24px;margin-bottom:5px;align-items:center"><span class="k h">' +
-    (linked ? 'ASSIST NETWORK' : 'WHO SCORED') + '</span><span class="nt" style="font-size:11px">' + (linked ? S_KEY : 'dot size: points') + '</span></div>\n' +
+    (linked ? 'ASSIST NETWORK' : s.soon ? 'WHO PLAYS' : 'WHO SCORED') + '</span><span class="nt" style="font-size:11px">' + (linked ? S_KEY : 'dot size: points') + '</span></div>\n' +
     '<div style="padding:0 24px">' + net + '</div>\n' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 16px;font-size:11.5px;padding:6px 24px 8px">' + legend + '</div>' + call + '</div></div>';
 
@@ -1353,8 +1359,8 @@ function seasonCard(id) {
         '<span class="cut"' + cGo(cProfile(player[b])) + ' style="justify-self:start;max-width:100%">' + pyE(player[b]) + '</span><b class="n">' + l.n + '</b></div>';
     }).join('') + '</div>', 'goals made together');
   } else {
-    var top = Array.from(s.P.keys()).sort(function (a, b) { var x = player[a].toLowerCase(), y = player[b].toLowerCase(); return pts(b) - pts(a) || (x < y ? -1 : x > y ? 1 : 0); }).slice(0, (n < 6 ? 10 : 8) - (s.badges.length ? 2 : 0)), mx = pts(top[0]);
-    back += sec('MOST POINTS', '<div>' + top.map(function (p) {
+    var top = Array.from(s.P.keys()).sort(function (a, b) { var x = player[a].toLowerCase(), y = player[b].toLowerCase(); return pts(b) - pts(a) || (x < y ? -1 : x > y ? 1 : 0); }).slice(0, (n < 6 ? 10 : 8) - (s.badges.length ? 2 : 0)), mx = top.length ? pts(top[0]) : 1;
+    if (top.length) back += sec('MOST POINTS', '<div>' + top.map(function (p) {
       var v = s.P.get(p);
       return '<div style="display:grid;grid-template-columns:11px 140px 1fr 68px;gap:8px;align-items:center;height:24px;font-size:12.5px">' + (s.roster.has(p) ? dot(s.teams[s.roster.get(p)]) : '<i></i>') + '<span class="cut"' + cGo(cProfile(player[p])) + ' style="justify-self:start;max-width:100%">' + pyE(player[p]) +
         '</span><span style="display:flex;gap:2px;height:10px"><i style="width:' + pyF(v[0] / mx * 100, 1) + '%;background:' + T_CHALK + ';border-radius:3px"></i><i style="width:' + pyF(v[1] / mx * 100, 1) +
@@ -1363,14 +1369,14 @@ function seasonCard(id) {
   }
   var foot = [s.GP ? [[s.hat, 'hat trick'], [s.sho, 'shutout'], [s.ppg, 'power-play goal'], [s.shg, 'short-handed goal'], [s.cb, 'comeback win']].filter(function (x) { return x[0]; }).map(function (x) {
     return '<span style="white-space:nowrap"><b style="color:#fff">' + x[0] + '</b> ' + x[1] + sPlural(x[0]) + '</span>';
-  }).join(' &middot; ') : 'Games and assist pairs were not recorded one by one this season.'];
+  }).join(' &middot; ') : s.soon ? 'No game of this season has been played yet.' : 'Games and assist pairs were not recorded one by one this season.'];
   if (s.styles.length) foot.push(s.styles.map(function (x, i) { return '<b style="color:' + (i === 0 ? C_ORANGE : '#DCE3F2') + '">' + pyE(x[0]) + '</b> ' + pyE(x[1]); }).join(' &middot; '));
   back += '<div class="nt" style="margin-top:auto;display:flex;flex-direction:column;gap:4px;text-wrap:pretty">' + foot.filter(Boolean).map(function (f) { return '<div>' + f + '</div>'; }).join('') + '</div></div></div>';
   return { front: front, back: back };
 }
 
 // ---------------------------------------------------------------- the Cards page's Seasons side (#cards/seasons, #cards/seasons/52,48)
-function seasonNote(s) { return s.champ ? 'Champions ' + s.champ.name : s.live ? 'In progress' : ''; }
+function seasonNote(s) { return s.champ ? 'Champions ' + s.champ.name : s.live ? 'In progress' : s.soon ? 'Upcoming' : ''; }
 function seasonWall(attrs) {   // a tile for every season, a row per year, newest year first, each row in the order played; attrs(s) gives a tile's link
   var years = [];
   seasonData().list.forEach(function (s) { var g = years[years.length - 1]; if (g && g[0].year === s.year) g.unshift(s); else years.push([s]); });

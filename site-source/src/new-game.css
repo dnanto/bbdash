@@ -1,0 +1,24 @@
+/* the Record a game page (new-game.js); the rest of its looks are the New season page's */
+.gm .ns-fields + .ns-fields { margin-top: 12px; } .gm .ns-fields label.gm-n { flex: 0 1 76px; } .gm .ns-fields label.gm-date { flex: 0 1 150px; }
+.gm-checks { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-top: 14px; } .gm-checks label { font-weight: 400; font-size: 15px; margin: 0; display: flex; align-items: center; gap: 8px; min-height: 32px; }
+#ns.gm input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex: none; }
+.gm-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; gap: 16px; margin-bottom: 20px; }
+.gm-side-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; } .main-container .gm-side-top h2 { margin: 0; line-height: 1.2; flex: 1 1 auto; min-width: 0; font-size: 20px; } .gm-score { font-size: 28px; line-height: 1; }
+.gm-h3 { font-size: 15px; font-weight: 700; margin: 14px 0 0; }
+.main-container .gm-net { width: 100%; table-layout: fixed; border-collapse: collapse; } .main-container .gm-net th { font-size: 12px; font-weight: 600; color: var(--muted); text-align: left; padding: 4px 6px 4px 0; white-space: nowrap; }
+.main-container .gm-net th:first-child, .main-container .gm-net td:first-child { width: auto; } .main-container .gm-net td { padding: 3px 6px 3px 0; font-weight: 400; } .main-container .gm-net th:not(:first-child) { width: 78px; } .main-container .gm-net th:last-child, .main-container .gm-net td:last-child { width: 62px; padding-right: 0; white-space: nowrap; } .gm-net .ns-x { font-size: 18px; line-height: 1; min-width: 28px; } .gm-net th .ns-x { font-size: 14px; padding: 0 3px; min-width: 0; }
+.gm-scroll { overflow-x: auto; }
+.gm-row { display: grid; align-items: end; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); }
+.gm-goal { grid-template-columns: 58px 74px minmax(0, 1.1fr) repeat(4, minmax(0, 1.2fr)) 64px 70px 34px; } .gm-pen { grid-template-columns: 58px 74px minmax(0, 1.1fr) repeat(2, minmax(0, 1.2fr)) 62px repeat(2, minmax(0, 1.2fr)) 34px; }
+.gm-row label, .gm-str { margin: 0; min-width: 0; font-weight: 400; } .gm-row span { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 3px; white-space: nowrap; }
+#ns .gm-row select, #ns .gm-row input[type="text"] { height: 36px; padding: 0 6px; font-size: 14px; }
+.gm-en input { display: block; } #ns .gm-en input[type="checkbox"] { margin: 9px 0 9px 18px; } .gm-st { display: block; line-height: 36px; padding-left: 7px; }
+.gm-del { font-size: 18px; line-height: 1; height: 36px; padding: 0; } .gm-add { display: inline-flex; align-items: center; gap: 8px; }
+#gm-goals .ns-btns, #gm-pens .ns-btns { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 0; }
+@media (max-width: 1000px) {
+  .gm-row { grid-template-columns: 58px 84px minmax(0, 1fr) minmax(0, 1fr) 70px 34px; padding: 12px 0; }
+  .gm-row .gm-team { grid-column: span 3; } .gm-goal label:not([class^="gm-"]), .gm-pen label:not([class^="gm-"]) { grid-column: span 3; }
+  .gm-pen .gm-p:not(:first-child) { grid-column: span 3; } .gm-del { grid-column: 6; grid-row: 1; } .gm-goal .gm-en { grid-column: span 2; } .gm-str { grid-column: span 3; }
+}
+@media (max-width: 600px) { .gm-add { width: 100%; justify-content: center; white-space: normal; } #ns .gm-add { height: auto; min-height: 42px; padding: 8px 12px; } }
+@media (max-width: 600px) { .main-container .gm-net th:not(:first-child):not(:last-child) { width: 66px; } }

@@ -64,7 +64,8 @@ Games
 <p>
 <code>match</code> and <code>rink</code>. A match is a game between a
 home and an away team, identified by its season, week, and game number,
-with an optional date, time, and rink.
+with an optional date, time, and rink. <code>played</code> tells a played
+game from a scheduled one.
 </p>
 </div>
 <div class="card">
@@ -225,6 +226,9 @@ the opening, tying, and go-ahead goals and the game-winning goal.</li>
 <li><strong>Ties are real.</strong> A game can end tied, and a tied game
 has no game-winning goal. An overtime loss is a loss whose game-winning
 goal came after the second period.</li>
+<li><strong>A schedule is not a result.</strong> A match can be entered before
+it is played. It counts only once <code>played</code> is 1, which the first
+goal, shot, or penalty sets, so a game to come is never taken for a 0-0 tie.</li>
 <li><strong>Champions come from the league, not from a formula.</strong>
 The official list is stored as flags on <code>team</code> and
 <code>match</code>, and the standings read those flags. A season where
@@ -309,7 +313,7 @@ layer.</li>
 <li><strong>Page.</strong> <code>build.py</code> writes the whole site into one HTML file, <code>bbdash.html</code>, with the
 database, the SQLite engine (sql.js) and the table and network libraries inside it. When the file is opened, the browser
 runs the views and draws the pages from them: the home page, a page for every season, and the stats, glossary, design,
-and about pages. It needs no server and no internet connection, so the file can be opened by double-clicking it.</li>
+manage, and about pages. It needs no server and no internet connection, so the file can be opened by double-clicking it.</li>
 </ol>
 <p>The <a href="#reference/glossary">glossary</a> gives the formula behind
 every statistic.</p>

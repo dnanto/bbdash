@@ -1205,3 +1205,39 @@ Placings settled by the consolation game, at SD's request. No data changed; two 
 
 - Season pages, at SD's request: RESULTS, MATCHES, and ASSIST NETWORK are the first three tabs, followed by RUNNERS, GOALIES, TEAMS, and
   PENALTIES in the order of the Stats page. A season page opens on RESULTS. Only the tabs moved; addresses are unchanged.
+
+# Version 0.27.0 (2026-12-28)
+
+- New page, New season, at SD's request: set up a season with its teams, colors, rosters, captains, and schedule, and download the SQL
+  that adds it to the database. The maintainer runs the file; the page itself changes nothing. The latest season can be edited
+  too, and its file holds only the changes. The draft is kept in the browser. The season can be previewed on the site, and the
+  updated `stats.sdb` can be downloaded as well. How to run a file: `db/README.md`.
+- Schema: `match.played` (0 scheduled, 1 played). All existing games are 1. New matches start at 0, and the first goal, shot, or penalty
+  sets 1 (`match_played_*` triggers). Only played games count in standings, records, and games played, and a season's rosters count
+  from its first played game. No statistic of an existing season changed.
+- Games to play show as "Upcoming", or "Awaiting result" after their date, on the home, season, match, and profile pages.
+- Changing a match to one team twice, or to a team of another season, is now refused, as it already was for a new match.
+- `trigger.sql`: a refused edit now undoes the whole statement (ABORT, was FAIL).
+- Season order: in lists, and in the previous and next links, Winter comes before the other seasons of its year.
+- `audit_findings.py` lists scheduled games more than a week old without a result; `test_triggers.py` has ten more tests.
+
+# Version 0.28.0 (2026-12-28)
+
+- New page, Record a game, at SD's request: enter one game's goalies, shots, substitutes, penalties, and goals, and download the SQL that adds
+  it to the database. It takes games on the schedule and games that aren't. The strength of each goal (EV, PP, SH) and `penalty.scored` are worked
+  out from the penalties, by the database's own rules. Drafts are kept in the browser, one for each game. A championship game also marks the
+  season's champion. How to run a file: `db/README.md`.
+- The menu's "New season" is now "Manage", with the tabs Record a game, New season, and Edit (the current season). Old `#new-season` addresses
+  go to the new place, and saved season drafts are kept.
+- No data and no schema change.
+
+# Version 0.28.1 (2026-12-28)
+
+- Record a game, at SD's request: a + beside each goalie adds a period to the game (it replaces the overtime checkbox), "Add a second goalie" is
+  now "Add another goalie", and the checks are split into Errors, Still to fill in, and Worth a look. Only the first two hold back the
+  download. Fewer shots than goals, a goal or penalty without a goalie or period, and unanswered substitutes no longer do. No data and no schema change.
+
+# Version 0.28.2 (2026-12-28)
+
+- Record a game: two new games begun in two browser tabs no longer overwrite each other's draft. Found while testing; the page's SQL was not
+  affected. No data and no schema change.

@@ -40,7 +40,7 @@ function pfTeamItems() {
   return teamData().list.map(function (t) { return { id: t.id, name: t.name, value: t.label, note: [t.record, t.role === 'Champion' ? 'Champions' : t.role ? 'Finalists' : ''].filter(Boolean).join(', ') }; });
 }
 function pfSeasonItems() {
-  return seasonData().list.map(function (s) { return { id: s.id, name: s.name, value: s.label, note: s.champ ? 'Champions ' + s.champ.name : s.live ? 'In progress' : '' }; });
+  return seasonData().list.map(function (s) { return { id: s.id, name: s.name, value: s.label, note: s.champ ? 'Champions ' + s.champ.name : s.live ? 'In progress' : s.soon ? 'Upcoming' : '' }; });
 }
 // Pairs of players and the goals they made together, as bars. link: a Map from "id,id" to {n, by}
 function pfDuos(link, player, show) {
@@ -78,6 +78,18 @@ function pfSeasonGames(id) {
     return { id: r.match_id, idx: r.idx, week: r.week, game: r.game, date: r.date, team: r.team, opp: r.opp, GF: r.GF, GA: r.GA, result: r.result, stage: stage[r.match_id] || '',
       SF: shots ? a.SF : null, SA: shots ? b.SF : null, PEN: a.PEN, PIM: pen ? a.PIM : null, PPG: pen ? a.PPG : null, PPGA: pen ? b.PPG : null, PPO: b.PEN, penOk: a.PEN + b.PEN > 0, A: a.A, rec: true };
   });
+}
+// The games of a season that are scheduled but not played, in order; of one team when tid is given
+function pfSchedule(id, tid) {
+  var T = seasonData().by[id].teams, link = function (t) { return teamLink(id, T[t].raw.split('\u0000')[0], chip(T[t].color, esc(T[t].name))); };
+  var L = q('SELECT m.week, m.game, m.date, m.time, m.home, m.away, r.name AS rink FROM match AS m LEFT JOIN rink AS r ON r.id = m.rink WHERE m.season = ? AND m.played = 0' + (tid ? ' AND ? IN (m.home, m.away)' : '') + ' ORDER BY m.week, m.game', tid ? [id, tid] : [id]);
+  if (!L.length) return '';
+  var c = function (k, label) { return { key: k, label: label, align: 'left' }; };
+  return "<div class='pf-scroll'>" + htmlTable(L.map(function (g) {
+    var o = { When: pfMatchLink(id, g, 'Week ' + g.week + ', game ' + g.game), Date: isNA(g.date) ? 'To be set' : esc(matchTitle(null, g.date, g.time)), Rink: isNA(g.rink) ? '' : esc(g.rink), S: unplayedBadge(g.date) };
+    if (tid) { o.Opp = link(g.home === tid ? g.away : g.home); o.At = g.home === tid ? 'Home' : 'Away'; } else { o.Home = link(g.home); o.Away = link(g.away); }
+    return o;
+  }), [c('When', 'Game'), c('Date', 'Date'), c('Rink', 'Rink')].concat(tid ? [c('Opp', 'Opponent'), c('At', 'Side')] : [c('Home', 'Home'), c('Away', 'Away')], [c('S', 'Status')])) + '</div>';
 }
 function pfDay(d) { if (!d) return ''; var x = d.slice(0, 10).split('-').map(Number); return S_MONTH[x[1]] + ' ' + x[2]; }
 
@@ -122,7 +134,7 @@ function renderTeamProfile(arg) {
   var head = pfTabs('Teams') + "<div class='page-head pf-top'><div class='pf-id'><div class='pf-tags'>" +
     (t.role ? "<span class='pf-tag'>" + (t.role === 'Champion' ? 'Champions' : 'Finalists') + '</span>' : '') + pfChips(t.styles, CARDS_CFG.team) + '</div>' +
     "<h1><i class='pf-swatch' style='background:" + t.color + "'></i>" + esc(t.name) + '</h1>' +
-    "<p class='pf-line'>" + seasonLink(sid, esc(s.label)) + (t.in_progress ? ' &middot; in progress' : '') + (cap.length ? ' &middot; Captain' + (cap.length > 1 ? 's ' : ' ') + cap.join(' and ') : '') + '</p>' +
+    "<p class='pf-line'>" + seasonLink(sid, esc(s.label)) + (t.in_progress ? ' &middot; in progress' : t.soon ? ' &middot; upcoming' : '') + (cap.length ? ' &middot; Captain' + (cap.length > 1 ? 's ' : ' ') + cap.join(' and ') : '') + '</p>' +
     "<p class='pf-links'><a href='#cards/teams/" + t.id + "'>Card</a>" + (t.GP ? "<a href='#season/" + sid + "/teams/team-stats'>Team stats</a><a href='#season/" + sid + "/results'>Results</a>" : '') + '</p></div></div>';
   // numbers
   var tiles = [], sh = games.filter(function (g) { return g.SF !== null; }), pg = games.filter(function (g) { return g.penOk; }), diff = t.GF - t.GA;
@@ -138,10 +150,11 @@ function renderTeamProfile(arg) {
       pfTile(sum(pg, 'PEN') - sum(pg, 'PPGA') + ' of ' + sum(pg, 'PEN'), 'Penalties killed', sum(games, 'PIM') + ' penalty minutes', 'PK% = 1 − PPGA / PEN'));
     if (t.comebacks) tiles.push(pfTile(t.comebacks, 'Comeback wins', 'after trailing'));
     if (t.win_streak > 1) tiles.push(pfTile(t.win_streak, 'Longest win streak', 'games'));
-  } else tiles.push(pfTile(t.GF, 'Goals', ''), pfTile(t.A, 'Assists', ''), pfTile(t.players, 'Players', ''));
+  } else if (t.soon) tiles.push(pfTile(t.players, 'Players', ''));
+  else tiles.push(pfTile(t.GF, 'Goals', ''), pfTile(t.A, 'Assists', ''), pfTile(t.players, 'Players', ''));
   var html = head + pfPick('teams', 'team', true, 'Type a team, season, or year') + "<section class='card pf-card'><h2>The season</h2><div class='pf-tiles'>" + tiles.join('') + '</div>' +
     (t.badges.length ? "<h3>Badges</h3><div class='pf-badges'>" + t.badges.map(function (b) { return "<a class='pf-badge' href='#reference/glossary/badges' title='" + esc(b.description + formulaTip(CARDS_CFG.team, b.name, 'badges')) + "'>" + esc(b.name) + '</a>'; }).join('') + '</div>' : '') +
-    (t.GP ? '' : "<p class='pf-muted'>This season only has season totals, so there are no games, shots, or assist pairs to show.</p>") + '</section>';
+    (t.GP ? '' : t.soon ? "<p class='pf-muted'>No game of this season has been played yet.</p>" : "<p class='pf-muted'>This season only has season totals, so there are no games, shots, or assist pairs to show.</p>") + '</section>';
   var td = function (k, label, align) { return { key: k, label: label, align: align || 'center' }; };
   if (games.length) {
     html += pfPerf({ seasons: games }, ['GF', 'GA', 'SF'], 'Game by game', PF_ROWS,
@@ -156,6 +169,8 @@ function renderTeamProfile(arg) {
     });
     html += "<h3>Against each team</h3><div class='pf-scroll'>" + htmlTable(vs, [td('Opp', 'Opponent', 'left'), td('GP', hdr('GP')), td('R', 'W-L-T'), td('GF', hdr('GF')), td('GA', hdr('GA'))]) + '</div></section>';
   }
+  var todo = pfSchedule(sid, t.id);
+  if (todo) html += "<section class='card pf-card'><h2>" + (t.GP ? 'Still to play' : 'Schedule') + '</h2>' + todo + '</section>';
   // roster: goals and assists for this team only, and penalty minutes taken for it
   var pim = {}; q('SELECT pl.name, SUM(p.duration) AS n FROM penalty AS p JOIN match AS m ON m.id = p.match JOIN player AS pl ON pl.id = p.offender WHERE CASE p.team WHEN 1 THEN m.home ELSE m.away END = ? GROUP BY pl.id', [t.id])
     .concat(q('SELECT pl.name, l.PIM AS n FROM legacy AS l JOIN roster AS r ON r.id = l.roster JOIN player AS pl ON pl.id = r.player WHERE r.team = ?', [t.id])).forEach(function (r) { pim[r.name] = (pim[r.name] || 0) + (r.n || 0); });
@@ -168,7 +183,7 @@ function renderTeamProfile(arg) {
   var subs = people.filter(function (p) { return !p.rostered; });
   html += "<section class='card pf-card'><h2>Roster</h2><div class='pf-scroll'>" + rows(people.filter(function (p) { return p.rostered; })) + '</div>' +
     (subs.length ? "<h3>Substitutes</h3><div class='pf-scroll'>" + rows(subs) + '</div>' : '') +
-    "<p class='pf-muted'>" + (t.GP ? 'Goals, assists, and penalty minutes for this team only, so a player who also subbed elsewhere can have more on the ' + "<a href='#season/" + sid + "/runners'>season's runners table</a>." : 'Season totals.') + '</p></section>';
+    "<p class='pf-muted'>" + (t.GP ? 'Goals, assists, and penalty minutes for this team only, so a player who also subbed elsewhere can have more on the ' + "<a href='#season/" + sid + "/runners'>season's runners table</a>." : t.soon ? '' : 'Season totals.') + '</p></section>';
   if (t.GP) {   // who set up whom, on this team's goals
     var link = new Map();
     q('SELECT p.shooter, p.assist1, p.assist2 FROM point AS p JOIN match AS m ON m.id = p.match WHERE CASE p.team WHEN 1 THEN m.home ELSE m.away END = ?', [t.id]).forEach(function (r) {
@@ -218,12 +233,13 @@ function renderSeasonProfile(arg) {
   var at = '#season/' + s.id, head = pfTabs('Seasons') + "<div class='season-bar'><nav aria-label='Breadcrumb' class='crumbs'><a href='#profile/seasons'>Seasons</a> / " + s.year + "</nav><div class='season-step'>" +
     (older ? "<a rel='prev' href='#profile/seasons/" + older.id + "'>&larr; " + esc(older.label) + '</a>' : '') + (newer ? "<a rel='next' href='#profile/seasons/" + newer.id + "'>" + esc(newer.label) + ' &rarr;</a>' : "<span class='muted'>Latest season</span>") + '</div></div>' +
     "<div class='page-head pf-top'><div class='pf-id'><div class='pf-tags'>" + (s.live ? "<span class='pf-tag'>In progress</span>" : '') + pfChips(s.styles, CARDS_CFG.season) + '</div><h1>' + esc(s.label) + '</h1>' +
-    "<p class='pf-line'>" + (s.champ ? 'Champions ' + tl(s.champ, chip(s.champ.color, esc(s.champ.name))) : s.live ? '' : 'No champion recorded') + '</p>' +
+    "<p class='pf-line'>" + (s.champ ? 'Champions ' + tl(s.champ, chip(s.champ.color, esc(s.champ.name))) : s.live ? '' : s.soon ? 'Upcoming season' : 'No champion recorded') + '</p>' +
     (s.dates ? "<p class='pf-muted'>" + seasonDates(s) + '</p>' : '') +
-    (s.badges.length ? "<div class='pf-badges'>" + s.badges.map(function (b) { return "<a class='pf-badge' href='#reference/glossary/badges' title='" + esc(b.description + formulaTip(CARDS_CFG.season, b.name, 'badges')) + "'>" + esc(b.name) + '</a>'; }).join('') + '</div>' : '') + "<p class='pf-links'><a href='#cards/seasons/" + s.id + "'>Card</a>" + (s.GP ? "<a href='" + at + "'>Full season stats</a>" : '') + '</p></div></div>';
+    (s.badges.length ? "<div class='pf-badges'>" + s.badges.map(function (b) { return "<a class='pf-badge' href='#reference/glossary/badges' title='" + esc(b.description + formulaTip(CARDS_CFG.season, b.name, 'badges')) + "'>" + esc(b.name) + '</a>'; }).join('') + '</div>' : '') + "<p class='pf-links'><a href='#cards/seasons/" + s.id + "'>Card</a>" + (s.GP ? "<a href='" + at + "'>Full season stats</a>" : s.soon ? "<a href='" + at + "'>Season page</a>" : '') + '</p></div></div>';
   var tiles = [pfTile(n, 'Teams', ''), pfTile(s.people.size, 'Players', s.P.size + ' with a point')];
   if (s.GP) tiles.push(pfTile(s.GP, 'Games', s.close + ' tied or decided by one'));
-  tiles.push(pfTile(s.G, 'Goals', s.GP ? (s.G / s.GP).toFixed(1) + ' a game' : ''), pfTile(s.A, 'Assists', s.G ? (s.A / s.G).toFixed(2) + ' a goal' : ''));
+  if (s.soon) tiles[1] = pfTile(s.people.size, 'Players', '');
+  else tiles.push(pfTile(s.G, 'Goals', s.GP ? (s.G / s.GP).toFixed(1) + ' a game' : ''), pfTile(s.A, 'Assists', s.G ? (s.A / s.G).toFixed(2) + ' a goal' : ''));
   if (s.GP) tiles.push(pfTile(s.hat, 'Hat tricks', ''), pfTile(s.sho, 'Shutouts', ''), pfTile(s.cb, 'Comeback wins', 'after trailing'), pfTile(s.ppg, 'Power-play goals', s.shg + ' short-handed'));
   if (s.GP && s.A) tiles.push(pfTile(Math.round(100 * s.cross / s.A) + '%', "<a href='#reference/glossary/network-stats'>League mixing</a>", s.cross + ' of ' + s.A + ' assists between players of different teams', 'Aₓ / A'));
   var con = seasonConnector(s);
@@ -237,7 +253,9 @@ function renderSeasonProfile(arg) {
   var html = head + pfPick('seasons', 'season', true, 'Type a season, or year') + "<section class='card pf-card'><h2>The season</h2><div class='pf-tiles'>" + tiles.join('') + '</div>' +
     "<h3>Standings</h3><div class='pf-scroll'>" + htmlTable(table, [td('Team', 'Team', 'left'), td('R', 'W-L-T'), td('GF', hdr('GF'))].concat(s.GP ? [td('GA', hdr('GA')), td('D', hdr('DIFF'))] : [], [td('A', 'Assists')])) + '</div>' +
     (s.GP ? "<p class='pf-links pf-more-links'><a href='" + at + "/teams/team-stats'>Team stats</a><a href='" + at + "/results'>Results</a><a href='" + at + "/matches'>Match cards</a><a href='" + at + "/runners'>Runners</a><a href='" + at + "/goalies'>Goalies</a><a href='" + at + "/penalties'>Penalties</a></p>"
-      : "<p class='pf-muted'>This season only has season totals, so there are no games, goals against, or assist pairs to show.</p>") + '</section>';
+      : s.soon ? "<p class='pf-muted'>No game of this season has been played yet.</p>" : "<p class='pf-muted'>This season only has season totals, so there are no games, goals against, or assist pairs to show.</p>") + '</section>';
+  var todo = pfSchedule(s.id);
+  if (todo) html += "<section class='card pf-card'><h2>" + (s.GP ? 'Still to play' : 'Schedule') + '</h2>' + todo + '</section>';
   if (s.GP) {
     var weeks = groupBy(pfSeasonGames(s.id), 'week').map(function (g) {
       var L = g[1], home = L.filter(function (x) { return x.idx === 1; }), S = L.filter(function (x) { return x.SF !== null; }), add = function (rows, k) { return rows.reduce(function (a, x) { return a + (x[k] || 0); }, 0); };
@@ -258,7 +276,7 @@ function renderSeasonProfile(arg) {
     }).join('') + '</ol>' + (L.length > 8 ? "<p class='pf-muted'>and " + (L.length - 8) + ' more with ' + f(cut) + '</p>' : '') + '</div>';
   };
   var P = Array.from(s.P).map(function (x) { return [player[x[0]], x[1][0], x[1][1]]; }), most = Math.max.apply(null, [0].concat(s.goalies.map(function (g) { return g[1]; })));
-  html += "<section class='card pf-card'><h2>Season leaders</h2><div class='pf-two'>" + bars('Points', P.map(function (x) { return [x[0], x[1] + x[2]]; }), String) + bars('Goals', P.map(function (x) { return [x[0], x[1]]; }), String) +
+  if (!s.soon) html += "<section class='card pf-card'><h2>Season leaders</h2><div class='pf-two'>" + bars('Points', P.map(function (x) { return [x[0], x[1] + x[2]]; }), String) + bars('Goals', P.map(function (x) { return [x[0], x[1]]; }), String) +
     bars('Assists', P.map(function (x) { return [x[0], x[2]]; }), String) + bars('Save %', s.goalies.filter(function (g) { return g[2] && g[1] * 2 >= most; }).map(function (g) { return [g[0], +g[2]]; }), function (v) { return v.toFixed(1); }) + '</div>' +
     (s.goalies.length ? "<p class='pf-muted'>Save % lists goalies with at least half as many games in net, shots recorded, as the goalie with the most.</p>" : '') + '</section>';
   if (s.link.size) {

@@ -22,7 +22,7 @@ const fs = require('fs');
   out.stats = await page.evaluate(() => ({ datatables: TABLES.map(t => t.data) }));
   await page.evaluate(() => { location.hash = ''; }); await page.waitForFunction(() => document.querySelector('.home-hero'));
   out.home = await page.evaluate(() => Array.from(document.querySelectorAll('#app table')).map(t => Array.from(t.querySelectorAll('tr')).map(tr => Array.from(tr.children).map(c => c.innerHTML.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, '\u00a0').replace(/&amp;/g, '&').replace(/[ \t\n\r]+/g, ' ').trim()))));
-  await page.evaluate(() => { location.hash = '#design'; }); await page.waitForFunction(() => document.title.startsWith('Design'));
+  await page.evaluate(() => { location.hash = '#design'; }); await page.waitForFunction(() => document.querySelector('#overview'));
   out.design = await page.evaluate(() => document.querySelector('#overview').textContent.replace(/\s+/g, ' '));
   fs.writeFileSync(process.argv[3], JSON.stringify(out));
   console.log('seasons', ids.length, 'page ms', times.map(t => t[1]).join(' '));

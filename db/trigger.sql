@@ -5,6 +5,15 @@ BEGIN;
 
 DROP TRIGGER IF EXISTS "stats"."match_team_check";
 DROP TRIGGER IF EXISTS "stats"."match_season_check";
+DROP TRIGGER IF EXISTS "stats"."match_team_update";
+DROP TRIGGER IF EXISTS "stats"."match_season_update";
+DROP TRIGGER IF EXISTS "stats"."match_played_update";
+DROP TRIGGER IF EXISTS "stats"."match_played_point";
+DROP TRIGGER IF EXISTS "stats"."match_played_shot";
+DROP TRIGGER IF EXISTS "stats"."match_played_penalty";
+DROP TRIGGER IF EXISTS "stats"."match_played_point_move";
+DROP TRIGGER IF EXISTS "stats"."match_played_shot_move";
+DROP TRIGGER IF EXISTS "stats"."match_played_penalty_move";
 DROP TRIGGER IF EXISTS "stats"."roster_season_check";
 DROP TRIGGER IF EXISTS "stats"."point_strength_insert";
 DROP TRIGGER IF EXISTS "stats"."point_strength_update";
@@ -22,7 +31,7 @@ CREATE TRIGGER "stats"."match_team_check"
 BEFORE INSERT ON match
 WHEN (NEW.home == NEW.away)
 BEGIN
-    SELECT RAISE(FAIL, "the teams for this match are not different!");
+    SELECT RAISE(ABORT, 'the teams for this match are not different!');
 END;
 
 -- both teams must belong to the season the match is recorded under
@@ -34,7 +43,75 @@ WHEN (
   (SELECT season FROM team WHERE id == NEW.away) IS NOT NEW.season
 )
 BEGIN
-    SELECT RAISE(FAIL, "the teams for this match are not of the same season!");
+    SELECT RAISE(ABORT, 'the teams for this match are not of the same season!');
+END;
+
+-- the same two rules when a match is changed
+CREATE TRIGGER "stats"."match_team_update"
+BEFORE UPDATE OF home, away ON match
+WHEN (NEW.home == NEW.away)
+BEGIN
+    SELECT RAISE(ABORT, 'the teams for this match are not different!');
+END;
+
+CREATE TRIGGER "stats"."match_season_update"
+BEFORE UPDATE OF season, home, away ON match
+WHEN (
+  (SELECT season FROM team WHERE id == NEW.home) IS NOT NEW.season
+  OR
+  (SELECT season FROM team WHERE id == NEW.away) IS NOT NEW.season
+)
+BEGIN
+    SELECT RAISE(ABORT, 'the teams for this match are not of the same season!');
+END;
+
+-- Scheduled and played games ------------------------------------------------------------------------------------------
+-- A match starts as scheduled (played = 0). The first goal, shot or penalty entered for it makes it a played game, so only
+-- a game with nothing to record needs UPDATE match SET played = 1 by hand.
+CREATE TRIGGER "stats"."match_played_point"
+AFTER INSERT ON point
+BEGIN
+  UPDATE match SET played = 1 WHERE id == NEW.match AND played == 0;
+END;
+
+CREATE TRIGGER "stats"."match_played_point_move"
+AFTER UPDATE OF match ON point
+BEGIN
+  UPDATE match SET played = 1 WHERE id == NEW.match AND played == 0;
+END;
+
+CREATE TRIGGER "stats"."match_played_shot"
+AFTER INSERT ON shot
+BEGIN
+  UPDATE match SET played = 1 WHERE id == NEW.match AND played == 0;
+END;
+
+CREATE TRIGGER "stats"."match_played_shot_move"
+AFTER UPDATE OF match ON shot
+BEGIN
+  UPDATE match SET played = 1 WHERE id == NEW.match AND played == 0;
+END;
+
+CREATE TRIGGER "stats"."match_played_penalty"
+AFTER INSERT ON penalty
+BEGIN
+  UPDATE match SET played = 1 WHERE id == NEW.match AND played == 0;
+END;
+
+CREATE TRIGGER "stats"."match_played_penalty_move"
+AFTER UPDATE OF match ON penalty
+BEGIN
+  UPDATE match SET played = 1 WHERE id == NEW.match AND played == 0;
+END;
+
+-- a game with records was played
+CREATE TRIGGER "stats"."match_played_update"
+BEFORE UPDATE OF played ON match
+WHEN NEW.played == 0 AND (
+  EXISTS (SELECT 1 FROM point WHERE match == NEW.id) OR EXISTS (SELECT 1 FROM shot WHERE match == NEW.id) OR EXISTS (SELECT 1 FROM penalty WHERE match == NEW.id)
+)
+BEGIN
+  SELECT RAISE(ABORT, 'this match has goals, shots or penalties, so it was played');
 END;
 
 -- Rosters -----------------------------------------------------------------------------------------------------------
@@ -50,7 +127,7 @@ WHEN EXISTS (
     AND t.season = (SELECT season FROM team WHERE id = NEW.team)
 )
 BEGIN
-  SELECT RAISE(FAIL, "this player is already assigned to another team in this season!");
+  SELECT RAISE(ABORT, 'this player is already assigned to another team in this season!');
 END;
 
 -- Old season totals --------------------------------------------------------------------------------------------------

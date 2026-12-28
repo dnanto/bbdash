@@ -10,9 +10,10 @@ Pages are addresses after the `#`, so the back button and bookmarks work:
 `#season/53` (a season by its id in stats.sdb), `#cards/Tim%20Kamphaus,Patrick%20Joyce` (the cards of the players named),
 `#cards/teams` (every team), `#cards/teams/220,219` (the cards of the teams with these ids),
 `#cards/seasons` (every season), `#cards/seasons/52,48` (the cards of the seasons with these ids),
-`#profile/Tim%20Kamphaus` (one player), `#profile/teams/220` (one team), `#profile/seasons/52` (one season), `#reference/design` (a tab of the Reference page) and `#reference/glossary/badges`
+`#profile/Tim%20Kamphaus` (one player), `#profile/teams/220` (one team), `#profile/seasons/52` (one season), `#manage/game` (record a game),
+`#manage/game/547` (a game on the schedule, by its id), `#manage/season` (set up a season), `#manage/season/53` (edit a season), `#reference/design` (a tab of the Reference page) and `#reference/glossary/badges`
 (a section of a tab). The Reference page holds the Glossary and Design tabs; old `#glossary` and `#design` addresses
-still work and go to their tab.
+still work and go to their tab, and old `#new-season` addresses go to `#manage/season`.
 
 The Lab page, team chemistry (CHEM), its model evaluation and the bibliography were taken off the site on December 18,
 2026 and kept for later in the project files under `experimental/lab/` (its README says how to put them back).
@@ -64,6 +65,13 @@ The build needs only Python 3 (standard library).
   `#season` page. The data comes from `teamData()` and `seasonData()` in cards.js. The charts are those of profile.js:
   `PF.ctx` says what a point is (a season, a game or a week) and which stats there are.
   `teamLink()` and `seasonLink()` in app.js link team and season names everywhere to these pages.
+- `src/new-season.js`, `src/new-season.css`: the New season page. It keeps a draft in the browser (localStorage), checks it, and
+  writes the SQL file (`nsSql()`), which either applies completely or not at all; `nsDiff()` finds the changes when a season
+  is edited. Preview and "Download updated database" run that same SQL on a copy of the database in the browser, and
+  `useDatabase()` in app.js switches the site to the copy and back. The colors offered are the ones the site can draw.
+- `src/new-game.js`, `src/new-game.css`: the Record a game page, the first tab of Manage. It uses the New season page's helpers and
+  works the same way: drafts in the browser, one for each game, and a SQL file (`gmSql()`) that applies completely or not at all.
+  `gmStrengths()` works out EV, PP, and SH by the rules of `v_point_strength` (db/stats.sql); if those rules change, change both.
 - `src/pages/`: the glossary, design and about pages as HTML. These were R Markdown; edit the HTML from now on.
   In design.html, `data-count` spans are filled with live counts from the database.
 - `src/assets/`: the entity-relationship diagram (light and dark SVG, Mermaid source).

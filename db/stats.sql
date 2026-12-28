@@ -25,8 +25,10 @@
 --   * Champions are not calculated. The league's official list (champions.xlsx) is stored in the database:
 --     team.champion marks the champion of a season and match.championship marks the championship game (see
 --     champions.sql). v_stage and v_champion only read those flags.
---   * One setting is written into v_stage: a season whose last game is within 21 days of today is treated as
---     still being played ('in_progress'). It changes with the date the view is read.
+--   * One setting is written into v_stage: a season that has started and whose last game (scheduled games included) is not
+--     more than 21 days ago is treated as still being played ('in_progress'). It changes with the date the view is read.
+--   * A game counts only once it was played (match.played = 1), and a season's rosters only once a game was played in it, so
+--     a season that is set up ahead of time changes no statistic (v_season_games.started).
 --
 -- This file is run after table.sql, trigger.sql and view.sql (see update.sh). Inside a view the tables are named without
 -- the "stats" schema, because a view that names its schema cannot be opened later without it.
@@ -113,7 +115,8 @@ WHERE final1 != final2
   AND is_home == CASE WHEN final1 > final2 THEN 1 ELSE 2 END   -- scored by the winning team
   AND own == MIN(final1, final2) + 1;                          -- the goal that went one past the loser's total
 
--- v_result: one row per team per match (two rows per match, idx 1 = home, 2 = away).
+-- v_result: one row per team per match played (two rows per match, idx 1 = home, 2 = away). A game that is only scheduled
+-- (match.played = 0) has no row, so it counts nowhere: not in the standings, the team statistics or the games played.
 --   GF, GA        goals for and against
 --   result        'W', 'L' or 'T'
 --   OTL           1 when the team lost and the game-winning goal was scored after period 2, else 0
@@ -123,7 +126,7 @@ CREATE VIEW "stats"."v_result" AS
 WITH
   goals AS (
     SELECT m.*, (SELECT COUNT(*) FROM v_point AS p WHERE p.match_id == m.match_id AND p.color == m.color) AS GF
-    FROM v_matchup AS m
+    FROM v_matchup AS m WHERE m.played == 1
   ),
   lead AS (
     -- home lead after each goal: the lowest and highest value tell whether either side ever trailed
@@ -150,8 +153,9 @@ ORDER BY a.season_id, a.week, a.game, a.match_id, a.idx;
 --   'Consolation'   every other game played in the week of the championship game or after it.
 -- A season without a flagged game has no stages: an older season without matches, a season without a championship
 -- game, a season whose games are incomplete (see DATA_ISSUES.md) or the season in progress.
--- n and pos are the number of matches of the season and the match's position in it; 'in_progress' is 1 when the last
--- dated game of the season is within 21 days of today.
+-- n and pos are the number of matches of the season and the match's position in it, scheduled games included;
+-- 'in_progress' is 1 when a game has been played and the last dated game of the season, played or scheduled, is not more
+-- than 21 days ago.
 CREATE VIEW "stats"."v_stage" AS
 SELECT
   season_id, match_id, week, game, date, n, pos, last_date, in_progress,
@@ -162,13 +166,14 @@ SELECT
 FROM (
   SELECT
     s.*,
-    COALESCE(last_date >= date('now', 'localtime', '-21 days'), 0) AS in_progress
+    COALESCE(any_played AND last_date >= date('now', 'localtime', '-21 days'), 0) AS in_progress
   FROM (
     SELECT
       m.season AS season_id, m.id AS match_id, m.week, m.game, m.date, m.championship,
       COUNT(*) OVER (PARTITION BY m.season) AS n,
       ROW_NUMBER() OVER (PARTITION BY m.season ORDER BY m.week, m.game, m.id) AS pos,
       MAX(SUBSTR(m.date, 1, 10)) OVER (PARTITION BY m.season) AS last_date,
+      MAX(m.played) OVER (PARTITION BY m.season) AS any_played,
       MAX(CASE WHEN m.championship == 1 THEN m.week END) OVER (PARTITION BY m.season) AS championship_week
     FROM match AS m
   ) AS s
@@ -441,7 +446,8 @@ SELECT name, SUM(CWG) AS CWG, SUM(CWA1) AS CWA1, SUM(CWA2) AS CWA2, SUM(CWA) AS 
 FROM v_runner_cw_season
 GROUP BY name;
 
--- v_runner_key: every (season, player) pair with a roster spot or a recorded appearance. It is the list of
+-- v_runner_key: every (season, player) pair with a roster spot or a recorded appearance, in the seasons that have
+-- started (v_season_games.started). It is the list of
 -- rows that the per-season runner tables are built on. A recorded appearance is a game of the player's
 -- assigned team, or any game in which the player is named in a goal, assist, goalie, shot or penalty record
 -- (see v_played).
@@ -450,6 +456,7 @@ SELECT team.season AS season_id, player.name AS name
 FROM roster AS roster
 JOIN team AS team ON team.id == roster.team
 JOIN player AS player ON player.id == roster.player
+JOIN v_season_games AS sg ON sg.season_id == team.season AND sg.started
 UNION
 SELECT season_id, player FROM v_played;
 
@@ -608,16 +615,26 @@ FROM (
 ) AS r
 WHERE GP > 0;
 
--- v_season_games: the number of matches in each season. 'recorded' is 1 when the season has game-by-game records and 0 for
--- an older season that only has legacy totals (no matches), whose game counts come from v_legacy_game.
+-- v_season_games: the number of matches played in each season.
+--   recorded  1 when the season is kept game by game, 0 for an older season that only has legacy totals (no matches), whose
+--             game counts come from v_legacy_game. A new season is recorded even before it has any matches.
+--   started   1 once a game was played (always 1 for an older season with totals only)
 CREATE VIEW "stats"."v_season_games" AS
 SELECT
   season.id AS season_id,
-  COUNT(match.id) AS games,
-  COUNT(match.id) > 0 AS recorded
+  g.games,
+  g.recorded,
+  g.games > 0 OR NOT g.recorded AS started
 FROM season
-LEFT JOIN match ON match.season == season.id
-GROUP BY season.id;
+JOIN (
+  SELECT
+    s.id,
+    (SELECT COUNT(*) FROM match AS m WHERE m.season == s.id AND m.played == 1) AS games,
+    EXISTS (SELECT 1 FROM match AS m WHERE m.season == s.id) OR NOT EXISTS (
+      SELECT 1 FROM legacy AS l JOIN roster AS r ON r.id == l.roster JOIN team AS t ON t.id == r.team WHERE t.season == s.id
+    ) AS recorded
+  FROM season AS s
+) AS g ON g.id == season.id;
 
 -- v_legacy_game: the number of games each team played in an older season (a season with no matches).
 --   games     W + L + T of the team's row in legacy_record (its final record, see champions.sql)
@@ -791,7 +808,7 @@ SELECT call, SUM(PEN) AS PEN, SUM(PIM) AS PIM FROM v_penalty_call GROUP BY call;
 --   SZN    seasons with a roster spot (as in v_runner_career, including legacy seasons)
 --   GP     games played (as in v_runner_rate; attendance is not recorded, so this includes any games in net)
 --   GSZN   seasons with at least one game in net               GGP    games in net (as in v_goalie_total)
---   CAP    seasons as captain or co-captain of a team (roster.captain; not recorded for every team)
+--   CAP    seasons as captain or co-captain of a team (roster.captain; not recorded for every team; started seasons only)
 --   CAPCH  of those, seasons in which the team was the official champion
 --   COM    seasons as league commissioner (roster.commissioner; 0 for everyone until it is filled in)
 CREATE VIEW "stats"."v_player_role" AS
@@ -814,6 +831,7 @@ LEFT JOIN (
          SUM(ro.captain == 1 AND t.champion == 1) AS CAPCH,
          SUM(ro.commissioner == 1) AS COM
   FROM roster AS ro JOIN team AS t ON t.id == ro.team
+  JOIN v_season_games AS sg ON sg.season_id == t.season AND sg.started
   GROUP BY ro.player
 ) AS c ON c.player == p.id
 WHERE k.SZN > 0 OR g.GGP > 0;

@@ -37,6 +37,8 @@ for qid, m, sc, ins, edg in c.execute(f"""select q.id, q.match, q.scored, exists
     if not ins and edg: continue
     if bool(sc) != bool(ins): add('error','penalty.scored disagrees with the goals','penalty',qid,m,'scored=%s, goal during it: %s'%(sc,'yes' if ins else 'no'))
 # (scorers and penalised players on the other team's roster are substitutes; SD confirmed, not flagged)
+for a, d in c.execute("select id, date from match where played = 0 and date < date('now', '-7 days')"):
+    add('review','scheduled game over a week old without a result','match',a,a,'enter its result, set played = 1 if nothing was recorded, or move or delete it')
 # (a side can use more than one goalie in a game, even in one period, so that is not flagged)
 for name, se, teams in c.execute("select p.name, t.season, group_concat(t.name, ' | ') from roster r join team t on t.id=r.team join player p on p.id=r.player group by r.player, t.season having count(*)>1"):
     add('review','player on two teams in one season','roster','', None, '%s, %s: %s'%(name, lab[se], teams))
@@ -47,4 +49,4 @@ q=lambda s: c.execute(s).fetchone()[0]
 print('gaps: goals no time', q("select count(*) from point where time is null"), 'no period', q("select count(*) from point where period is null"),
       'non-EN no goalie', q("select count(*) from point where EN=0 and goalie is null"),
       'penalties no time', q("select count(*) from penalty where time is null"), 'scored null', q("select count(*) from penalty where scored is null"),
-      'matches no date', q("select count(*) from match where date is null"), 'matches without shots', q("select count(*) from match m where not exists (select 1 from shot s where s.match=m.id)"))
+      'matches no date', q("select count(*) from match where date is null"), 'matches without shots', q("select count(*) from match m where played = 1 and not exists (select 1 from shot s where s.match=m.id)"))
