@@ -569,12 +569,14 @@ function renderHome(seasons) {
     }).join('') +
     "<section class='chips' aria-label='Browse seasons'><strong>Browse seasons</strong>" + chips + "<a href='#seasons'>All seasons</a></section>";
 
-  // every season with game-by-game records, one row per year
-  var years = {};
-  seasons.slice().sort(function (a, b) { return a.id - b.id; }).forEach(function (s) {
+  // every season, one row per year; the older ones only have season totals and so no season page: they open the season's profile
+  var years = {}, older = q('SELECT id, year, season, session FROM season WHERE id IN (SELECT t.season FROM legacy AS l JOIN roster AS r ON r.id = l.roster JOIN team AS t ON t.id = r.team)')
+    .filter(function (s) { return !seasons.some(function (x) { return x.id === s.id; }); });
+  older.forEach(function (s) { s.older = true; });
+  seasons.concat(older).sort(function (a, b) { return a.id - b.id; }).forEach(function (s) {
     var y = years[s.year] = years[s.year] || {};
     var name = seasonName(s.season);
-    y[name] = (y[name] || '') + "<span class='ses'><a href='#season/" + s.id + "'>Session " + s.session + "</a><span class='ses-dots' data-season='" + s.id + "'></span></span>";
+    y[name] = (y[name] || '') + "<span class='ses'><a href='#" + (s.older ? 'profile/seasons/' : 'season/') + s.id + "'>Session " + s.session + "</a><span class='ses-dots' data-season='" + s.id + "'></span></span>";
   });
   var ys = Object.keys(years).sort().reverse(), cols = ['year', 'Winter', 'Spring', 'Summer', 'Autumn'], n = ys.length;
   var cell = function (tag, v, r, c, cls) {
@@ -585,7 +587,7 @@ function renderHome(seasons) {
   html += '<div id="seasons" class="section level2"><h2>Seasons</h2><div class="stat-panel"><table class="huxtable" style="width: 100%; margin-left: auto; margin-right: auto; table-layout: fixed;"><colgroup><col style="width: 14%"><col span="4" style="width: 21.5%"></colgroup><thead><tr>' +
     cols.map(function (c, j) { return cell('th', c, 0, j, ' huxtable-header'); }).join('') + '</tr></thead><tbody>' +
     ys.map(function (y, i) { return '<tr>' + cols.map(function (c, j) { return cell('td', j === 0 ? y : (years[y][c] || ''), i + 1, j); }).join('') + '</tr>'; }).join('') +
-    '</tbody></table></div>' + "<p><a href='#profile/seasons'>Season profiles</a> also cover the older seasons, which only have season totals. The dots are the teams of each session in the order they placed, the champion first.</p></div>" + updatedHtml();
+    '</tbody></table></div>' + "<p>The dots are the teams of each session in the order they placed, the champion first. The seasons before Autumn 2014 only have season totals: their links open the <a href='#profile/seasons'>season profile</a>, and the teams after the champion are in order of goals scored.</p></div>" + updatedHtml();
   document.getElementById('app').innerHTML = html;
   setTimeout(function () { homeDots(); homeGallery(cur.id); }, 0);   // the page shows first, then the cards
 }

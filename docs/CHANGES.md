@@ -1241,3 +1241,8 @@ Placings settled by the consolation game, at SD's request. No data changed; two 
 
 - Record a game: two new games begun in two browser tabs no longer overwrite each other's draft. Found while testing; the page's SQL was not
   affected. No data and no schema change.
+
+# Version 0.29.0 (2026-12-28)
+
+- Home page, at SD's request: the Seasons table also shows the 12 older seasons, Autumn 2010 to Winter 2014, which only have season
+  totals. They have no season page, so their links open the season's profile. No data and no schema change.

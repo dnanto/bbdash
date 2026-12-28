@@ -177,5 +177,5 @@ table.huxtable { background: var(--card); }
 /* wide statistics tables scroll inside their own box instead of widening the page */
 .dataTables_wrapper { overflow-x: auto; }
 @media (max-width: 760px) {
-  #seasons table.huxtable { display: table; font-size: 13px; } #seasons .huxtable-cell { padding: 6pt 2px; } #seasons .ses-dots a { padding: 0 1px; } #seasons .ses-dots i { width: 9px; height: 9px; }   /* the whole grid fits a phone */
+  #seasons table.huxtable { display: table; font-size: 13px; } #seasons .huxtable-cell { padding: 6pt 2px; } #seasons .ses-dots a { padding: 0 1px; } #seasons .ses-dots i { width: 9px; height: 9px; } #seasons .ses-dots:has(a:nth-child(6)) a { padding: 0 .5px; } #seasons .ses-dots:has(a:nth-child(6)) i { width: 8px; height: 8px; }   /* the whole grid fits a phone */
 }
