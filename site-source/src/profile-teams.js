@@ -123,7 +123,7 @@ function renderTeamProfile(arg) {
     (t.role ? "<span class='pf-tag'>" + (t.role === 'Champion' ? 'Champions' : 'Finalists') + '</span>' : '') + pfChips(t.styles, CARDS_CFG.team) + '</div>' +
     "<h1><i class='pf-swatch' style='background:" + t.color + "'></i>" + esc(t.name) + '</h1>' +
     "<p class='pf-line'>" + seasonLink(sid, esc(s.label)) + (t.in_progress ? ' &middot; in progress' : '') + (cap.length ? ' &middot; Captain' + (cap.length > 1 ? 's ' : ' ') + cap.join(' and ') : '') + '</p>' +
-    "<p class='pf-links'><a href='#cards/teams/" + t.id + "'>Card</a>" + (t.GP ? "<a href='#season/" + sid + "/standings/team-stats'>Team stats</a><a href='#season/" + sid + "/results'>Results</a>" : '') + '</p></div></div>';
+    "<p class='pf-links'><a href='#cards/teams/" + t.id + "'>Card</a>" + (t.GP ? "<a href='#season/" + sid + "/teams/team-stats'>Team stats</a><a href='#season/" + sid + "/results'>Results</a>" : '') + '</p></div></div>';
   // numbers
   var tiles = [], sh = games.filter(function (g) { return g.SF !== null; }), pg = games.filter(function (g) { return g.penOk; }), diff = t.GF - t.GA;
   if (t.record) tiles.push(pfTile(t.record, 'Record', 'wins-losses-ties'));
@@ -236,7 +236,7 @@ function renderSeasonProfile(arg) {
   });
   var html = head + pfPick('seasons', 'season', true, 'Type a season, or year') + "<section class='card pf-card'><h2>The season</h2><div class='pf-tiles'>" + tiles.join('') + '</div>' +
     "<h3>Standings</h3><div class='pf-scroll'>" + htmlTable(table, [td('Team', 'Team', 'left'), td('R', 'W-L-T'), td('GF', hdr('GF'))].concat(s.GP ? [td('GA', hdr('GA')), td('D', hdr('DIFF'))] : [], [td('A', 'Assists')])) + '</div>' +
-    (s.GP ? "<p class='pf-links pf-more-links'><a href='" + at + "/standings/team-stats'>Team stats</a><a href='" + at + "/results'>Results</a><a href='" + at + "/matches'>Match cards</a><a href='" + at + "/runners'>Runners</a><a href='" + at + "/goalies'>Goalies</a><a href='" + at + "/penalties'>Penalties</a></p>"
+    (s.GP ? "<p class='pf-links pf-more-links'><a href='" + at + "/teams/team-stats'>Team stats</a><a href='" + at + "/results'>Results</a><a href='" + at + "/matches'>Match cards</a><a href='" + at + "/runners'>Runners</a><a href='" + at + "/goalies'>Goalies</a><a href='" + at + "/penalties'>Penalties</a></p>"
       : "<p class='pf-muted'>This season only has season totals, so there are no games, goals against, or assist pairs to show.</p>") + '</section>';
   if (s.GP) {
     var weeks = groupBy(pfSeasonGames(s.id), 'week').map(function (g) {

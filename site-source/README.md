@@ -44,6 +44,9 @@ The build needs only Python 3 (standard library).
   The Seasons tab too (`seasonData()`, `seasonCard()`, `renderSeasonCards()`). `seasonLayout()` places the players with the
   script's own arithmetic, rounded the same way at every step, so both draw the same picture. The "season" part of cards.json
   holds only the styles.
+- `src/card-save.js`: the PNG and SVG buttons under each card on the Cards page (`cardSide()` draws a card with its buttons).
+  `cardSvg()` measures the card on the page and redraws it as plain SVG; the PNG is that SVG drawn at three times the size
+  (1500 x 2100). It knows the CSS the cards use today; if a card design adds something else (a gradient, a `::before`), add it there.
 - `src/refs.bib`: the bibliography (BibTeX). build.py renders it in APA style (7th edition) as Reference > Bibliography,
   with a doi link for every article and paper (web pages have their address), and turns `[@key]` or `[@key1; @key2]` in
   the written pages into in-text citations linking to it. The build stops if a mark names a key that is not in refs.bib

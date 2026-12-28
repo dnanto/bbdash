@@ -483,6 +483,9 @@ function route() {
   // #page or #page/<more>: a season id, the players picked on the cards page, a player's, team's or season's profile, or a section of a written page
   var h = location.hash.replace(/^#/, '');
   if (/^(glossary|design)(\/|$)/.test(h)) { h = 'reference/' + h; history.replaceState(null, '', '#' + h); }
+  // a season's standings were a tab of their own until 0.25.0 (STANDINGS > RECORD and TEAM STATS); they are under TEAMS now
+  var old = /^(season\/\d+)\/standings(?:\/(.*))?$/.exec(h);
+  if (old) { h = old[1] + '/teams/' + (old[2] === 'team-stats' ? 'team-stats' : 'standings'); history.replaceState(null, '', '#' + h); }
   var m = /^season\/(\d+)(?:\/(.*))?$/.exec(h), seasons = seasonsPlayed();
   var parts = /^([a-z]+)(?:\/(.*))?$/.exec(h) || [], arg = (m ? m[2] : parts[2]) || '';
   var page = m ? 'season' : (['stats', 'cards', 'profile', 'reference', 'about'].indexOf(parts[1]) >= 0 ? parts[1] : 'home');
@@ -863,13 +866,13 @@ function renderSeason(sid, seasons) {
              "</nav><div class='season-step'>" + prev + next + '</div></div>' + "<h1 class='season-title'>" + esc(seasonLabel(sea)) + '</h1>' +
              "<p class='season-links'><a href='#profile/seasons/" + sid + "'>Season profile</a><a href='#cards/seasons/" + sid + "'>Season card</a></p>";
 
-  // STANDINGS > RECORD
+  // TEAMS > STANDINGS
   var record = staticTable(stand.map(function (r) {
     return { team: teamLink(sid, r.name, chip(r.color, r.name)) + roleBadge(r.role), GP: r.GP, W: r.W, T: r.T, L: r.L, OTL: r.OTL, GF: r.GF, GA: r.GA, DIFF: r.DIFF };
   }), [{ key: 'team', label: 'team', align: 'left' }].concat(['GP', 'W', 'T', 'L', 'OTL', 'GF', 'GA', 'DIFF'].map(function (k) { return { key: k, label: hdr(k) }; })));
   record = "<div class='stat-panel'>" + record + '</div>' + standingsNote(stage, champ);
 
-  // STANDINGS > TEAM STATS
+  // TEAMS > TEAM STATS
   var ts = {}; tstat.forEach(function (r) { ts[r.name + '\u0001' + r.color] = r; });
   var tcols = ['1G', 'SFR', 'CB', 'SF', 'SA', 'SF%', 'SH%', 'SV%', 'PDO', 'PPG', 'PPO', 'PP%', 'PK%'];
   var teamStats = staticTable(stand.map(function (s) {
@@ -1015,14 +1018,15 @@ function renderSeason(sid, seasons) {
     { label: 'BY CALL', html: "<div class='stat-panel'>" + tCall.html + '</div>' }
   ]);
 
+  // the tabs only a season has, then those of the Stats page in the same order
   html += tabset([
-    { label: 'STANDINGS', html: tabset([{ label: 'RECORD', html: record }, { label: 'TEAM STATS', html: teamStats }]) },
     { label: 'RESULTS', html: results },
     { label: 'MATCHES', html: matches },
+    { label: 'ASSIST NETWORK', render: function (el) { assistNetwork(el, poi, rosBy); } },
     { label: 'RUNNERS', html: runners },
     { label: 'GOALIES', html: goalies },
-    { label: 'PENALTIES', html: penalties },
-    { label: 'ASSIST NETWORK', render: function (el) { assistNetwork(el, poi, rosBy); } }
+    { label: 'TEAMS', html: tabset([{ label: 'STANDINGS', html: record }, { label: 'TEAM STATS', html: teamStats }]) },
+    { label: 'PENALTIES', html: penalties }
   ]);
   html += updatedHtml();
   app.innerHTML = html;

@@ -53,6 +53,11 @@ pre code { padding: 0; }
 :root[data-theme="dark"] .card-kind span { color: #FB923C; }
 .card-pair { display: flex; flex-wrap: wrap; gap: 24px; }
 .pcard { position: relative; flex: 0 1 500px; width: 500px; max-width: 100%; aspect-ratio: 5 / 7; }
+.pcard-box { flex: 0 1 500px; width: 500px; max-width: 100%; }
+.card-save { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; font-size: 14px; color: var(--muted); }
+.card-save button { min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--accent); font-weight: 600; }
+.card-save button:hover { border-color: var(--accent); }
+.card-save button:disabled { opacity: .5; }
 .pcard-in { position: absolute; left: 0; top: 0; width: 500px; height: 700px; transform-origin: 0 0; }
 .pcard-in > div { box-shadow: 0 12px 32px rgba(20, 33, 61, .22); }
 /* inside a card: the styles of the card designs, kept apart from the site's */

@@ -925,7 +925,7 @@ function renderTeamCards(arg) {
     list.innerHTML = picked.length ? picked.slice().reverse().map(function (n) {
       var t = D.by[n], c = teamCard(n);
       return "<section class='card-player'><h2>" + esc(t.name) + " <a class='card-profile' href='#profile/teams/" + t.id + "'>Profile</a><a class='card-profile' href='#profile/seasons/" + t.season_id + "'>" + esc(t.season) + '</a>' + "</h2><div class='card-pair'>" + ['front', 'back'].map(function (side) {
-        return "<div class='pcard' aria-label='" + esc(t.name) + ' team card, ' + side + "'><div class='pcard-in teamcard'>" + c[side] + '</div></div>';
+        return cardSide(t.name + ' ' + t.season + ' team card', side, 'teamcard', c[side]);
       }).join('') + '</div></section>';
     }).join('') : "<p class='card-empty'>No teams picked yet. Type a name above, or pick one from the list below.</p>";
     list.querySelectorAll('[data-go]').forEach(function (el) { el.setAttribute('tabindex', '0'); el.setAttribute('role', 'link'); });
@@ -1404,7 +1404,7 @@ function renderSeasonCards(arg) {
     list.innerHTML = picked.length ? picked.slice().reverse().map(function (n) {
       var s = D.by[n], c = seasonCard(n);
       return "<section class='card-player'><h2>" + esc(s.label) + " <a class='card-profile' href='#profile/seasons/" + n + "'>Profile</a>" + (s.GP ? "<a class='card-profile' href='#season/" + n + "'>Full stats</a>" : '') + "</h2><div class='card-pair'>" + ['front', 'back'].map(function (side) {
-        return "<div class='pcard' aria-label='" + esc(s.label) + ' season card, ' + side + "'><div class='pcard-in seasoncard'>" + c[side] + '</div></div>';
+        return cardSide(s.label + ' season card', side, 'seasoncard', c[side]);
       }).join('') + '</div></section>';
     }).join('') : "<p class='card-empty'>No seasons picked yet. Type one above, or pick one from the list below.</p>";
     list.querySelectorAll('[data-go]').forEach(function (el) { el.setAttribute('tabindex', '0'); el.setAttribute('role', 'link'); });
@@ -1514,7 +1514,7 @@ function renderCards(arg) {
         var c = kind[1](n);
         h += "<h3 class='card-kind'>" + (kind[0] === 'runner' ? 'Runner card' : 'Goalie card') + " <span>&middot; " + esc(c.styles.map(function (x) { return x[0]; }).join(', ')) + '</span></h3>' +
           "<div class='card-pair'>" + ['front', 'back'].map(function (side) {
-            return "<div class='pcard' aria-label='" + esc(n) + ' ' + kind[0] + ' card, ' + side + "'><div class='pcard-in bbcard " + kind[0] + "'>" + c[side] + '</div></div>';
+            return cardSide(n + ' ' + kind[0] + ' card', side, 'bbcard ' + kind[0], c[side]);
           }).join('') + '</div>';
       });
       return h + '</section>';

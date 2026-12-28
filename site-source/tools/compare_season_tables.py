@@ -33,7 +33,7 @@ tot = collections.Counter(); problems = []
 for f in sorted(glob.glob(site + '/season/*.html')):
     sid = str(int(os.path.basename(f).split('-')[0]))
     dts, kables, cards = r_tables(f); mine = js[sid]
-    for kind, a, b in [('datatable', dts, mine['datatables']), ('table', kables, mine['kables'])]:
+    for kind, a, b in [('datatable', dts, mine['datatables']), ('table', kables, mine['kables'][1:] + mine['kables'][:1])]:   # the R site had the results last, the site has them first
         if len(a) != len(b): problems.append((sid, kind, 'count', len(a), len(b))); continue
         for i, (ra, rb) in enumerate(zip(a, b)):
             if len(ra) == len(rb) and all(roweq(x, y) for x, y in zip(ra, rb)): tot[kind + ' identical'] += 1

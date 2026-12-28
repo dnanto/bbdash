@@ -1186,3 +1186,22 @@ Placings settled by the consolation game, at SD's request. No data changed; two 
 
 - The runner style "Roamer" is now called "Mercenary" (`cards.json`, so the player cards, the card script and the glossary).
   Only the name changed: the rule, the formula and the players who earn it are the same. No data changed.
+
+# Version 0.25.0 (2026-12-28)
+
+- Season pages, at SD's request: the tabs follow the Stats page. RUNNERS, GOALIES, TEAMS, and PENALTIES come first, in that order, then
+  the tabs only a season has: RESULTS, MATCHES, and ASSIST NETWORK. The old STANDINGS tab is now TEAMS, with STANDINGS (was RECORD) and
+  TEAM STATS under it. A season page now opens on RUNNERS, like the Stats page. Old `/standings` addresses go to the new tab.
+  Only the tabs moved: no table, data, or schema change.
+
+# Version 0.26.0 (2026-12-28)
+
+- Cards page, at SD's request: every player, team, and season card can be saved as PNG or SVG, with buttons under its front and its back.
+  The file shows the card as it is on the page, with the chart (radar or flower) and series picked there. A PNG is 1500 x 2100 pixels,
+  which prints at 5 x 7 inches; the corners outside the card are transparent. An SVG is plain shapes and text, so drawing programs can
+  open it. New file `src/card-save.js`. No data and no schema change.
+
+# Version 0.26.1 (2026-12-28)
+
+- Season pages, at SD's request: RESULTS, MATCHES, and ASSIST NETWORK are the first three tabs, followed by RUNNERS, GOALIES, TEAMS, and
+  PENALTIES in the order of the Stats page. A season page opens on RESULTS. Only the tabs moved; addresses are unchanged.
