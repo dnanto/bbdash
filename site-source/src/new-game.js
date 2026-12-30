@@ -2,7 +2,7 @@
 // Records one game: its goalies and their shots, its penalties, and its goals. Like the New season page (new-season.js, whose
 // helpers it uses) it changes nothing by itself: it writes the SQL that the repository's maintainer runs. Drafts, one a game, are
 // kept in the browser (localStorage).
-//   GM.d     the draft: {key, sid, id, week, game, date, time, rink, home, away, periods, champ, subs, net, pens, goals}
+//   GM.d     the draft: {key, sid, id, week, game, date, time, rink, referee1-2, scorekeeper1-3, home, away, periods, champ, subs, net, pens, goals}
 //   key      the match id for a game on the schedule, n1, n2, ... for one that isn't; id is the match id or null
 //   subs     {1: [{name, isNew}], 2: [...]}, home (1) and away (2), the numbers point.team, shot.team and penalty.team use
 //   net      goalies {k, side, who, sh: {1: 5, 2: ''}}: the shots each one faced in each period
@@ -155,6 +155,14 @@ function gmPage() {
 }
 function gmDrawAll(first) { gmDrawGame(); gmDrawSides(); gmDrawRows(); gmCheck(first); }
 function gmOpt(v, label, sel) { return "<option value='" + esc(v) + "'" + (v === sel ? ' selected' : '') + '>' + esc(label) + '</option>'; }
+// The referees and scorekeepers: d[field] is the name as typed; a player new to this game may be one too
+var GM_OFF = [['referee1', 'Referee'], ['referee2', 'Second referee'], ['scorekeeper1', 'Scorekeeper'], ['scorekeeper2', 'Second scorekeeper'], ['scorekeeper3', 'Third scorekeeper']];
+function gmOfficial(f) {   // the name in the database's spelling; '' for an empty field, null when nobody has that name
+  var n = nsClean(GM.d[f] || ''); if (!n) return '';
+  var isNew = [1, 2].some(function (s) { return GM.d.subs[s].some(function (p) { return p.isNew && p.name === n && gmUses(s, n); }); });
+  return GM.book.folds[fold(n)] || (isNew ? n : null);
+}
+function gmOfficials(role) { return GM_OFF.filter(function (o) { return o[0].indexOf(role) === 0; }).map(function (o) { return gmOfficial(o[0]); }).filter(Boolean); }
 function gmDrawGame() {
   var d = GM.d, t = function (sel) { return "<option value=''>Pick</option>" + GM.teams.map(function (x) { return "<option value='" + x.id + "'" + (x.id === sel ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join(''); };
   var spare = GM.games.some(function (g) { return g.season === d.sid && g.championship === 1; });
@@ -164,7 +172,12 @@ function gmDrawGame() {
       "<label class='ns-wide'>Home<select id='gm-home' data-f='home'>" + t(d.home) + "</select></label><label class='ns-wide'>Away<select id='gm-away' data-f='away'>" + t(d.away) + '</select></label>') +
     "<label class='gm-date'>Date<input type='date' id='gm-date' data-f='date' value='" + esc(d.date) + "'></label><label class='gm-date'>Time<input type='time' id='gm-time' data-f='time' value='" + esc(d.time) + "'></label>" +
     "<label class='ns-wide'>Rink<select id='gm-rink' data-f='rink'>" + gmOpt('', 'Not set', d.rink) + GM.rinks.map(function (r) { return gmOpt(r, r, d.rink); }).join('') + '</select></label></div>' +
-    "<div class='gm-checks'>" + (spare ? '' : "<label><input type='checkbox' id='gm-champ' data-f='champ'" + (d.champ ? ' checked' : '') + '> Championship game</label>') + '</div>' + (d.champ ? "<p class='ns-hint'>The winner is marked as the season's champion. Add them to champions.xlsx too.</p>" : '');
+    "<div class='gm-checks'>" + (spare ? '' : "<label><input type='checkbox' id='gm-champ' data-f='champ'" + (d.champ ? ' checked' : '') + '> Championship game</label>') + '</div>' + (d.champ ? "<p class='ns-hint'>The winner is marked as the season's champion. Add them to champions.xlsx too.</p>" : '') +
+    "<h3 class='gm-h3'>Referees and scorekeepers</h3><div class='ns-fields gm-off'>" + GM_OFF.map(function (o) { return "<label class='ns-wide'>" + o[1] + "<input type='text' id='gm-" + o[0] + "' data-f='" + o[0] + "' value='" + esc(d[o[0]] || '') + "' autocomplete='off' spellcheck='false'></label>"; }).join('') + "</div><p class='ns-hint'>Leave empty what you don\u2019t know.</p>";
+  GM_OFF.forEach(function (o) {
+    var el = document.getElementById('gm-' + o[0]);
+    attachSuggest(el, function () { return GM.book.players.map(function (p) { return { value: p.name, note: p.last }; }); }, function (v) { el.value = GM.d[o[0]] = v; gmCheck(); });
+  });
 }
 function gmPickHtml() {   // the games on the schedule without a result, the drafts of others, and a new one
   var d = GM.d, nm = {}; GM.open.forEach(function (s) { gmTeamsOf(s.id).forEach(function (x) { nm[x.id] = x.name; }); });
@@ -353,6 +366,15 @@ function gmProblems() {
     if (p.isNew && !isPlayer(p.name)) bad.push('Write ' + p.name + ' with small letters too: names in capitals are placeholders on this site.');
     if (!gmUses(s, p.name)) odd.push(p.name + ' is a substitute without a goal, assist, penalty, or time in net, so the database can\'t show that they played.');
   }); });
+  GM_OFF.forEach(function (o) {
+    var n = gmOfficial(o[0]); if (n !== null) return;
+    var sim = nsSimilar(nsClean(d[o[0]]), GM.book.players);
+    bad.push(o[1] + ': ' + nsClean(d[o[0]]) + ' is not in the database.' + (sim.length ? ' Did you mean ' + sim.slice(0, 3).join(' or ') + '?' : ' Pick a name from the list, or leave the field empty.'));
+  });
+  ['referee', 'scorekeeper'].forEach(function (role) {
+    var L = gmOfficials(role); if (L.some(function (n, i) { return L.indexOf(n) < i; })) bad.push('The same person is entered twice as ' + role + '.');
+    L.forEach(function (n, i) { if (L.indexOf(n) === i && (gmUses(1, n) || gmUses(2, n))) odd.push(n + ' is a ' + role + ' and also played in this game.'); });
+  });
   // goals and penalties, named by where they are on the clock
   var spot = function (what, r, i) { var ms = gmMs(r.time); return what + (ms !== null && !isNaN(ms) && r.period ? ' at ' + gmTime(ms) + ' of ' + gmPeriod(r.period) : ' ' + (i + 1) + ' in the list'); };
   var timing = function (what, r, i) {
@@ -426,6 +448,7 @@ function gmSql() {
   var pens = d.pens.slice().sort(function (a, b) { return a.period - b.period || (gmMs(b.time) || 0) - (gmMs(a.time) || 0) || a.k - b.k; }).map(function (p) { return [p.side, p.who, p.server, goalie(p, p.side), p.foul, p.min, p.period, time(p), gmScored(p, S)]; });
   var goals = gmOrder().map(function (g) { var s = S[g.k].st; return [g.side, g.who, g.a1, g.a2, goalie(g, 3 - g.side), g.period, time(g), +(s === 'EV'), +(s === 'PP'), +(s === 'SH'), +g.en]; });
   shots.forEach(function (r) { name(r[1]); }); pens.forEach(function (r) { r.slice(1, 4).forEach(name); }); goals.forEach(function (r) { r.slice(1, 5).forEach(name); });
+  var off = [['referee', 2], ['scorekeeper', 3]].reduce(function (a, x) { var L = gmOfficials(x[0]); L.forEach(name); for (var i = 0; i < x[1]; i++) if (L[i]) a.push([x[0] + (i + 1), L[i]]); return a; }, []);
   known = Object.keys(known).sort(); fresh = Object.keys(fresh);
   // checks
   stop('Both teams must be in the season', 'a team is not in ' + seasonLabel(sea) + ' under that name', '(SELECT COUNT(*) FROM this_team WHERE name IN (' + nsQ(home) + ', ' + nsQ(away) + ')) <> 2');
@@ -439,6 +462,7 @@ function gmSql() {
   var rink = '(SELECT id FROM rink WHERE name = ' + nsQ(d.rink) + ')';
   if (d.id) add('The game was played', 'UPDATE match SET played = 1, date = ' + nsQ(d.date) + ', time = ' + nsQ(d.time) + ', rink = ' + rink + ' WHERE id = (SELECT id FROM this_match)');
   else add('The game', 'INSERT INTO match (season, week, game, date, time, rink, home, away, played)\n  VALUES ((SELECT id FROM this_season), ' + [d.week, d.game, nsQ(d.date), nsQ(d.time), rink].join(', ') + ',\n    ' + team(home) + ', ' + team(away) + ', 1)');
+  if (off.length) add('Referees and scorekeepers', 'UPDATE match SET ' + off.map(function (o) { return o[0] + ' = (SELECT id FROM player WHERE name = ' + nsQ(o[1]) + ')'; }).join(',\n    ') + '\n  WHERE id = (SELECT id FROM this_match)');
   if (d.champ) {
     add('It was the championship game', 'UPDATE match SET championship = (id = (SELECT id FROM this_match)) WHERE season = (SELECT id FROM this_season)');
     add('The champion', 'UPDATE team SET champion = 1 WHERE id = ' + team(gmScore(1) > gmScore(2) ? home : away));

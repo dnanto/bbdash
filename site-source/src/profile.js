@@ -403,6 +403,7 @@ function renderProfile(arg) {
   if (hasG) tags.push("<span class='pf-tag goalie'>Goalie</span>");
   if (role.CAP) tags.push("<span class='pf-tag'>Captain &middot; " + role.CAP + ' season' + (role.CAP === 1 ? '' : 's') + '</span>');
   if (role.COM) tags.push("<span class='pf-tag'>Commissioner</span>");
+  [['REF', 'Referee'], ['SK', 'Scorekeeper']].forEach(function (x) { if (role[x[0]]) tags.push("<span class='pf-tag'>" + x[1] + ' &middot; ' + role[x[0]] + ' game' + (role[x[0]] === 1 ? '' : 's') + '</span>'); });
   var sig = [];
   [['runner', 'Runner', d.rcard], ['goalie', 'Goalie', d.gcard]].forEach(function (x) {   // the card's styles, the first one filled
     if (x[2]) x[2].styles.forEach(function (st, i) {

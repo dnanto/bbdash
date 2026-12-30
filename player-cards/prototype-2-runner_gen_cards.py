@@ -201,7 +201,7 @@ def card(name):
         if not k['CH']: tile4 = '<span class="num" style="font-size:22px;font-weight:700">%d</span><span class="k">MOST ASSISTS</span>%s' % (as_['A'], sub % ('%s %d' % (SEAS[as_['season']], as_['year']) if as_['A'] else 'in one season'))
     b = HEAD % f"{E(name)}: back" + f'''<div style="width:500px;height:700px;box-sizing:border-box;border-radius:24px;background:#14213D;color:#fff;border:1px solid rgba(255,255,255,.12);overflow:hidden">
 <div style="height:5px;background:#5EEAD4"></div>
-<div style="height:695px;box-sizing:border-box;padding:20px 24px 22px;display:flex;flex-direction:column;gap:16px">
+<div style="height:695px;box-sizing:border-box;padding:20px 24px 22px;display:flex;flex-direction:column;gap:{14 if len(earned) > 8 else 16}px">
 <div style="display:flex;justify-content:space-between;align-items:baseline">
 <h1{G(cards_config.profile_link(name))} style="margin:0;font-family:'Space Grotesk',Inter,sans-serif;font-size:24px;font-weight:700">{E(name)}</h1>
 <span class="k" style="color:#5EEAD4">RUNNER</span>

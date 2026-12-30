@@ -1,0 +1,5 @@
+issue,table,id,column,old,new
+O91,team,1001,row,,season 13; name FREE AGENT 2014-24-1; color purple
+O91,roster,2868,row,,team 1001; player Ryan Schradin
+O91,legacy,2868,row,,W 4; L 1; GA 9
+O91,legacy_record,1001,row,,W 4; L 1; T 0

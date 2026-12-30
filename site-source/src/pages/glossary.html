@@ -689,8 +689,8 @@ align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><
 <div id="roles" class="section level2">
 <h2>Roles</h2>
 <p>The ROLES tab of the Stats page counts how often each player was a
-runner, a goalie, and a captain. Captains are not recorded for every
-team, so captain counts are a lower bound.</p>
+runner, a goalie, a captain, a commissioner, a referee, and a scorekeeper. Captains are not
+recorded for every team, and referees and scorekeepers are not known for every game, so those counts are a lower bound.</p>
 <table class="table table-condensed">
 <colgroup>
 <col width="33%" />
@@ -738,7 +738,17 @@ team, so captain counts are a lower bound.</p>
 <tr class="odd">
 <td align="left">SZN (commissioner)</td>
 <td align="left">Seasons as commissioner</td>
-<td align="left">number of seasons in which the player's roster row marks them as league commissioner (all 0 until filled in)</td>
+<td align="left">number of seasons as league commissioner, whether or not the person was on a roster (not known for every season)</td>
+</tr>
+<tr class="even">
+<td align="left">GP (referee)</td>
+<td align="left">Games as referee</td>
+<td align="left">number of games that name the player as a referee: on the scoresheet, or else in the league email’s assignments</td>
+</tr>
+<tr class="odd">
+<td align="left">GP (scorekeeper)</td>
+<td align="left">Games as scorekeeper</td>
+<td align="left">number of games that name the player as a scorekeeper, from the same sources; an email that names only a team counts for nobody</td>
 </tr>
 </tbody>
 </table>
@@ -926,8 +936,8 @@ A<sub>x</sub> the assists between players of different teams, and G<sub>1</sub>,
 </div>
 <div id="badges" class="section level2">
 <h2>Badges</h2>
-<p>The player cards on the <a href="#cards">Cards</a> page show the badges a player has earned, at most eight,
-in the order of this table. Where a player has earned several steps of one kind, such as 50 and 100
+<p>The player cards on the <a href="#cards">Cards</a> page show the badges a player has earned, at most ten on a runner card and eight on a goalie card,
+in the order of this table. The badges for captains, commissioners, referees, and scorekeepers are on the runner card. Where a player has earned several steps of one kind, such as 50 and 100
 games, the card shows only the biggest. Career counts include the older seasons that only have season totals;
 badges about a single game count only games with game-by-game records.
 Team cards have their own badges, for that team's season, and so do season cards, for the league as a whole: at most five,

@@ -150,7 +150,7 @@ var STAT_HELP = {
   SF: 'Shots for', SA: 'Shots against', 'SF%': 'Share of all shots taken by this team', 'SH%': 'Shooting percentage: goals divided by shots',
   'SV%': 'Save percentage', PDO: 'Shooting percentage plus save percentage', PPG: 'Power-play goals', PPO: 'Power-play opportunities (penalties taken by the opponent)',
   'WIN%': 'Share of possible points: wins plus half of ties, over games played', 'PP%': 'Power-play goals divided by opportunities', 'PK%': "Share of the team's own penalties without a power-play goal against",
-  GSZN: 'Seasons with a game in net', GGP: 'Games in net', CAP: 'Seasons as captain or co-captain', CAPCH: 'Seasons as captain or co-captain of the champion', COM: 'Seasons as league commissioner',
+  GSZN: 'Seasons with a game in net', GGP: 'Games in net', CAP: 'Seasons as captain or co-captain', CAPCH: 'Seasons as captain or co-captain of the champion', COM: 'Seasons as league commissioner', REF: 'Games as referee', SK: 'Games as scorekeeper',
   SZN: 'Seasons played', 'P/SZN': 'Points per season played', 'G/SZN': 'Goals per season played', 'A/SZN': 'Assists per season played', 'PIM/SZN': 'Penalty minutes per season played', CH: 'Championships won', P: 'Points', G: 'Goals', A: 'Assists', A1: 'First assists', A2: 'Second assists', PEN: 'Penalties', PIM: 'Penalty minutes',
   P1: 'Primary points: goals plus first assists', OPEN: 'Opening goals: first goal of a game', TYG: 'Game-tying goals', GAG: 'Go-ahead goals: goal that broke a tie',
   UNA: 'Unassisted goals', 'UNA%': 'Share of goals with no assists', PTG: 'Games with at least one point', G2: 'Games with two or more goals',
@@ -670,22 +670,24 @@ function winningRows(gw, cw, base) {
   gw.concat(cw).forEach(function (r) { WIN_COLS.forEach(function (k) { if (k in r) by[r.name][k] = nz(r[k]); }); });
   return arrange(rows, WIN_COLS.map(function (k) { return [k, 'desc']; }).concat([['name', 'asc']]));
 }
-// The roles table: how often each player was a runner, a goalie, and a captain (v_player_role)
+// The roles table: how often each player was a runner, a goalie, a captain, a commissioner, a referee, and a scorekeeper (v_player_role)
 function rolesHtml() {
   if (!VIEW_SQL.v_player_role) return note('This database has no v_player_role view yet. Run the current stats.sql on it (update.sh) and build again.');
   materialize(BB.db, ['v_player_role']);
-  var cols = ['name', 'SZN', 'GP', 'GSZN', 'GGP', 'CAP', 'CAPCH', 'COM'];
+  var cols = ['name', 'SZN', 'GP', 'GSZN', 'GGP', 'CAP', 'CAPCH', 'COM', 'REF', 'SK'];
   var sub = function (k, label) { return '<th>' + (STAT_HELP[k] ? '<abbr title="' + esc(STAT_HELP[k]) + '">' + label + '</abbr>' : label) + '</th>'; };
-  var head = "<tr><th>player</th><th colspan='2'>RUNNER</th><th colspan='2'>GOALIE</th><th colspan='2'>CAPTAIN</th><th>COMMISSIONER</th></tr><tr><th>name</th>" +
-    sub('SZN', 'SZN') + sub('GP', 'GP') + sub('GSZN', 'SZN') + sub('GGP', 'GP') + sub('CAP', 'SZN') + sub('CAPCH', 'CH') + sub('COM', 'SZN') + '</tr>';
+  var head = "<tr><th>player</th><th colspan='2'>RUNNER</th><th colspan='2'>GOALIE</th><th colspan='2'>CAPTAIN</th><th>COMMISSIONER</th><th>REFEREE</th><th>SCOREKEEPER</th></tr><tr><th>name</th>" +
+    sub('SZN', 'SZN') + sub('GP', 'GP') + sub('GSZN', 'SZN') + sub('GGP', 'GP') + sub('CAP', 'SZN') + sub('CAPCH', 'CH') + sub('COM', 'SZN') + sub('REF', 'GP') + sub('SK', 'GP') + '</tr>';
   var rows = arrange(q('SELECT * FROM v_player_role'), [['SZN', 'desc'], ['GGP', 'desc'], ['CAP', 'desc'], ['name', 'asc']]);
   var capTeams = q('SELECT COUNT(DISTINCT team) AS n FROM roster WHERE captain = 1')[0].n, teams = q('SELECT COUNT(*) AS n FROM team')[0].n;
+  var off = q('SELECT COUNT(*) AS n, SUM(referee1 IS NOT NULL) AS ref, SUM(scorekeeper1 IS NOT NULL) AS sk FROM match WHERE played = 1')[0];
   return dataTable(rows, cols, 2, head).html + note('<strong>Assumptions.</strong>',
     'Runner seasons count every season with a roster spot, including the older seasons that only have season totals; runner games are games played as in the other tables, so they include any games in net.',
     'Goalie seasons and games count only games with game-by-game records in which a shot, goal, or penalty record names the player as the goalie.',
     'Captains and co-captains both count. Captains are recorded for ' + capTeams + ' of the ' + teams + ' teams so far, so these counts are a lower bound.',
     'Captain CH counts the seasons in which the captained team was the official champion.',
-    'Commissioners are not filled in yet (roster.commissioner is 0 for everyone), so that column is 0 for now.');
+    'Commissioners are not known for every season (Summer 2017, Autumn 2018, and Winter 2019, for example), so those counts are a lower bound too.',
+    'Referees are known for ' + off.ref + ' of the ' + off.n + ' games with records and scorekeepers for ' + off.sk + ', so these counts are a lower bound too. The names come from the scoresheet, or else from the assignments in the league email, which may have changed on the night.');
 }
 // The teams tab: every team season, and the champion of each season
 function teamsHtml() {
@@ -1099,6 +1101,28 @@ function headerClass(C, r, c) {
   if ((c <= 2 && C[r][0] === 'time' && C[r][1] === 'color') || (c >= 4 && C[r][4] === 'color' && C[r][5] === 'player')) return ' hx-cols';
   return '';
 }
+// The game's recap from the league email (match.recap), shown above its card. A name written [Kirby](player:ID) becomes a link to
+// that player's profile; an id that is no longer in the database leaves the name as plain text.
+function recapHtml(mid) {
+  var text = q('SELECT recap FROM match WHERE id == ?', [mid])[0].recap;
+  if (isNA(text)) return '';
+  var html = esc(text).replace(/\[([^\[\]]+)\]\(player:(\d+)\)/g, function (all, shown, id) {
+    var p = q('SELECT name FROM player WHERE id == ?', [+id])[0];
+    return p ? "<a class='player-link' href='#profile/" + encodeURIComponent(p.name).replace(/'/g, '%27') + "' title='" + esc(p.name) + "'>" + shown + '</a>' : shown;
+  });
+  return "<div class='game-recap'><h3>Recap</h3>" + html.split(/\n\s*\n/).map(function (p) { return '<p>' + p + '</p>'; }).join('') + '</div>';
+}
+// The referees and scorekeepers of a game, as far as they are known, in one line above its card
+function officialsHtml(mid) {
+  var F = ['referee1', 'referee2', 'scorekeeper1', 'scorekeeper2', 'scorekeeper3'];
+  var r = q('SELECT ' + F.map(function (f) { return '(SELECT name FROM player WHERE id = m.' + f + ') AS ' + f; }).join(', ') + ' FROM match AS m WHERE m.id = ?', [mid])[0];
+  var part = function (one, L) {
+    L = L.map(function (f) { return r[f]; }).filter(function (n) { return !isNA(n); });
+    return L.length ? '<span><strong>' + one + (L.length > 1 ? 's' : '') + ':</strong> ' + L.map(playerLink).join(', ') + '</span>' : '';
+  };
+  var html = part('Referee', F.slice(0, 2)) + part('Scorekeeper', F.slice(2));
+  return html ? "<p class='game-officials'>" + html + '</p>' : '';
+}
 function matchCard(m, gameNo, allPoi, allSho, allPen) {
   if (!m[0].played) {   // only scheduled: who plays where and when, and no empty score sheet
     var side = function (r) { return teamLink(r.season_id, r.name, chip(r.color, esc(r.name))); };
@@ -1136,8 +1160,8 @@ function matchCard(m, gameNo, allPoi, allSho, allPen) {
   var pRows = order.map(function (k) { var o = pts.get(k); o.A = o.A1 + o.A2; o.P = o.G + o.A; o.ci = colors.indexOf(o.color); return o; })
                    .filter(function (o) { return o.P > 0; });
   pRows = arrange(pRows, [['ci', 'asc'], ['P', 'desc'], ['G', 'desc'], ['A', 'desc']]);
-  var gBy = {}; pRows.forEach(function (o) { gBy[o.color] = (gBy[o.color] || 0) + o.G; });
-  // shots per goalie; shots that were not recorded stay N/A
+  // shots per goalie, and the goals charged to that goalie (not empty net goals, nor another goalie's), as in v_goalie_game;
+  // shots that were not recorded stay N/A
   var sh = new Map();
   arrange(sho, [['color', 'asc'], ['goalie', 'asc']]).forEach(function (r) {
     var k = r.color + '\u0001' + r.goalie;
@@ -1146,7 +1170,7 @@ function matchCard(m, gameNo, allPoi, allSho, allPen) {
   });
   var na = function (x) { return isNA(x) ? 'N/A' : String(x); };
   var sRows = Array.from(sh.values()).map(function (o) {
-    var G = gBy[o.color] || 0, SH = isNA(o.SH) ? null : Math.max(o.SH, G), SV = isNA(SH) ? null : SH - G;
+    var G = poi.filter(function (r) { return r.color === o.color && r.goalie === o.goalie && r.EN !== 1; }).length, SH = isNA(o.SH) ? null : Math.max(o.SH, G), SV = isNA(SH) ? null : SH - G;
     return [o.color, o.goalie, na(SH), na(SV), na((!isNA(SH) && SH > 0) ? rround(SV / SH * 100, 2) : null)];
   });
 
@@ -1212,7 +1236,7 @@ function matchCard(m, gameNo, allPoi, allSho, allPen) {
   V[1][1] = 2; H[2][3] = 2; H[2][4] = 2; H[3][3] = 2; H[3][0] = 2; H[4][0] = 2;
   C.forEach(function (row, r) { if (row[0] === 'PENALTY') { H[r][0] = 2; H[r + 1][0] = 2; } });
 
-  var h = "<table class='huxtable match-recap' style='width: 100%; margin-left: auto; margin-right: auto;'><tbody>";
+  var h = recapHtml(mid) + officialsHtml(mid) + "<table class='huxtable match-recap' style='width: 100%; margin-left: auto; margin-right: auto;'><tbody>";
   for (var r = 0; r < N; r++) {
     h += '<tr>';
     for (var c = 0; c < 9; c++) {

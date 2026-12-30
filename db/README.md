@@ -6,7 +6,7 @@
 | File | What it holds |
 |:--|:--|
 | `table.sql` | The tables, with their keys and CHECK constraints. |
-| `view.sql` | The base views the statistics start from (v_matchup, v_point, v_shot, v_penalty, v_played). |
+| `view.sql` | The base views the statistics start from (v_matchup, v_point, v_shot, v_penalty, v_played, v_official). |
 | `stats.sql` | Every statistic on the site as a view (its first comment block explains the layers), plus the goal strength views used by the triggers. |
 | `trigger.sql` | The triggers. Run it last; it can be re-run. |
 
@@ -31,6 +31,10 @@ A change that breaks one of these rules is refused with a message, and nothing i
 - A match is between two different teams of the season it is recorded under. (`match_team_check`, `match_season_check`,
   and `match_team_update`, `match_season_update` for a match that is changed)
 - `match.played` is 0 or 1, and can't go back to 0 while the game has goals, shots, or penalties. (`match_played_update`)
+- `match.recap` is empty (NULL) or has text, never an empty string.
+- `match.referee1`, `referee2`, and `scorekeeper1` to `scorekeeper3` are players or empty, filled in from the first column on, and
+  nobody twice in one role. (`ck_match_referees`, `ck_match_scorekeepers`) A player named there can't be deleted: when two players
+  are merged, change these columns first.
 - A player is on one team per season; FREE AGENT counts as a team. (`roster_season_check`)
 
 **Old season totals** (`legacy`)
@@ -83,6 +87,22 @@ Placeholders: UNKNOWN for a player who wasn't written down, BENCH (player 34) as
 `penalty.scored` is 1 when a goal by either team was scored while the penalty ran.
 `shot.team` is the side that took the shots (since Summer 2019; up to Winter 2018 it is the goalie's own side, and `v_shot`
 turns those around). `penalty.goalie` is the penalised team's own goalie.
+
+### A game's referees and scorekeepers
+
+The Record a game page asks for them. By hand:
+
+    UPDATE match SET referee1 = (SELECT id FROM player WHERE name = 'Tom Zohlen') WHERE id = 548;
+
+### A game's recap
+`match.recap` holds the story of the game from the league email; the site shows it above the match card. Write a player's name as
+`[Kirby](player:ID)`, ID being `player.id`, to link it to their profile. A blank line starts a new paragraph. For one game:
+
+    UPDATE match SET recap = '[Kirby](player:ID) opened the scoring ...' WHERE id = 545;
+
+For several, make a table like `history/2026-12-29-recaps/recaps.csv` (match, email_date, recap) and run
+`python3 history/2026-12-29-recaps/apply.py db/stats.sdb new-recaps.csv`. It refuses a game or player that doesn't exist. If a player is
+merged into another, change their ID in the recaps too; a name whose ID is gone shows as plain text.
 
 ## Tools (in `../tools`)
     python3 tools/test_triggers.py db/stats.sdb                  # tries 31 good and bad edits on a copy; all should PASS

@@ -10,7 +10,7 @@
 --                     v_season_games, v_legacy_game -> v_runner_season (with legacy totals) -> v_runner_career
 --   goalies           v_goalie_game -> v_goalie_season -> v_goalie_total
 --   penalties         v_penalty_player -> v_penalty_player_total, v_penalty_call -> v_penalty_call_total
---   roles             v_runner_career, v_runner_rate, v_goalie_season, roster.captain/commissioner -> v_player_role
+--   roles             v_runner_career, v_runner_rate, v_goalie_season, roster.captain, season.commissioner, v_official -> v_player_role
 --   data checks       v_point_strength -> v_point_strength_issue -> v_point_strength_issue_penalty
 --                     (goal strength against the penalties; used by the triggers in trigger.sql, not by the site)
 --
@@ -804,13 +804,14 @@ SELECT call, SUM(PEN) AS PEN, SUM(PIM) AS PIM FROM v_penalty_call GROUP BY call;
 -- Roles
 -- ================================================================================================
 
--- v_player_role: how often each player was a runner, a goalie and a captain.
+-- v_player_role: how often each player was a runner, a goalie, a captain, a commissioner, a referee, and a scorekeeper.
 --   SZN    seasons with a roster spot (as in v_runner_career, including legacy seasons)
 --   GP     games played (as in v_runner_rate; attendance is not recorded, so this includes any games in net)
 --   GSZN   seasons with at least one game in net               GGP    games in net (as in v_goalie_total)
 --   CAP    seasons as captain or co-captain of a team (roster.captain; not recorded for every team; started seasons only)
 --   CAPCH  of those, seasons in which the team was the official champion
---   COM    seasons as league commissioner (roster.commissioner; 0 for everyone until it is filled in)
+--   COM    seasons as league commissioner (season.commissioner, on a roster or not; not known for every season; started seasons only)
+--   REF    games as referee, and SK games as scorekeeper (v_official; not known for every game)
 CREATE VIEW "stats"."v_player_role" AS
 SELECT
   p.name,
@@ -820,7 +821,9 @@ SELECT
   COALESCE(g.GGP, 0) AS GGP,
   COALESCE(c.CAP, 0) AS CAP,
   COALESCE(c.CAPCH, 0) AS CAPCH,
-  COALESCE(c.COM, 0) AS COM
+  COALESCE(m.COM, 0) AS COM,
+  COALESCE(o.REF, 0) AS REF,
+  COALESCE(o.SK, 0) AS SK
 FROM player AS p
 LEFT JOIN v_runner_career AS k ON k.name == p.name
 LEFT JOIN v_runner_rate AS r ON r.name == p.name
@@ -828,13 +831,20 @@ LEFT JOIN (SELECT goalie, COUNT(*) AS GSZN, SUM(GP) AS GGP FROM v_goalie_season 
 LEFT JOIN (
   SELECT ro.player,
          SUM(ro.captain == 1) AS CAP,
-         SUM(ro.captain == 1 AND t.champion == 1) AS CAPCH,
-         SUM(ro.commissioner == 1) AS COM
+         SUM(ro.captain == 1 AND t.champion == 1) AS CAPCH
   FROM roster AS ro JOIN team AS t ON t.id == ro.team
   JOIN v_season_games AS sg ON sg.season_id == t.season AND sg.started
   GROUP BY ro.player
 ) AS c ON c.player == p.id
-WHERE k.SZN > 0 OR g.GGP > 0;
+LEFT JOIN (
+  SELECT s.commissioner AS player, COUNT(*) AS COM
+  FROM season AS s JOIN v_season_games AS sg ON sg.season_id == s.id AND sg.started
+  WHERE s.commissioner IS NOT NULL GROUP BY s.commissioner
+) AS m ON m.player == p.id
+LEFT JOIN (
+  SELECT name, SUM(role == 'Referee') AS REF, SUM(role == 'Scorekeeper') AS SK FROM v_official GROUP BY name
+) AS o ON o.name == p.name
+WHERE k.SZN > 0 OR g.GGP > 0 OR m.COM > 0 OR o.REF > 0 OR o.SK > 0;
 
 
 -- ---------------------------------------------------------------------------------------------------------------

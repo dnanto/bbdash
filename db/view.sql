@@ -105,4 +105,16 @@ FROM (
 ) AS played
 JOIN player ON player.id == played.player;
 
+-- The referees and scorekeepers of the games played, one row per person and game, as far as they are known by name.
+CREATE VIEW "stats"."v_official" AS
+SELECT o.season_id, o.match_id, o.role, o.slot, player.name
+FROM (
+  SELECT season AS season_id, id AS match_id, 'Referee' AS role, 1 AS slot, referee1 AS player FROM match WHERE played == 1
+  UNION ALL SELECT season, id, 'Referee', 2, referee2 FROM match WHERE played == 1
+  UNION ALL SELECT season, id, 'Scorekeeper', 1, scorekeeper1 FROM match WHERE played == 1
+  UNION ALL SELECT season, id, 'Scorekeeper', 2, scorekeeper2 FROM match WHERE played == 1
+  UNION ALL SELECT season, id, 'Scorekeeper', 3, scorekeeper3 FROM match WHERE played == 1
+) AS o
+JOIN player ON player.id == o.player;
+
 COMMIT;

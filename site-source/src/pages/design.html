@@ -109,7 +109,8 @@ tables and added to the all-time statistics only where a view says so.
 <td align="left">A session of a season, such as Winter 2027</td>
 <td align="left">Year, season (21 spring, 22 summer, 23 autumn, 24
 winter), and session are unique together. A winter is named for the year
-it ends in.</td>
+it ends in. <code>commissioner</code> is the player who ran the league that
+season, on a roster or not, and is empty when not known.</td>
 </tr>
 <tr class="even">
 <td align="left"><code>team</code></td>
@@ -144,7 +145,11 @@ team as Substitute; the database keeps the FREE AGENT name.</td>
 the same season (a trigger rejects anything else).
 <code>championship</code> is 1 for the championship game, 0 for the
 other games of a season that has one, and empty when the season has no
-championship information.</td>
+championship information. <code>recap</code> is the story of the game from
+the weekly league email, where there is one, with the players’ names
+linked to their profiles. <code>referee1</code>, <code>referee2</code>, and
+<code>scorekeeper1</code> to <code>scorekeeper3</code> are players, where they
+are known by name.</td>
 </tr>
 <tr class="odd">
 <td align="left"><code>point</code></td>

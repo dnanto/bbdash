@@ -1,0 +1,21 @@
+issue,table,id,column,old,new
+S12,point,2608,goalie,AJ Bolyard,Spencer Langrock
+S12,point,2609,goalie,AJ Bolyard,Spencer Langrock
+S12,point,2610,goalie,AJ Bolyard,Spencer Langrock
+S12,shot,1358,goalie,AJ Bolyard,Spencer Langrock
+S23,point,1593,EN,1,0
+S23,point,1593,goalie,,Nathan Centofanti
+S24,point,1596,EN,1,0
+S24,point,1596,goalie,,Patrick Joyce
+S25,point,1779,EN,1,0
+S25,point,1779,goalie,,Spencer Langrock
+S26,point,2003,EN,1,0
+S26,point,2003,goalie,,John Ormonde
+S27,point,2227,EN,1,0
+S27,point,2227,goalie,,Simon Guggenheim
+S27,point,2228,EN,1,0
+S27,point,2228,goalie,,Simon Guggenheim
+S28,point,2784,EN,1,0
+S28,point,2784,goalie,,Patrick Joyce
+S30,point,2301,EN,0,1
+S30,point,2301,goalie,Patrick Joyce,

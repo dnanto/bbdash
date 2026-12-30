@@ -1,0 +1,41 @@
+issue,table,id,column,old,new
+O193,point,1856,assist1,David Horner,
+O73,point,1306,shooter,David Horner,Lauren Kirby
+O75,point,1469,shooter,Dan Pall,Paul Seiffert
+O63,point,1974,shooter,Connor Rattey,Colin Barrett
+O64,point,1140,shooter,Nathan Centofanti,Dai Tran-Trong
+O64,point,1140,assist1,Dai Tran-Trong,Nathan Centofanti
+O67,point,632,assist1,,Mike Pawlo
+O69,point,2375,shooter,Katy Meyvn,Paul Fajman
+O69,point,2375,assist1,Paul Fajman,
+O69,point,2375,assist2,Alex Ault,
+O78,point,1525,shooter,Aaron Hopkins,Brett Schneider
+O80,point,956,assist1,Aaron Hopkins,Mike Pawlo
+O145,point,1611,shooter,Tom Zohlen,Ben Overmann
+O145,point,1611,assist1,,Tom Zohlen
+O205,point,2110,assist1,Ryan Schradin,Sarah Schradin
+O227,point,2642,assist1,Hannah Flesch,Hillary Howse
+O12,point,1846,EN,0,1
+O12,point,1846,goalie,Nathan Centofanti,
+O47,point,1581,EN,0,1
+O47,point,1581,goalie,Nathan Centofanti,
+O56,point,1229,id,1229,1228
+O56,point,1228,id,1228,1229
+O85,match,250,game,2,1
+O85,match,249,game,1,2
+O86,match,357,game,2,1
+O86,match,356,game,1,2
+O140,penalty,840,row,,match 285; team 1; offender Lindsey Getches; goalie Spencer Langrock; foul MINOR; duration 2; time 13:23.000
+O141,penalty,511,server,,Caleb Cobb
+O174,penalty,645,time,03:30.000,05:30.000
+O174,point,1904,SH,1,0
+O174,point,1904,EV,0,1
+O175,penalty,601,time,17:10.000,01:10.000
+O175,point,1573,time,,01:01.000
+O192,point,1872,SH,1,0
+O192,point,1872,EV,0,1
+O192,penalty,835,row,Estimated penalty; goal 1872 was at even strength,
+O144,shot,568,SH,8,3
+O144,shot,569,SH,5,4
+O144,shot,570,SH,3,8
+O144,shot,571,SH,4,5

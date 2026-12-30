@@ -1,0 +1,22 @@
+issue,table,id,column,old,new
+O261,match,43,game,1,99
+O261,match,44,game,2,1
+O261,match,43,game,99,2
+O262,match,95,game,1,99
+O262,match,96,game,2,1
+O262,match,95,game,99,2
+O262,match,95,time,20:25,21:25
+O262,match,96,time,21:25,20:25
+O270,shot,377,SH,5,1
+O270,shot,378,SH,7,2
+O270,shot,379,SH,1,5
+O270,shot,380,SH,2,7
+O271,point,803,goalie,370,236
+O271,shot,253,SH,15,14
+O271,shot,1605,row,,match 131; team 1; goalie 236; SH 1
+O274,point,268,goalie,306,
+O274,point,268,EN,0,1
+O274,point,2137,goalie,66,
+O274,point,2137,EN,0,1
+O274,point,2394,goalie,351,
+O274,point,2394,EN,0,1

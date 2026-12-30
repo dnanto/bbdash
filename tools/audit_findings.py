@@ -22,7 +22,8 @@ for m, g, per, teams in c.execute("select match, goalie, period, group_concat(di
     add('error','same goalie scored on by both teams in one period','point','',m,'%s, period %s'%(nm.get(g),per))
 for m, g, sh, ga in c.execute("select s.match, s.goalie, sum(s.SH), (select count(*) from point p where p.match=s.match and p.goalie=s.goalie) from shot s where s.goalie is not null group by 1,2 having (select count(*) from point p where p.match=s.match and p.goalie=s.goalie) > sum(s.SH)"):
     add('error','goalie conceded more goals than shots recorded','shot','',m,'%s: %s goals, %s shots'%(nm.get(g),ga,sh))
-for a,b,d in c.execute("select a.id, b.id, a.date from match a join match b on a.id<b.id and a.date=b.date and (a.home in (b.home,b.away) or a.away in (b.home,b.away))"):
+# (with five teams there were three games a night, so one team played twice: that is no error)
+for a,b,d in c.execute("select a.id, b.id, a.date from match a join match b on a.id<b.id and a.date=b.date and (select count(*) from match x where x.date=a.date and x.season=a.season)<3 and (a.home in (b.home,b.away) or a.away in (b.home,b.away))"):
     add('error','team plays twice on one date','match',a,a,'also match %s (week %s), %s'%(b, mi[b][1], d))
 for a,b,da,db in c.execute("select a.id, b.id, a.date, b.date from match a join match b on a.season=b.season and a.week<b.week and a.date>b.date where a.date is not null and b.date is not null"):
     add('review','later week dated before an earlier week','match',a,a,'week %s on %s, but week %s on %s'%(mi[a][1],da,mi[b][1],db))

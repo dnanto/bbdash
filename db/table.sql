@@ -25,8 +25,12 @@ CREATE TABLE "stats"."season"(
   "year" INTEGER NOT NULL,
   "season" INTEGER NOT NULL CHECK (21 <= season AND season <= 24),
   "session" INTEGER NOT NULL DEFAULT 1 CHECK (session >= 1),
+  "commissioner" INTEGER,   -- the league commissioner, who need not be on a roster; empty when not known
   CONSTRAINT "uq_season_idx"
-    UNIQUE("year","season","session")
+    UNIQUE("year","season","session"),
+  CONSTRAINT "fk_season_commissioner"
+    FOREIGN KEY("commissioner")
+    REFERENCES "player"("id")
 );
 CREATE TABLE "stats"."team"(
   "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
@@ -50,7 +54,6 @@ CREATE TABLE "stats"."roster"(
   "team" INTEGER NOT NULL,
   "player" INTEGER NOT NULL,
   "captain" INTEGER NOT NULL DEFAULT 0 CHECK (captain == 0 OR captain == 1),
-  "commissioner" INTEGER NOT NULL DEFAULT 0 CHECK (commissioner == 0 OR commissioner == 1),   -- 1 league commissioner that season
   CONSTRAINT "uq_roster_idx"
     UNIQUE("team","player"),
   CONSTRAINT "fk_roster_team"
@@ -77,6 +80,17 @@ CREATE TABLE "stats"."match"(
   "meta" TEXT,
   "championship" INTEGER CHECK (championship == 0 OR championship == 1),   -- 1 championship game, 0 another game of a season that has one, NULL no championship information
   "played" INTEGER NOT NULL DEFAULT 0 CHECK (played == 0 OR played == 1),   -- 1 the game was played, 0 it is only scheduled; set to 1 by trigger.sql when a goal, shot or penalty is entered
+  "recap" TEXT CHECK (recap IS NULL OR recap <> ''),   -- the league email's story of the game; a player's name is written [Kirby](player:ID), ID being player.id
+  "referee1" INTEGER,       -- the referees and scorekeepers who are known by name, from the scoresheet or else the league email;
+  "referee2" INTEGER,       -- filled in from the first column on, NULL when not known
+  "scorekeeper1" INTEGER,
+  "scorekeeper2" INTEGER,
+  "scorekeeper3" INTEGER,
+  CONSTRAINT "ck_match_referees"
+    CHECK (referee2 IS NULL OR (referee1 IS NOT NULL AND referee1 <> referee2)),
+  CONSTRAINT "ck_match_scorekeepers"
+    CHECK ((scorekeeper2 IS NULL OR (scorekeeper1 IS NOT NULL AND scorekeeper1 <> scorekeeper2))
+      AND (scorekeeper3 IS NULL OR (scorekeeper2 IS NOT NULL AND scorekeeper3 <> scorekeeper1 AND scorekeeper3 <> scorekeeper2))),
   CONSTRAINT "uq_match_idx"
     UNIQUE("season","week","game"),
   CONSTRAINT "fk_match_home"
@@ -92,7 +106,22 @@ CREATE TABLE "stats"."match"(
     REFERENCES "season"("id"),
   CONSTRAINT "fk_match_rink"
     FOREIGN KEY("rink")
-    REFERENCES "rink"("id")
+    REFERENCES "rink"("id"),
+  CONSTRAINT "fk_match_referee1"
+    FOREIGN KEY("referee1")
+    REFERENCES "player"("id"),
+  CONSTRAINT "fk_match_referee2"
+    FOREIGN KEY("referee2")
+    REFERENCES "player"("id"),
+  CONSTRAINT "fk_match_scorekeeper1"
+    FOREIGN KEY("scorekeeper1")
+    REFERENCES "player"("id"),
+  CONSTRAINT "fk_match_scorekeeper2"
+    FOREIGN KEY("scorekeeper2")
+    REFERENCES "player"("id"),
+  CONSTRAINT "fk_match_scorekeeper3"
+    FOREIGN KEY("scorekeeper3")
+    REFERENCES "player"("id")
 );
 CREATE INDEX "stats"."match.fk_match_home_idx" ON "match" ("home");
 CREATE INDEX "stats"."match.fk_match_away_idx" ON "match" ("away");

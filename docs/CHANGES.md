@@ -1246,3 +1246,172 @@ Placings settled by the consolation game, at SD's request. No data changed; two 
 
 - Home page, at SD's request: the Seasons table also shows the 12 older seasons, Autumn 2010 to Winter 2014, which only have season
   totals. They have no season page, so their links open the season's profile. No data and no schema change.
+
+# Version 0.30.0 (2026-12-29)
+
+- Game recaps, at SD's request: the recaps in the league's emails are shown above the match cards, for 372 of the 546 recorded
+  games (Autumn 2015 to Winter 2027, nearly all of them from 2018 on). A player's name in a recap links to their profile.
+- Schema: new column `match.recap` (text, optional). A name is written `[Kirby](player:ID)`, ID being `player.id`. Every other table, column, and
+  value is unchanged. `history/2026-12-29-recaps/` has the recaps as a table and the script that stores them; use it for new ones too.
+- Where a recap and the recorded game differ, nothing was changed: the list is section 11 of DATA_ISSUES.md.
+- Design page: `recap` described, and the diagram redrawn with it.
+
+# Version 0.30.1 (2026-12-29)
+
+- Data corrections approved by SD: 152 issues found by comparing the database with the league emails and 239 scoresheets (419 changes).
+  `history/2026-12-29-scoresheets/` has every change with its issue number and the script that made them. No schema change.
+- Final scores: matches 301 (4-4, was 3-5), 320 (1-6, was 2-5), 369 (2-1, was 1-0), 408 (6-5, was 5-4), and 512 (6-1, was 5-1). Two of
+  the missing goals had been stored as penalties without a foul.
+- Overtime: the winners of matches 311, 493, and 509 are now in overtime, so their losers get an overtime loss.
+- 2024 Summer: the championship game is match 376 (week 13), not 375. Same champion and runner-up.
+- 2020 Winter: the two games of March 1, 2020, are entered from the league email (matches 547 and 548), with their recaps. Few times, and no
+  assists, goalies, or shots; the order of Gold's first three goals is a guess.
+- Empty net: taken off 13 goals (the two games of the 2026 Autumn finals, and matches 281, 367, and 498) and put on the goals that were scored on one. In
+  match 512 nobody was in net, so all seven goals are empty net.
+- Shots: the two teams' shots were swapped in nine games (and in match 272), which also undoes the raises of December 18 in
+  matches 398 and 429. Missing shots were added, and wrong counts corrected.
+- Goals: scorers, assists, goalies, times, periods, and the order of the goals. Penalties: players, fouls, times, periods, two missing ones, and `scored`
+  for 80 of them.
+- Matches: dates of 364, 365, 368, 369, and 449; the evening times of 2019 Winter; games 1 and 2 the right way around for 346 and 347, and 350 and 351.
+- Players "Will" (Will Eger) and "Collon?" (Colin Barrett) deleted. Extra spaces removed from eight team names.
+- DATA_ISSUES.md: sections 10 and 11 are now one list of what is still open.
+
+# Version 0.30.2 (2026-12-29)
+
+- Data corrections decided by SD: goalies and empty net marks (`history/2026-12-29-goalies/`, 20 changes). No score and no schema change.
+- Match 489: AJ Bolyard was not a goalie in this game. The first three goals and White's first-half shots are now Spencer Langrock's.
+- Seven goals (1593, 1596, 1779, 2003, 2227, 2228, and 2784) are no longer empty net, because the emails say that the scoring team had pulled its
+  own goalie. They are charged to the goalie in net. This replaces the earlier rule for these goals; the others kept by that rule are unchanged.
+- Goal 2301, the overtime winner of match 430, is now empty net, with no goalie.
+
+# Version 0.30.3 (2026-12-30)
+
+- Data corrections approved by SD: the suggested answers for 28 open issues (`history/2026-12-30-decisions/`, 40 changes). Four of them keep the record,
+  and one is not about the database. SD also decided to keep the record in 17 other issues. No final score, standing, or schema change.
+- Scorers: goals 1140, 1306, 1469, 1525, 1611, 1974, and 2375. Assists: goals 632, 956, 1140, 1611, 1856, 2110, 2375, and 2642.
+- Goals 1581 and 1846 are now empty net, with no goalie. In match 220, Gubi's goal comes before Hopkins's.
+- Games 1 and 2 are the other way around in 2022 Spring week 1 (matches 249 and 250) and 2024 Spring week 1 (356 and 357).
+- Penalties: 840 added (Getches, match 285: no period, and the foul is not known, so MINOR), 835 deleted (an estimate), 645 begins at 5:30, 601 at
+  1:10, and Caleb Cobb served 511. Goals 1872 and 1904 are therefore even strength.
+- Goal 1573 (match 275, power play) now has the time 1:01. It is an estimate: the goal ended penalty 601, and came between 1:10 and 0:52.
+- Match 249: the two teams' shots were swapped.
+
+# Version 0.30.4 (2026-12-30)
+
+- Data correction given by SD (`history/2026-12-30-order/`): Nathan Hauke's goal 1117 (match 198) was at 7:08, not 17:08. The goals of that game are now
+  in clock order. No score or game-winning goal changes.
+
+# Version 0.30.5 (2026-12-30)
+
+- Data correction approved by SD (`history/2026-12-30-shots/`): Orange had 9 shots in the first period of match 249, not 8, as tallied on the scoresheet.
+
+# Version 0.30.6 (2026-12-30)
+
+- Data addition decided by SD (`history/2026-12-30-substitute/`): Ryan Schradin is a substitute in 2014 Winter, on the new team FREE AGENT 2014-24-1
+  (team 1001, roster 2868), with the four goalie lines that had no place: 4 wins, 1 loss, and 9 goals against. The site counts 5 games and one more
+  season for Schradin.
+
+# Version 0.30.7 (2026-12-30)
+
+- Data corrections decided by SD (`history/2026-12-30-emails/`, 16 changes). Three scores change, and no champion.
+- Match 329 is a 3-3 tie, not a 4-2 win for Green: goal 1837 (Kamphaus) is White's, on Langrock. Green's record in 2023 Autumn is 7-0-1.
+- Match 326 is 8-0: goal 1826 is Kamphaus's, and Kamphaus's empty net goal at the end is added (2927, no time).
+- Match 288 is 5-2: a Green goal by UNKNOWN is added (no time), and it comes before Cavallon's. The ids of the last goals moved.
+- Match 496: goals 2655 and 2656 are no longer empty net, and are charged to Langrock.
+- Goal 839 was at 12:55, not 2:55. The first assist of goal 2182 is UNKNOWN, and the player "John" (179) is deleted.
+
+# Version 0.30.8 (2026-12-30)
+
+- Data corrections decided by SD (`history/2026-12-30-names/`, 8 changes). No score, standing, or game-winning goal changes.
+- Goal 534 was at 0:24, not 6:24. The scorer and the assist of goals 1682 and 1305 are swapped: Mullady from Bort, and Sun from Dai Tran-Trong.
+  Goal 1226 is Colin Barrett's.
+- Two names in the recaps now have links: Kasey Kirby (match 268) and Joe Nudi III (match 211, inferred).
+
+# Version 0.31.0 (2026-12-30)
+
+Referees and scorekeepers, asked for by SD, with badges for them and for the other roles.
+
+## Database
+- `match` has five new columns: `referee1`, `referee2`, and `scorekeeper1` to `scorekeeper3`. Each is a player or empty. They are
+  filled in from the first column on, and nobody is named twice in one role (`ck_match_referees`, `ck_match_scorekeepers`).
+  The same person can be a referee and a scorekeeper of one game. A player who is named there can't be deleted.
+- 351 games have a referee and 196 a scorekeeper, from the sheet "Referees and scorekeepers" of the issues workbook. The
+  scoresheet is followed where it names somebody (163 and 98 games), otherwise the assignment in the league email. An emailed name
+  is left out when it was a backup or an option, and in 17 cases because the person has a goal, assist, penalty, or time
+  in net in that same game. Record: `history/2026-12-30-officials/`.
+- New view `v_official`: one row per person, role, and game. `v_player_role` has two new columns, `REF` and `SK`.
+- `tools/test_triggers.py`: 6 new tests, 37 in all.
+- No goal, shot, penalty, or score changed.
+
+## Site
+- A line above each match card names the referees and scorekeepers, with links to their profiles.
+- Stats, ROLES tab: games as referee and as scorekeeper. A player's profile shows both beside their name.
+- Record a game: five optional fields for them. A name must be in the database.
+- 12 new badges on the runner cards: Every role, Championship captain, 5 seasons as captain, Captain, Commissioner,
+  50 games as referee, 10 games as referee, 10 games as scorekeeper, Behind the scenes, Referee, Scorekeeper, and Both ends of
+  the rink. Nobody has Commissioner until `roster.commissioner` is filled in.
+- A runner card now shows up to ten badges, not eight, so that the new ones hide fewer of the old ones.
+
+# Version 0.31.1 (2026-12-30)
+
+- "Laux" as referee on four scoresheets is Dave Laux (SD): matches 306, 379, 477, and 498 name Dave as the second referee.
+  "Laux" as scorekeeper on four others (424, 429, 447, and 504) stays empty, because nobody knows which Laux it was.
+  Record: `history/2026-12-30-laux/`.
+
+# Version 0.31.2 (2026-12-30)
+
+- Recaps, referees, and scorekeepers from a second batch of league emails, March 2014 to December 2016 (`history/2026-12-30-messages/`).
+- 38 more games have a recap: 412 of 548. They are in 2014 Autumn to 2017 Winter.
+- 90 games of the same seasons have their referees or scorekeepers, from the assignments in the emails: 406 games now have a referee and 284
+  a scorekeeper. Names that were only a backup or an option, and three people who played in the game themselves, are left out.
+- Only empty fields were filled in. No goal, shot, penalty, or score changed.
+
+# Version 0.31.3 (2026-12-30)
+
+- Recaps, referees, and scorekeepers from a third batch of league emails, September 2013 to November 2026
+  (`history/2026-12-30-messages-2/`).
+- 38 more games have a recap: 450 of 548. They are from 2017 Summer to 2022 Autumn.
+- 24 more games have their referees or scorekeepers, from the assignments in the emails: 424 games now have a referee and 306 a
+  scorekeeper. Where a scoresheet already named the people, the scoresheet was kept.
+- Only empty fields were filled in. No goal, shot, penalty, or score changed.
+
+# Version 0.31.4 (2026-12-30)
+
+Data from the league emails, approved by SD (`history/2026-12-30-gaps/`, with every change in `changes.csv`).
+
+- 2018 Autumn: the championship game is added (match 549). Game Overmann beat Kylo Ren's High Pants 3-2 in overtime. The order of the
+  first four goals, the times, the goalies, and which of Kirby's goals Negrón assisted are not known.
+- 190 dates, 371 start times, and 206 rinks are filled in. Kettler Capitals Iceplex and Herbert Wells Ice Rink are new.
+- 57 captains from 2013 Autumn to 2019 Winter, and the commissioners of all but a few seasons.
+- 2014 Spring: the season records of the other five teams.
+- Match 470: Langrock was in Black's net and Guggenheim in Yellow's. Karash did not play.
+- Match 256: goal 1469 is Dan Pall's again (it was changed in 0.30.3). Match 165: Langrock's goal and Laux's penalty are in period 2.
+- Match 65: the winner came in the second overtime. Match 51: goal 327 is a power-play goal, and penalty 156 is tripping.
+- Matches 107 and 108 swapped game numbers.
+- `tools/audit_findings.py` accepts a team that plays twice on a night of three games (2015 Winter and 2018 Spring, five teams).
+
+# Version 0.32.0 (2026-12-30)
+
+- The commissioner is now a column of the season, `season.commissioner` (a player id, empty when not known), so a commissioner need
+  not be on a roster (SD's rule). `roster.commissioner` is gone, and `tools/rebuild_db.py` moves its marks when it reads an older database.
+- `v_player_role` counts from the new column, and also lists a person whose only role is commissioner.
+- New season page: one Commissioner field for the season replaces the "Comm." button of each player.
+- Data: Sean Greeney is the commissioner of 2016 Autumn (`history/2026-12-30-commissioners/`). 2017 Summer, 2018 Autumn, and 2019 Winter
+  are not known.
+
+# Version 0.32.1 (2026-12-30)
+
+- Reference, Design tab: the entity-relationship diagram shows `season.commissioner` and the referees and scorekeepers of a match
+  (missing since 0.31.0), and the table list describes the commissioner.
+- `tools/check_diagram.py` compares the diagram's source with the database. The GitHub Pages workflow runs it.
+
+# Version 0.32.2 (2026-12-30)
+
+Data corrections approved by SD (`history/2026-12-30-last-calls/`).
+
+- Matches 43 and 44 (2015 Autumn, week 6) and 95 and 96 (2016 Autumn, week 6) swapped game numbers.
+- Match 192: the two teams' shots were the wrong way around. Weber has 12 saves on 12 shots.
+- Match 131: Logan Bair was in net for Mullady's goal, with one shot. Weber keeps the other 14 shots.
+- Match cards: a goalie's saves now leave out empty net goals and goals charged to another goalie, as the goalie statistics
+  always did. Before, every goal of the other team counted against each goalie.
+- Goals 268, 2137, and 2394, overtime winners in games without goalies in overtime, are empty net.

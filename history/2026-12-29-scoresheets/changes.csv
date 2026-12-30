@@ -1,0 +1,420 @@
+issue,table,id,column,old,new
+O1,penalty,662,row,Not a penalty: Bowman's goal at 1:45,
+O1,penalty,663,row,Not a penalty: Getches's goal at 0:37,
+O1,point,2907,row,,match 369; team 1; shooter John Bowman; period 2; time 01:45.000; EV 1; EN 1
+O1,point,2908,row,,match 369; team 2; shooter Lindsey Getches; period 2; time 00:37.000; EV 1
+O2,penalty,687,row,Not a penalty: Fastovsky's goal at 3:30,
+O2,penalty,688,row,Not a penalty: Connor Rattey's goal at 1:55,
+O2,point,2909,row,,match 408; team 1; shooter Oleg Fastovsky; goalie Nathan Centofanti; period 2; time 03:30.000; EV 1
+O2,point,2910,row,,match 408; team 2; shooter Connor Rattey; goalie AJ Bolyard; period 2; time 01:55.000; EV 1
+O6,point,1797,team,1,2
+O6,point,1797,goalie,Spencer Langrock,Patrick Joyce
+O7,point,1716,team,2,1
+O7,point,1716,goalie,,Nathan Centofanti
+O18,point,2735,goalie,Spencer Langrock,
+O18,point,2736,goalie,Spencer Langrock,
+O18,point,2739,goalie,David Cook,
+O18,point,2735,EN,0,1
+O18,point,2736,EN,0,1
+O18,point,2737,EN,0,1
+O18,point,2738,EN,0,1
+O18,point,2739,EN,0,1
+O18,point,2740,EN,0,1
+O236,point,2736,period,,1
+O236,point,2737,period,,1
+O236,point,2738,period,,2
+O236,point,2739,period,,2
+O236,point,2740,period,,2
+O4,point,2911,row,,match 512; team 1; shooter John Bowman; assist1 Kasey Kirby; period 2; EV 1; EN 1
+"O4, O236",point,2739,id,2739,2738
+"O4, O236",point,2738,id,2738,2739
+"O4, O236",point,2911,id,2911,2740
+"O4, O236",point,2740,id,2740,2911
+O8,point,1328,goalie,Aaron Vivian,
+O8,point,1328,EN,0,1
+O9,point,1500,goalie,Patrick Joyce,
+O9,point,1500,EN,0,1
+O10,point,1638,goalie,AJ Bolyard,
+O10,point,1638,EN,0,1
+O11,point,1645,goalie,Patrick Joyce,
+O11,point,1645,EN,0,1
+O13,point,2091,goalie,Spencer Langrock,
+O13,point,2091,EN,0,1
+O14,point,2459,goalie,Phil Karash,
+O14,point,2459,EN,0,1
+O15,point,2002,goalie,Patrick Joyce,
+O15,point,2002,EN,0,1
+O16,point,1860,goalie,Nathan Centofanti,
+O16,point,1860,EN,0,1
+O17,point,2213,goalie,Patrick Joyce,
+O17,point,2213,EN,0,1
+O211,point,2268,goalie,Patrick Joyce,
+O211,point,2268,EN,0,1
+O48,point,2873,EN,1,0
+O48,point,2873,goalie,,John Ormonde
+O48,point,2874,EN,1,0
+O48,point,2874,goalie,,John Ormonde
+O48,point,2876,EN,1,0
+O48,point,2876,goalie,,John Ormonde
+O48,point,2879,EN,1,0
+O48,point,2879,goalie,,John Ormonde
+O48,point,2875,EN,1,0
+O48,point,2875,goalie,,Patrick Joyce
+O48,point,2877,EN,1,0
+O48,point,2877,goalie,,Patrick Joyce
+O48,point,2878,EN,1,0
+O48,point,2878,goalie,,Patrick Joyce
+O49,point,2880,EN,1,0
+O49,point,2880,goalie,,John Ormonde
+O49,point,2881,EN,1,0
+O49,point,2881,goalie,,John Ormonde
+O49,point,2882,EN,1,0
+O49,point,2882,goalie,,John Ormonde
+O52,point,2663,EN,1,0
+O52,point,2663,goalie,,David Cook
+O54,point,1995,EN,1,0
+O54,point,1995,goalie,,John Ormonde
+O53,point,1599,EN,1,0
+O53,point,1599,assist1,Spencer Langrock,Will Weiler
+O53,point,1599,goalie,,Spencer Langrock
+O19,point,1760,period,2,3
+O20,point,2636,period,2,3
+O21,point,1900,period,1,2
+O21,point,1900,time,18:54.000,18:45.000
+O22,point,2354,period,2,1
+O23,point,1442,time,19:00.000,01:00.000
+O24,point,2142,id,2142,2141
+O24,point,2141,id,2141,2142
+O25,point,2474,time,09:06.000,04:06.000
+O26,point,2748,time,01:49.000,00:49.000
+O27,point,2106,time,04:42.000,14:42.000
+O28,point,2817,time,17:55.000,12:55.000
+O29,point,2378,time,15:21.000,18:21.000
+O30,point,948,id,948,946
+O30,point,946,id,946,947
+O30,point,947,id,947,948
+O31,point,1077,period,1,2
+O31,point,1078,period,1,2
+O31,point,1079,period,1,2
+O31,point,1080,period,1,2
+O58,point,1882,time,01:20.000,17:20.000
+O131,point,1649,time,07:12.000,09:12.000
+O132,point,1651,time,00:00.170,00:17.000
+O133,point,1652,time,17:47.000,19:47.000
+O134,point,1605,time,14:17.000,14:47.000
+O147,point,1592,time,,12:10.000
+O147,point,1593,time,,00:21.000
+O148,point,1597,time,09:10.000,19:10.000
+O148,point,1597,assist1,,Brad Sarnell
+O156,point,1921,period,1,2
+O156,point,1921,time,00:50.000,
+O156,point,1922,time,16:17.000,02:38.000
+O177,point,1868,period,1,2
+O177,point,1868,time,07:20.000,16:52.000
+O177,point,1869,time,15:05.000,13:40.000
+O177,point,1870,time,09:55.000,05:25.000
+O179,point,1855,time,03:27.000,05:27.000
+O180,point,2207,time,14:54.000,01:54.000
+O187,point,2029,time,16:25.000,16:15.000
+O206,point,2231,time,06:25.000,06:52.000
+O207,point,2270,time,09:23.000,09:27.000
+O208,point,2273,time,02:50.000,02:56.000
+O209,point,2430,time,05:55.000,05:59.000
+O231,point,2516,time,05:30.000,05:36.000
+O232,point,2627,time,01:28.000,01:48.000
+O233,point,2675,time,17:40.000,17:46.000
+O234,point,2756,time,13:50.000,13:58.000
+O252,point,2826,time,12:18.000,12:10.000
+O253,point,2875,time,18:01.000,18:04.000
+O237,point,2715,goalie,Patrick Joyce,David Cook
+O237,point,2716,goalie,Patrick Joyce,David Cook
+O237,point,2720,goalie,Patrick Joyce,David Cook
+O237,point,2717,goalie,David Cook,Spencer Langrock
+O237,point,2718,goalie,David Cook,Spencer Langrock
+O237,point,2719,goalie,David Cook,Spencer Langrock
+O237,shot,1440,goalie,David Cook,Spencer Langrock
+O237,shot,1441,goalie,Patrick Joyce,David Cook
+O237,shot,1442,goalie,David Cook,Spencer Langrock
+O237,shot,1443,goalie,Patrick Joyce,David Cook
+O230,point,2719,time,,08:49.000
+O230,point,2720,time,08:19.000,06:10.000
+O32,point,2721,period,2,3
+O32,point,2721,time,06:10.000,
+O32,point,2721,goalie,David Cook,
+O32,point,2721,EN,0,1
+O32,point,2721,assist1,John Bowman,Alex Fletcher
+O32,point,2721,assist2,,John Bowman
+O34,point,1859,shooter,Will,Will Eger
+O35,point,2184,shooter,John,John Lemen
+O62,point,1890,shooter,Aaron Hopkins,Brett Schneider
+O65,point,1909,shooter,Christian Stole,Tim Kamphaus
+O65,point,1909,assist1,,Alex Fletcher
+O65,point,1910,shooter,Christian Stole,Connor Rattey
+O65,point,1910,assist1,Alex Fletcher,
+O66,point,1559,shooter,Jay Fonville,Jay Shalaty
+O66,point,1559,period,1,2
+O66,point,1559,time,09:10.000,09:33.000
+O72,point,2151,shooter,David Horner,Vincent Angotti
+O72,point,2151,assist1,Brad Lintner,David Horner
+O72,point,2151,assist2,,Brad Lintner
+O77,point,1854,shooter,David Horner,Kasey Kirby
+O135,point,1497,assist1,Brett Schneider (Bort),Brett Schneider
+O136,point,1619,assist2,,Connor Rattey
+O154,point,1908,assist1,Brett Schneider,Aaron Bill
+O162,point,1751,assist1,Kevin Laux,Tara Laux
+O163,point,1761,assist1,,Alex Fletcher
+O163,point,1761,assist2,,Jay Shalaty
+O166,point,1809,assist1,Alex Fletcher,Dan Negrón
+O166,point,1810,assist1,Dave Laux,Alex Fletcher
+O166,point,1811,assist1,Adam Goldstein,Dave Laux
+O166,point,1812,assist1,,Adam Goldstein
+O168,point,1823,assist1,Scott Baker,
+O168,point,1824,assist1,,Scott Baker
+O171,point,1832,shooter,Adam Kleven,Adam Goldstein
+O171,point,1832,time,12:36.000,12:26.000
+O172,point,1879,assist1,,Spencer Langrock
+O178,point,1869,assist2,,Vincent Angotti
+O181,point,2144,assist2,,Mike Campbell
+O182,point,1995,assist1,,Scott Baker
+O182,point,1995,assist2,,John Bowman
+O183,point,2032,assist1,Scott Baker,Nathan Centofanti
+O183,point,2032,assist2,,Scott Baker
+O185,point,2026,assist2,,Connor Rattey
+O201,point,2105,assist2,,Vincent Angotti
+O202,point,2277,assist1,Craig Klueber,
+O203,point,2407,assist1,,Michelle Nudi
+O204,point,2454,assist2,Mike Campbell,
+O204,point,2455,assist2,,Mike Campbell
+O224,point,2495,assist1,Kasey Kirby,Katy Meyvn
+O225,point,2707,assist2,,Brad Sarnell
+O225,point,2709,assist2,,Vincent Angotti
+O242,point,2807,assist2,Charlie Sun,Char Saintilus
+O243,point,2323,assist2,,Kasey Kirby
+O36,penalty,657,offender,Collon?,Colin Barrett
+O34,player,392,row,Will,
+O36,player,86,row,Collon?,
+O37,match,191,time,09:15,21:15
+O37,match,192,time,10:00,22:00
+O37,match,193,time,09:15,21:15
+O37,match,194,time,10:00,22:00
+O37,match,195,time,09:15,21:15
+O37,match,196,time,10:00,22:00
+O37,match,197,time,09:15,21:15
+O37,match,198,time,10:00,22:00
+O37,match,199,time,09:15,21:15
+O37,match,200,time,10:00,22:00
+O37,match,201,time,09:15,21:15
+O37,match,202,time,10:00,22:00
+O38,match,364,date,2024-03-27,2024-03-26
+O38,match,365,date,2024-03-27,2024-03-26
+O39,match,368,date,2024-04-17,2024-04-16
+O39,match,369,date,2024-04-17,2024-04-16
+O216,match,449,date,2025-05-25,2025-05-27
+O40,match,347,game,2,1
+O40,match,346,game,1,2
+O41,match,351,game,2,1
+O41,match,350,game,1,2
+O189,match,375,championship,1,0
+O189,match,376,championship,0,1
+O42,penalty,658,offender,UNKNOWN,Spencer Langrock
+O43,penalty,547,offender,UNKNOWN,Bill Oehlschlager
+O130,penalty,579,time,09:31.000,08:31.000
+O137,penalty,582,time,,11:11.000
+O146,penalty,600,period,1,2
+O146,penalty,833,row,"Estimated penalty; the real one is Zohlen's, 600",
+O153,penalty,646,foul,HIGH STICKING,INTERFERENCE
+O155,penalty,838,row,,match 351; team 2; offender Bill Oehlschlager; goalie Patrick Joyce; foul INTERFERENCE; duration 2; period 1; time 00:40.000; scored 0
+O157,penalty,839,row,,match 352; team 2; offender Tom Zohlen; goalie Patrick Joyce; foul TRIPPING; duration 2; period 2; time 10:36.000; scored 0
+O158,penalty,648,time,03:30.000,04:47.000
+O158,point,1929,SH,1,0
+O158,point,1929,EV,0,1
+O160,penalty,650,period,1,2
+O161,penalty,613,time,16:59.000,16:45.000
+O165,penalty,630,offender,Craig Klueber,Connor Rattey
+O165,penalty,630,time,,10:40.000
+O167,penalty,623,server,,Brad Sarnell
+O167,penalty,631,server,,Dave Laux
+O169,penalty,632,time,10:43.000,06:20.000
+O170,penalty,634,offender,UNKNOWN,Dan Negrón
+O188,penalty,667,period,2,1
+O190,penalty,678,period,,1
+O212,penalty,711,period,2,1
+O213,penalty,745,time,04:30.000,03:40.000
+O214,penalty,742,time,14:15.000,14:30.000
+O249,penalty,820,foul,TRIPPING,ROUGHING
+O250,penalty,722,scored,0,1
+O251,penalty,837,offender,UNKNOWN,BENCH
+O251,penalty,837,foul,MINOR,TOO MANY MEN ON THE ICE
+O139,penalty,579,scored,,1
+O139,penalty,592,scored,,1
+O139,penalty,593,scored,,1
+O139,penalty,582,scored,,0
+O139,penalty,587,scored,,0
+O139,penalty,588,scored,,0
+O139,penalty,590,scored,,0
+O139,penalty,591,scored,,0
+O139,penalty,594,scored,,0
+O139,penalty,595,scored,,0
+O173,penalty,600,scored,,1
+O173,penalty,601,scored,,1
+O173,penalty,612,scored,,1
+O173,penalty,616,scored,,1
+O173,penalty,617,scored,,1
+O173,penalty,644,scored,,1
+O173,penalty,646,scored,,1
+O173,penalty,649,scored,,1
+O173,penalty,596,scored,,0
+O173,penalty,597,scored,,0
+O173,penalty,598,scored,,0
+O173,penalty,599,scored,,0
+O173,penalty,602,scored,,0
+O173,penalty,603,scored,,0
+O173,penalty,604,scored,,0
+O173,penalty,613,scored,,0
+O173,penalty,614,scored,,0
+O173,penalty,615,scored,,0
+O173,penalty,618,scored,,0
+O173,penalty,619,scored,,0
+O173,penalty,620,scored,,0
+O173,penalty,621,scored,,0
+O173,penalty,622,scored,,0
+O173,penalty,623,scored,,0
+O173,penalty,624,scored,,0
+O173,penalty,625,scored,,0
+O173,penalty,626,scored,,0
+O173,penalty,628,scored,,0
+O173,penalty,629,scored,,0
+O173,penalty,630,scored,,0
+O173,penalty,631,scored,,0
+O173,penalty,632,scored,,0
+O173,penalty,635,scored,,0
+O173,penalty,647,scored,,0
+O173,penalty,648,scored,,0
+O173,penalty,650,scored,,0
+O191,penalty,639,scored,,1
+O191,penalty,643,scored,,1
+O191,penalty,660,scored,,1
+O191,penalty,665,scored,,1
+O191,penalty,674,scored,,1
+O191,penalty,681,scored,,1
+O191,penalty,689,scored,,1
+O191,penalty,690,scored,,1
+O191,penalty,636,scored,,0
+O191,penalty,637,scored,,0
+O191,penalty,638,scored,,0
+O191,penalty,640,scored,,0
+O191,penalty,641,scored,,0
+O191,penalty,659,scored,,0
+O191,penalty,664,scored,,0
+O191,penalty,666,scored,,0
+O191,penalty,667,scored,,0
+O191,penalty,668,scored,,0
+O191,penalty,669,scored,,0
+O191,penalty,670,scored,,0
+O191,penalty,671,scored,,0
+O191,penalty,672,scored,,0
+O191,penalty,673,scored,,0
+O191,penalty,675,scored,,0
+O191,penalty,676,scored,,0
+O191,penalty,677,scored,,0
+O191,penalty,678,scored,,0
+O191,penalty,679,scored,,0
+O191,penalty,680,scored,,0
+O215,penalty,682,scored,,1
+O215,penalty,684,scored,,1
+O215,penalty,685,scored,,1
+O215,penalty,683,scored,,0
+O186,point,2029,goalie,Simon Guggenheim,Patrick Joyce
+O186,point,2030,goalie,Simon Guggenheim,Patrick Joyce
+O186,point,2031,goalie,Simon Guggenheim,Patrick Joyce
+O186,shot,937,goalie,Simon Guggenheim,Patrick Joyce
+O186,shot,938,goalie,Simon Guggenheim,Patrick Joyce
+O152,shot,843,goalie,Nathan Centofanti,Patrick Joyce
+O152,shot,844,goalie,Nathan Centofanti,Patrick Joyce
+O152,shot,845,goalie,Spencer Langrock,Jesse Lehman
+O152,shot,846,goalie,Spencer Langrock,Jesse Lehman
+O138,shot,1592,row,,match 241; team 1; goalie Sean Greeney; SH 23
+O138,shot,1593,row,,match 241; team 2; goalie Patrick Joyce; SH 10
+O149,shot,1594,row,,match 281; team 2; goalie Nathan Centofanti; SH 4; period 1
+O149,shot,1595,row,,match 281; team 2; goalie Nathan Centofanti; SH 3; period 2
+O149,shot,1596,row,,match 281; team 1; goalie Spencer Langrock; SH 11; period 1
+O149,shot,1597,row,,match 281; team 1; goalie Spencer Langrock; SH 3; period 2
+O151,shot,1598,row,,match 344; team 1; goalie Jesse Lehman; SH 15
+O151,shot,1599,row,,match 344; team 2; goalie Nathan Centofanti; SH 18
+O220,shot,1600,row,,match 484; team 2; SH 1; period 2
+O241,shot,1601,row,,match 445; team 2; SH 1; period 3
+O241,shot,1602,row,,match 446; team 1; SH 2; period 3
+O150,shot,638,SH,5,8
+O150,shot,639,SH,2,4
+O150,shot,640,SH,8,5
+O150,shot,641,SH,4,2
+O159,shot,878,SH,8,4
+O164,shot,758,SH,9,4
+O184,shot,946,SH,14,9
+O194,shot,1010,SH,13,1
+O194,shot,1011,SH,7,5
+O194,shot,1012,SH,1,13
+O194,shot,1013,SH,5,7
+O195,shot,1015,SH,8,2
+O195,shot,1017,SH,5,8
+O196,shot,1116,SH,7,1
+O196,shot,1117,SH,3,7
+O196,shot,1118,SH,6,1
+O196,shot,1119,SH,1,6
+O197,shot,1110,SH,3,5
+O197,shot,1111,SH,5,3
+O198,shot,1196,SH,9,7
+O198,shot,1197,SH,7,9
+O198,shot,1198,SH,11,7
+O198,shot,1199,SH,7,11
+O199,shot,1244,SH,7,9
+O199,shot,1245,SH,9,7
+O199,shot,1246,SH,5,7
+O199,shot,1247,SH,7,5
+O200,shot,1022,SH,5,6
+O200,shot,1024,SH,6,7
+O218,shot,1325,SH,6,9
+O218,shot,1326,SH,9,6
+O218,shot,1327,SH,5,4
+O218,shot,1328,SH,4,5
+O219,shot,1407,SH,4,1
+O219,shot,1408,SH,1,4
+O219,shot,1409,SH,3,4
+O219,shot,1410,SH,4,3
+O220,shot,1339,SH,2,4
+O220,shot,1340,SH,5,7
+O221,shot,1323,SH,8,2
+O222,shot,1336,SH,10,9
+O223,shot,1312,SH,8,9
+O238,shot,1568,SH,6,2
+O238,shot,1569,SH,2,6
+O238,shot,1570,SH,4,5
+O238,shot,1571,SH,5,4
+O239,shot,1474,SH,8,9
+O240,shot,1476,SH,,8
+O240,shot,1477,SH,,16
+O44,match,547,row,,season 29; home 130; away 128; rink 2; week 4; game 1; date 2020-03-01; time 21:00
+O44,point,2912,row,,match 547; team 2; shooter Tim Stoutzenberger; period 1; EV 1
+O44,point,2913,row,,match 547; team 2; shooter Tim Stoutzenberger; period 1; EV 1
+O44,point,2914,row,,match 547; team 2; shooter Nathan Hauke; period 1; EV 1
+O44,point,2915,row,,match 547; team 1; shooter Brett Schneider; period 1; EV 1
+O44,point,2916,row,,match 547; team 2; shooter Michael McVay; period 1; EV 1
+O44,point,2917,row,,match 547; team 2; shooter Mike Pawlo; period 1; EV 1
+O44,point,2918,row,,match 547; team 1; shooter Charlie Sun; period 2; time 01:00.000; EV 1
+O44,match,548,row,,season 29; home 127; away 129; rink 2; week 4; game 2; date 2020-03-01; time 22:00
+O44,point,2919,row,,match 548; team 1; shooter Tim Kamphaus; period 1; EV 1
+O44,point,2920,row,,match 548; team 1; shooter Danny Ferry; period 1; EV 1
+O44,point,2921,row,,match 548; team 1; shooter Benny Docter; period 2; EV 1
+O44,point,2922,row,,match 548; team 1; shooter Tim Kamphaus; period 2; EV 1
+O44,point,2923,row,,match 548; team 1; shooter Danny Ferry; period 2; EV 1
+O44,point,2924,row,,match 548; team 2; shooter Kasey Kirby; period 2; EV 1
+O44,point,2925,row,,match 548; team 2; shooter Kasey Kirby; period 2; EV 1
+O44,point,2926,row,,match 548; team 1; shooter Benny Docter; period 2; EV 1
+O45,team,145,name,Pumpkin Spiced Shalaty ,Pumpkin Spiced Shalaty
+O45,team,149,name,A Green Team Has No Name ,A Green Team Has No Name
+O45,team,174,name,Tilvegas Broomball Club,Tilvegas Broomball Club
+O45,team,179,name,Joyce's Choice Summertime Warriors ,Joyce's Choice Summertime Warriors
+O45,team,182,name,Red Red Wine(d Up and Shoot) ,Red Red Wine(d Up and Shoot)
+O45,team,203,name,Death to Squirrels ,Death to Squirrels
+O45,team,215,name,Mad Mach: Fuschia Road ,Mad Mach: Fuschia Road
+O45,team,216,name,Broomdock Saints ,Broomdock Saints

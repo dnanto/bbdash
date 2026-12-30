@@ -67,6 +67,19 @@ tests += [
   ('match changed to one team twice', f'UPDATE match SET away = home WHERE id = {g[1]}', False),
   ('match moved to a team of another season', f'UPDATE match SET away = {other_season} WHERE id = {g[1]}', False),
 ]
+# referees and scorekeepers: players, filled in from the first column on, nobody twice in the same role
+p1, p2 = [r[0] for r in c.execute("SELECT id FROM player ORDER BY id LIMIT 2")]
+def officials(**k):
+    v = {f: k.get(f, 'NULL') for f in ('referee1', 'referee2', 'scorekeeper1', 'scorekeeper2', 'scorekeeper3')}
+    return 'UPDATE match SET ' + ', '.join(f'{f} = {x}' for f, x in v.items()) + f' WHERE id = {g[1]}'
+tests += [
+  ('two referees and a scorekeeper',  officials(referee1=p1, referee2=p2, scorekeeper1=p1), True, f"SELECT COUNT(*) = 3 FROM v_official WHERE match_id = {g[1]}"),
+  ('second referee without a first',  officials(referee2=p2), False),
+  ('same referee twice',              officials(referee1=p1, referee2=p1), False),
+  ('third scorekeeper without a second', officials(scorekeeper1=p1, scorekeeper3=p2), False),
+  ('same scorekeeper twice',          officials(scorekeeper1=p1, scorekeeper2=p2, scorekeeper3=p1), False),
+  ('referee who is not a player',     officials(referee1=999999), False),
+]
 bad = 0
 for name, sql, ok, *after in tests:
     c.execute('SAVEPOINT t')

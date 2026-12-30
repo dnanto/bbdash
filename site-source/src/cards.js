@@ -488,7 +488,7 @@ function runnerCard(name) {
   }
   var back = '<div style="width:500px;height:700px;box-sizing:border-box;border-radius:24px;background:#14213D;color:#fff;border:1px solid rgba(255,255,255,.12);overflow:hidden">\n' +
     '<div style="height:5px;background:#5EEAD4"></div>\n' +
-    '<div style="height:695px;box-sizing:border-box;padding:20px 24px 22px;display:flex;flex-direction:column;gap:16px">\n' +
+    '<div style="height:695px;box-sizing:border-box;padding:20px 24px 22px;display:flex;flex-direction:column;gap:' + (earned.length > 8 ? 14 : 16) + 'px">\n' +
     '<div style="display:flex;justify-content:space-between;align-items:baseline">\n' +
     '<h1' + cGo(cProfile(name)) + ' style="margin:0;font-family:\'Space Grotesk\',Inter,sans-serif;font-size:24px;font-weight:700">' + pyE(name) + '</h1>\n' +
     '<span class="k" style="color:#5EEAD4">RUNNER</span>\n' +

@@ -79,6 +79,8 @@
       "       COALESCE(ac.a1_open, 0) AS a1_open, COALESCE(ac.a2_open, 0) AS a2_open, COALESCE(ac.a1_tying, 0) AS a1_tying, COALESCE(ac.a2_tying, 0) AS a2_tying,",
       "       COALESCE(ac.a1_go_ahead, 0) AS a1_go_ahead, COALESCE(ac.a2_go_ahead, 0) AS a2_go_ahead, COALESCE(ac.a1_gw, 0) AS a1_gw, COALESCE(ac.a2_gw, 0) AS a2_gw,",
       "       COALESCE(so.P, 0) AS sub_rec_P, COALESCE(so.subP, 0) AS sub_P,",
+      "       COALESCE(pr.GGP, 0) AS net_games, COALESCE(pr.CAP, 0) AS captain_seasons, COALESCE(pr.CAPCH, 0) AS captain_titles, COALESCE(pr.COM, 0) AS commissioner_seasons,",
+      "       COALESCE(pr.REF, 0) AS referee_games, COALESCE(pr.SK, 0) AS scorekeeper_games,   -- the other roles (v_player_role)",
       "       -- point_kinds: how many of the 8 kinds of goal (EV, PP, SH, EN; opening, tying, go-ahead, game-winning) they have a point on",
       "       (COALESCE(gt.ev, 0) + COALESCE(ac.a1_ev, 0) + COALESCE(ac.a2_ev, 0) > 0) + (COALESCE(gt.pp, 0) + COALESCE(ac.a1_pp, 0) + COALESCE(ac.a2_pp, 0) > 0) + (COALESCE(gt.sh, 0) + COALESCE(ac.a1_sh, 0) + COALESCE(ac.a2_sh, 0) > 0) + (COALESCE(gt.en, 0) + COALESCE(ac.a1_en, 0) + COALESCE(ac.a2_en, 0) > 0) +",
       "       (COALESCE(mo.OPEN, 0) + COALESCE(ac.a1_open, 0) + COALESCE(ac.a2_open, 0) > 0) + (COALESCE(mo.TYG, 0) + COALESCE(ac.a1_tying, 0) + COALESCE(ac.a2_tying, 0) > 0) + (COALESCE(mo.GAG, 0) + COALESCE(ac.a1_go_ahead, 0) + COALESCE(ac.a2_go_ahead, 0) > 0) + (COALESCE(gw.GWG, 0) + COALESCE(ac.a1_gw, 0) + COALESCE(ac.a2_gw, 0) > 0) AS point_kinds",
@@ -107,6 +109,7 @@
       "LEFT JOIN (SELECT shooter AS name, SUM(COALESCE(EV, 0)) AS ev, SUM(COALESCE(PP, 0)) AS pp, SUM(COALESCE(SH, 0)) AS sh, SUM(COALESCE(EN, 0)) AS en",
       "           FROM v_goal WHERE shooter IS NOT NULL GROUP BY shooter) AS gt ON gt.name = r.name",
       "LEFT JOIN v_runner_cw AS cw ON cw.name = r.name",
+      "LEFT JOIN v_player_role AS pr ON pr.name = r.name",
       "LEFT JOIN (   -- first and second assists by situation and moment (for the G + A1 + A2 versions of the goal sets)",
       "  SELECT x.pl AS name,",
       "         SUM(x.role = 'A1' AND COALESCE(g.EV, 0) > 0) AS a1_ev, SUM(x.role = 'A2' AND COALESCE(g.EV, 0) > 0) AS a2_ev, SUM(x.role = 'A1' AND COALESCE(g.PP, 0) > 0) AS a1_pp, SUM(x.role = 'A2' AND COALESCE(g.PP, 0) > 0) AS a2_pp,",
@@ -419,7 +422,7 @@
         }
       ]
     },
-    "max_badges": 8,
+    "max_badges": 10,
     "badges": [
       {
         "name": "Champion",
@@ -520,6 +523,105 @@
         "replaces": [
           "Game-winner"
         ]
+      },
+      {
+        "name": "Every role",
+        "earned": "career_G + career_A >= 1 AND net_games >= 1 AND captain_seasons >= 1 AND referee_games >= 1 AND scorekeeper_games >= 1",
+        "description": "Has done it all: a goal or an assist, a game in net, a season as captain or co-captain, a game as referee, and a game as scorekeeper.",
+        "formula": "min(P, GP_{net}, SZN_{cap}, GP_{ref}, GP_{sk}) ≥ 1",
+        "replaces": [
+          "Both ends of the rink",
+          "Behind the scenes",
+          "Captain",
+          "Referee",
+          "Scorekeeper"
+        ]
+      },
+      {
+        "name": "Championship captain",
+        "earned": "captain_titles >= 1",
+        "description": "Captain or co-captain of the champion team of a season.",
+        "formula": "CH_{cap} ≥ 1",
+        "replaces": [
+          "Captain"
+        ]
+      },
+      {
+        "name": "5 seasons as captain",
+        "earned": "captain_seasons >= 5",
+        "description": "Captain or co-captain in 5 seasons.",
+        "formula": "SZN_{cap} ≥ 5",
+        "replaces": [
+          "Captain"
+        ]
+      },
+      {
+        "name": "Captain",
+        "earned": "captain_seasons >= 1",
+        "description": "Captain or co-captain of a team. Captains are not recorded for every team.",
+        "formula": "SZN_{cap} ≥ 1"
+      },
+      {
+        "name": "Commissioner",
+        "earned": "commissioner_seasons >= 1",
+        "description": "League commissioner in a season.",
+        "formula": "SZN_{com} ≥ 1"
+      },
+      {
+        "name": "50 games as referee",
+        "earned": "referee_games >= 50",
+        "description": "Refereed 50 games. Referees are not known for every game.",
+        "formula": "GP_{ref} ≥ 50",
+        "replaces": [
+          "10 games as referee",
+          "Referee"
+        ]
+      },
+      {
+        "name": "10 games as referee",
+        "earned": "referee_games >= 10",
+        "description": "Refereed 10 games. Referees are not known for every game.",
+        "formula": "GP_{ref} ≥ 10",
+        "replaces": [
+          "Referee"
+        ]
+      },
+      {
+        "name": "10 games as scorekeeper",
+        "earned": "scorekeeper_games >= 10",
+        "description": "Kept score in 10 games. Scorekeepers are not known for every game.",
+        "formula": "GP_{sk} ≥ 10",
+        "replaces": [
+          "Scorekeeper"
+        ]
+      },
+      {
+        "name": "Behind the scenes",
+        "earned": "referee_games >= 1 AND scorekeeper_games >= 1",
+        "description": "Helped run the games in two ways: as a referee and as a scorekeeper.",
+        "formula": "min(GP_{ref}, GP_{sk}) ≥ 1",
+        "replaces": [
+          "Referee",
+          "Scorekeeper"
+        ]
+      },
+      {
+        "name": "Referee",
+        "earned": "referee_games >= 1",
+        "description": "Refereed a game.",
+        "formula": "GP_{ref} ≥ 1"
+      },
+      {
+        "name": "Scorekeeper",
+        "earned": "scorekeeper_games >= 1",
+        "description": "Kept score in a game.",
+        "formula": "GP_{sk} ≥ 1"
+      },
+      {
+        "name": "Both ends of the rink",
+        "earned": "career_G + career_A >= 1 AND net_games >= 1",
+        "description": "Has a goal or an assist as a runner, and a game in net as a goalie.",
+        "formula": "min(P, GP_{net}) ≥ 1"
       },
       {
         "name": "Hat trick",

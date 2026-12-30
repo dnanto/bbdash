@@ -9,6 +9,7 @@ config:
 erDiagram
     season ||--o{ team : "has"
     season ||--o{ match : "has"
+    player |o--o{ season : "commissioner"
     team ||--o{ roster : "has"
     player ||--o{ roster : "is on"
     roster ||--o| legacy : "older totals"
@@ -16,6 +17,8 @@ erDiagram
     team ||--o{ match : "home"
     team ||--o{ match : "away"
     rink |o--o{ match : "played at"
+    player |o--o{ match : "referee1, referee2"
+    player |o--o{ match : "scorekeeper1 to 3"
     match ||--o{ point : "goals"
     match ||--o{ shot : "shots"
     match ||--o{ penalty : "penalties"
@@ -32,8 +35,9 @@ erDiagram
     season {
         int id PK
         int year "UK with season, session"
-        int season "21 spring, 22 summer, 23 fall, 24 winter"
+        int season "21 spring, 22 summer, 23 autumn, 24 winter"
         int session "UK with year, season"
+        int commissioner FK "optional"
     }
     player {
         int id PK
@@ -70,6 +74,12 @@ erDiagram
         text meta "optional"
         int championship "1 final, 0 other, NULL none"
         int played "1 played, 0 scheduled"
+        text recap "optional"
+        int referee1 FK "optional"
+        int referee2 FK "optional"
+        int scorekeeper1 FK "optional"
+        int scorekeeper2 FK "optional"
+        int scorekeeper3 FK "optional"
     }
     point {
         int id PK

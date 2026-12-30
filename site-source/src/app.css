@@ -16,6 +16,13 @@ code { color: inherit; background-color: rgba(0, 0, 0, 0.04); white-space: pre-w
 pre:not([class]) { background-color: white; }
 img { max-width: 100%; }
 pre code { padding: 0; }
+/* the recap from the league email, above the match card */
+#app .game-recap { max-width: 78ch; margin: 14px 0 18px; padding: 2px 0 2px 16px; border-left: 3px solid #1E3A8A; line-height: 1.6; }
+#app .game-recap h3 { margin: 0 0 4px; font-size: 1em; font-weight: 700; }
+#app .game-recap p { margin: 0 0 8px; }
+#app .game-recap p:last-child { margin-bottom: 0; }
+#app .game-officials { margin: 14px 0 10px; display: flex; flex-wrap: wrap; gap: 2px 24px; }
+:root[data-theme="dark"] #app .game-recap { border-left-color: #BBD2FF; }
 /* match card header bands (light, then dark) */
 #app table.match-recap td.hx-title { background: #14213D; color: #fff; border-color: #14213D; font-size: 1.05em; letter-spacing: .01em; }
 #app table.match-recap td.hx-sec { background: #DBEAFE; color: #1E3A8A; border-color: var(--ink); }

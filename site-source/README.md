@@ -28,7 +28,7 @@ The build needs only Python 3 (standard library).
 
 ## Files
 - `src/app.js`: the site. A port of site.R, index.Rmd, stats.Rmd and season.Rmd: home, stats and season pages,
-  the match cards (the huxtable layout of style_recap(), rule by rule) and the assist network (the visNetwork settings
+  the match cards (the huxtable layout of style_recap(), rule by rule), the recap above each (`recapHtml()`, from match.recap), and the assist network (the visNetwork settings
   of the R site). Views are turned into indexed tables the first time a page needs them.
 - `src/cards.json`: the player cards' style chart (axes, stages, scale, season highs, typical player), styles and badges,
   as SQL expressions over one row of stats per player (its "about" entry explains the format). The same file drives the
@@ -74,7 +74,7 @@ The build needs only Python 3 (standard library).
   `gmStrengths()` works out EV, PP, and SH by the rules of `v_point_strength` (db/stats.sql); if those rules change, change both.
 - `src/pages/`: the glossary, design and about pages as HTML. These were R Markdown; edit the HTML from now on.
   In design.html, `data-count` spans are filled with live counts from the database.
-- `src/assets/`: the entity-relationship diagram (light and dark SVG, Mermaid source).
+- `src/assets/`: the entity-relationship diagram (light and dark SVG, Mermaid source). After a change to `er.mmd`, draw both SVGs again with Mermaid 11 and its ELK layout, themes `neutral` and `dark`; `tools/check_diagram.py` in the package compares the source with the database.
 - `src/site.css`: the R site's stylesheet (with the home page's gallery of cards, drawn by `homeGallery()` in app.js). `src/app.css`: the few styles R Markdown, DT and huxtable added, the match card header bands and the Cards page.
 - `src/head.html`, `src/footer.html`: the theme script (light by default, remembered per browser).
 - `src/template.html`: the page skeleton the build fills in.

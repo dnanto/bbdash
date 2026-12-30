@@ -1,0 +1,17 @@
+issue,table,id,column,old,new
+O3,point,1826,shooter,Ryan Mullady,Tim Kamphaus
+O3,point,2927,row,,match 326; team 2; shooter Tim Kamphaus; period 2; EV 1; PP 0; SH 0; EN 1
+O5,point,1837,team,2,1
+O5,point,1837,goalie,,Spencer Langrock
+O46,point,2928,row,,match 288; team 2; shooter UNKNOWN; goalie Spencer Langrock; period 2; EV 1; PP 0; SH 0; EN 0
+O46,point,2928,id,2928,1638
+O46,point,1638,id,1638,1639
+O46,point,1639,id,1639,2928
+O50,point,2655,EN,1,0
+O50,point,2655,goalie,,Spencer Langrock
+O50,point,2656,EN,1,0
+O50,point,2656,goalie,,Spencer Langrock
+O55,point,839,time,02:55.000,12:55.000
+O95,point,2182,assist1,John,UNKNOWN
+O95,roster,2373,row,"John, on FREE AGENT 2024-24-1",
+O95,player,179,row,John,

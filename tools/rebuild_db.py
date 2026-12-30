@@ -16,12 +16,16 @@ c.execute('BEGIN')
 for t in tabs:
     cols = [r[1] for r in c.execute('pragma stats.table_info("%s")' % t)]
     scols = [r[1] for r in c.execute('pragma src.table_info("%s")' % t)]
-    assert set(scols) <= set(cols), (t, cols, scols)     # a column can be added to the schema, not dropped
+    gone = set(scols) - set(cols)     # a column can be added to the schema, not dropped, except the one that 0.32.0 moved to season
+    assert gone <= ({'commissioner'} if t == 'roster' else set()), (t, cols, scols)
     names = ', '.join('"%s"' % x for x in cols if x in scols)
     c.execute('INSERT INTO stats."%s" (%s) SELECT %s FROM src."%s"' % (t, names, names, t))
     if set(cols) - set(scols): print(t, 'new columns, at their defaults:', ', '.join(x for x in cols if x not in scols))
     if t == 'match' and 'played' not in scols:           # a database from before 0.27.0 only had played games
         c.execute('UPDATE stats.match SET played = 1'); print('match.played set to 1 for every match')
+if 'commissioner' in [r[1] for r in c.execute('pragma src.table_info("roster")')]:     # a database from before 0.32.0
+    c.execute('''UPDATE stats.season SET commissioner = (SELECT r.player FROM src.roster r JOIN src.team t ON t.id = r.team
+                 WHERE t.season = stats.season.id AND r.commissioner = 1)'''); print('commissioners moved from roster to season')
 c.execute('DELETE FROM stats.sqlite_sequence'); c.execute('INSERT INTO stats.sqlite_sequence SELECT * FROM src.sqlite_sequence')
 c.execute('COMMIT')
 c.executescript(open(os.path.join(sch, 'trigger.sql')).read())

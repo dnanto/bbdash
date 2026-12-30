@@ -2,8 +2,8 @@
 // Sets up a season: its teams (name, color, roster, captains) and its schedule. The page changes nothing by itself: it writes
 // the SQL that adds the season to stats.sdb, which the repository's maintainer runs. A season that is already in the database and
 // not over yet can be opened too; its SQL holds only what changed. The draft is kept in the browser (localStorage).
-//   NS.d     the draft: {year, season, session, teams, games, base}
-//   teams    {k, id, name, color, locked, players: [{name, isNew, captain, com, locked}], ask: [names to decide on]}
+//   NS.d     the draft: {year, season, session, commissioner, teams, games, base}; the commissioner is a name, and need not be on a roster
+//   teams    {k, id, name, color, locked, players: [{name, isNew, captain, locked}], ask: [names to decide on]}
 //   games    {k, id, week, game, date, time, rink, home, away, played}; home and away are a team's k
 // id is the row in the database (null for something new); locked is something with games recorded, which can't be taken out.
 var NS = null;
@@ -91,13 +91,14 @@ function renderNewSeason(arg) {
       return true;
     });
   });
+  NS.d.commissioner = NS.d.commissioner || '';   // a draft from before 0.32.0 has none
   document.title = (sea ? 'Edit ' + seasonLabel(sea) : 'New season') + ' - BB Dash';
   nsPage();
 }
 function nsFresh(base) { var d = JSON.parse(base); d.base = base; return d; }
 function nsBlank() {
   var L = NS.seasons.slice().sort(function (a, b) { return a.year - b.year || NS_ORDER.indexOf(a.season) - NS_ORDER.indexOf(b.season) || a.session - b.session; }), l = L[L.length - 1];
-  var i = NS_ORDER.indexOf(l.season), d = NS.d = { year: l.year + (i === 3 ? 1 : 0), season: NS_ORDER[(i + 1) % 4], session: 1, teams: [], games: [], next: 0 };
+  var i = NS_ORDER.indexOf(l.season), d = NS.d = { year: l.year + (i === 3 ? 1 : 0), season: NS_ORDER[(i + 1) % 4], session: 1, commissioner: '', teams: [], games: [], next: 0 };
   for (var n = 0; n < 4; n++) d.teams.push(nsNewTeam());
   return d;
 }
@@ -108,14 +109,15 @@ function nsUsual() {   // the times and the rink of the latest season with a sch
   return { times: Object.keys(by).sort().map(function (g) { return by[g]; }), rink: top[0].rink || '' };
 }
 function nsLoad(sea) {   // a season as it is in the database
-  var d = NS.d = { year: sea.year, season: sea.season, session: sea.session, teams: [], games: [], next: 0 }, by = {}, P = [sea.id], rec = {};
+  var com = q('SELECT p.name FROM season s JOIN player p ON p.id = s.commissioner WHERE s.id = ?', [sea.id])[0];
+  var d = NS.d = { year: sea.year, season: sea.season, session: sea.session, commissioner: com ? com.name : '', teams: [], games: [], next: 0 }, by = {}, P = [sea.id], rec = {};
   q('SELECT p.shooter AS a, p.assist1 AS b, p.assist2 AS c, p.goalie AS d FROM point p JOIN match m ON m.id = p.match WHERE m.season = ? UNION SELECT s.goalie, NULL, NULL, NULL FROM shot s JOIN match m ON m.id = s.match WHERE m.season = ? ' +
     'UNION SELECT x.offender, x.server, x.goalie, NULL FROM penalty x JOIN match m ON m.id = x.match WHERE m.season = ?', [sea.id, sea.id, sea.id]).forEach(function (r) { [r.a, r.b, r.c, r.d].forEach(function (p) { if (p) rec[p] = true; }); });
   NS.pool = {};   // players on the season's FREE AGENT list
   q('SELECT t.id, t.name, t.color, EXISTS (SELECT 1 FROM match m WHERE m.played = 1 AND t.id IN (m.home, m.away)) AS on_ice FROM team t WHERE t.season = ? ORDER BY t.id', P).forEach(function (t) {
-    var ros = q('SELECT p.id, p.name, r.captain, r.commissioner FROM roster r JOIN player p ON p.id = r.player WHERE r.team = ? ORDER BY p.name', [t.id]);
+    var ros = q('SELECT p.id, p.name, r.captain FROM roster r JOIN player p ON p.id = r.player WHERE r.team = ? ORDER BY p.name', [t.id]);
     if (isFreeAgentTeam(t.name)) { ros.forEach(function (p) { NS.pool[fold(p.name)] = true; }); return; }
-    d.teams.push(by[t.id] = { k: nsNext(), id: t.id, name: t.name, color: t.color, locked: !!t.on_ice, ask: [], players: ros.map(function (p) { return { name: p.name, isNew: false, captain: !!p.captain, com: !!p.commissioner, locked: !!rec[p.id] }; }) });
+    d.teams.push(by[t.id] = { k: nsNext(), id: t.id, name: t.name, color: t.color, locked: !!t.on_ice, ask: [], players: ros.map(function (p) { return { name: p.name, isNew: false, captain: !!p.captain, locked: !!rec[p.id] }; }) });
   });
   q('SELECT m.id, m.week, m.game, m.date, m.time, m.home, m.away, m.played, r.name AS rink FROM match m LEFT JOIN rink r ON r.id = m.rink WHERE m.season = ? ORDER BY m.week, m.game', P).forEach(function (m) {
     d.games.push({ k: nsNext(), id: m.id, week: m.week, game: m.game, date: (m.date || '').slice(0, 10), time: (m.time || '').slice(0, 5), rink: m.rink || '', home: by[m.home].k, away: by[m.away].k, played: !!m.played });
@@ -135,10 +137,14 @@ function nsPage() {
       "<label>Season<select data-f='season'>" + NS_ORDER.map(function (s) { return "<option value='" + s + "'" + (s === d.season ? ' selected' : '') + '>' + seasonName(s) + '</option>'; }).join('') + '</select></label>' +
       "<label>Year<input type='number' data-f='year' min='2010' max='2100' value='" + esc(d.year) + "'></label>" +
       "<label>Session<input type='number' data-f='session' min='1' max='9' value='" + esc(d.session) + "'></label></div><p class='ns-hint' id='ns-year-hint'></p></section>") +
+    "<section class='card ns-card'><h2>Commissioner</h2><p class='ns-hint'>Optional. The commissioner can be anyone in the database, or a new player on a roster below. They don't need a team.</p>" +
+      "<div class='ns-fields'><label class='ns-wide'>Name<input type='text' id='ns-com' data-f='commissioner' maxlength='80' autocomplete='off' spellcheck='false' value='" + esc(d.commissioner) + "'></label></div></section>" +
     "<section id='ns-teams'></section><section class='card ns-card' id='ns-games'></section><section class='card ns-card' id='ns-out' aria-live='polite'></section></div>";
   var root = document.getElementById('ns');
   root.addEventListener('click', nsClick); root.addEventListener('input', nsInput); root.addEventListener('change', nsChange);
   root.addEventListener('keydown', nsKeydown); root.addEventListener('paste', nsPaste);
+  var com = document.getElementById('ns-com');
+  attachSuggest(com, function () { return NS.players.map(function (p) { return { value: p.name, note: p.last }; }); }, function (v) { com.value = d.commissioner = v; nsCheck(); });
   nsYearHint(); nsDrawTeams(); nsDrawGames(); nsCheck(true);
 }
 function nsYearHint() {
@@ -168,7 +174,6 @@ function nsTeamHtml(t, i) {
     "<p class='ns-hint' data-title></p><ul class='ns-roster'>" + t.players.slice().sort(function (a, b) { return b.captain - a.captain || a.name.localeCompare(b.name, 'en'); }).map(function (p) {
       var x = " data-p='" + esc(p.name) + "'";
       return "<li><span class='ns-name'>" + esc(p.name) + (p.isNew ? " <small class='ns-new'>new</small>" : '') + "</span><button type='button' class='ns-tag' data-do='captain'" + x + " aria-pressed='" + p.captain + "' aria-label='Captain: " + esc(p.name) + "'>Captain</button>" +
-        "<button type='button' class='ns-tag' data-do='com'" + x + " aria-pressed='" + p.com + "' aria-label='League commissioner: " + esc(p.name) + "' title='League commissioner this season'>Comm.</button>" +
         (p.locked ? "<span class='ns-lock' title='Named in a game this season, so they stay on the roster'>played</span>" : "<button type='button' class='ns-x' data-do='player-del'" + x + " aria-label='Remove " + esc(p.name) + "'>&times;</button>") + '</li>';
     }).join('') + '</ul>' + t.ask.map(function (n) {
       var on = nsWhere(n), sim = on ? [] : nsSimilar(n, NS.players), x = " data-p='" + esc(n) + "'";
@@ -187,6 +192,10 @@ function nsTitleHint(t) {
   var el = document.querySelector('#ns-t' + t.k + ' [data-title]'), name = nsClean(t.name), want = nsTitle(name);
   if (el) el.innerHTML = name && want !== name ? 'The site writes team names in title case. ' + "<button type='button' class='ns-tag' data-do='title'>Use &ldquo;" + esc(want) + '&rdquo;</button>' : '';
 }
+function nsCom() {   // the commissioner as written in the database, or as a new player on a roster; '' for nobody, null for a name that is neither
+  var f = fold(nsClean(NS.d.commissioner)), t = f && nsWhere(f); if (!f) return '';
+  return NS.folds[f] || (t ? t.players.filter(function (p) { return fold(p.name) === f; })[0].name : null);
+}
 function nsWhere(name) { var f = fold(name); return NS.d.teams.filter(function (t) { return t.players.some(function (p) { return fold(p.name) === f; }); })[0]; }
 // Adds names to a team: known players at once; the others, and those on another team, are asked about
 function nsAdd(t, names) {
@@ -195,7 +204,7 @@ function nsAdd(t, names) {
     var known = NS.folds[fold(n)], on = nsWhere(n);
     if (on === t) { if (cap) t.players.forEach(function (p) { if (fold(p.name) === fold(n)) p.captain = true; }); }
     else if (on || !known) { if (!t.ask.some(function (a) { return fold(a) === fold(n); })) t.ask.push(n); }
-    else t.players.push({ name: known, isNew: false, captain: cap, com: false, locked: false });
+    else t.players.push({ name: known, isNew: false, captain: cap, locked: false });
   });
   nsDrawTeam(t); document.getElementById('ns-t' + t.k + '-add').focus(); nsCheck();
 }
@@ -282,13 +291,13 @@ function nsClick(e) {
     d.games.forEach(function (x) { if (x.home === t.k) x.home = null; if (x.away === t.k) x.away = null; });
     nsDrawTeams(); nsDrawGames();
   }
-  else if (act === 'captain' || act === 'com') { p[act] = !p[act]; b.setAttribute('aria-pressed', String(p[act])); }
+  else if (act === 'captain') { p.captain = !p.captain; b.setAttribute('aria-pressed', String(p.captain)); }
   else if (act === 'player-del') { t.players = t.players.filter(function (x) { return x !== p; }); nsDrawTeam(t); document.getElementById('ns-t' + t.k + '-add').focus(); }
   else if (act === 'player-add') { nsAdd(t, [document.getElementById('ns-t' + t.k + '-add').value]); return; }
   else if (act === 'title') { t.name = nsTitle(nsClean(t.name)); nsDrawTeam(t); nsDrawGames(); }
   else if (act === 'ask-del') { nsUnask(t, n); nsDrawTeam(t); }
   else if (act === 'ask-use') { nsUnask(t, n); nsAdd(t, [b.getAttribute('data-use')]); return; }
-  else if (act === 'ask-new') { nsUnask(t, n); t.players.push({ name: n, isNew: true, captain: false, com: false, locked: false }); nsDrawTeam(t); }
+  else if (act === 'ask-new') { nsUnask(t, n); t.players.push({ name: n, isNew: true, captain: false, locked: false }); nsDrawTeam(t); }
   else if (act === 'ask-move') {
     var old = nsWhere(n), who = old.players.filter(function (x) { return fold(x.name) === fold(n); })[0];
     old.players = old.players.filter(function (x) { return x !== who; }); who.captain = false; nsUnask(t, n); t.players.push(who); nsDrawTeam(old); nsDrawTeam(t);
@@ -350,6 +359,7 @@ function nsProblems() {
     if (!(Math.floor(d.session) === d.session && d.session >= 1 && d.session <= 9)) bad.push('The session must be a number from 1 to 9.');
     if (NS.seasons.some(function (s) { return s.year === d.year && s.season === d.season && s.session === d.session; })) bad.push(seasonLabel(d) + ' is already in the database.');
   }
+  if (nsCom() === null) bad.push('The commissioner, ' + nsClean(d.commissioner) + ', is not in the database. Pick a name from the list, or add them to a roster as a new player first.');
   if (d.teams.length < 2) bad.push('A season needs at least two teams.');
   say(names(function (t) { return !nsClean(t.name); }), 'Name %.');
   say(names(function (t) { return /^free agent/i.test(nsClean(t.name)); }), '% can\'t start with FREE AGENT: that name marks substitutes.');
@@ -420,7 +430,7 @@ function nsDiff() {
     var t = by[o.id], now = {};
     if (!t) x.teamDel.push(o); else { if (t.name !== o.name || t.color !== o.color) x.teamUp.push([o, t]); t.players.forEach(function (p) { now[p.name] = p; }); }
     o.players.forEach(function (p) {
-      var n = now[p.name]; if (!n) x.rosDel.push([o, p]); else if (n.captain !== p.captain || n.com !== p.com) x.rosUp.push([t, n]);
+      var n = now[p.name]; if (!n) x.rosDel.push([o, p]); else if (n.captain !== p.captain) x.rosUp.push([t, n]);
     });
   });
   d.teams.forEach(function (t) {
@@ -431,7 +441,7 @@ function nsDiff() {
   d.games.forEach(function (g) { var o = g.id && O.games.filter(function (y) { return y.id === g.id; })[0]; if (!g.played && (!o || !nsSame(g, o))) x.gameNew.push(g); });
   var changed = x.gameNew.filter(function (g) { return g.id; }).length, moved = x.rosNew.filter(function (r) { return x.rosDel.some(function (o) { return o[1].name === r[1].name; }); }).length;
   [[x.teamNew.length, 'team', 'added'], [x.teamUp.length, 'team', 'renamed or recolored'], [x.teamDel.length, 'team', 'removed'], [x.rosNew.length - moved, 'player', 'added'], [moved, 'player', 'moved'], [x.rosDel.length - moved, 'player', 'removed'],
-    [x.rosUp.length, 'captain or commissioner mark', 'changed'], [x.gameNew.length - changed, 'game', 'added'], [changed, 'game', 'changed'], [x.gameDel.length - changed, 'game', 'removed']]
+    [x.rosUp.length, 'captain mark', 'changed'], [+(nsCom() !== O.commissioner), 'commissioner', 'changed'], [x.gameNew.length - changed, 'game', 'added'], [changed, 'game', 'changed'], [x.gameDel.length - changed, 'game', 'removed']]
     .forEach(function (y) { if (y[0]) x.say.push(nsPlural(y[0], y[1]) + ' ' + y[2]); });
   x.any = x.say.length > 0;
   return x;
@@ -471,8 +481,13 @@ function nsSql() {
   }
   if (x.teamNew.length) add('Teams: name, color', 'INSERT INTO team (season, name, color)\n  SELECT (SELECT id FROM this_season), r.column1, r.column2 FROM (VALUES\n' + rows(x.teamNew.map(function (t) { return [t.name, t.color]; })) + '\n  ) AS r');
   if (fresh.length) add('Players new to the league', 'INSERT INTO player (name) VALUES\n' + rows(fresh.map(function (r) { return [r[1].name]; })));
-  x.rosUp.forEach(function (r, i) { out.push((i ? '' : '  -- Captains and commissioners\n') + '  UPDATE roster SET captain = ' + +r[1].captain + ', commissioner = ' + +r[1].com + ' WHERE team = (SELECT id FROM this_team WHERE name = ' + nsQ(r[0].name) + ') AND player = (SELECT id FROM player WHERE name = ' + nsQ(r[1].name) + ');'); });
-  if (x.rosNew.length) add('Rosters: team, player, captain, commissioner', 'INSERT INTO roster (team, player, captain, commissioner)\n  SELECT ' + team + ', ' + person + ', r.column3, r.column4 FROM (VALUES\n' + rows(x.rosNew.map(function (r) { return [r[0].name, r[1].name, +r[1].captain, +r[1].com]; })) + '\n  ) AS r');
+  var com = nsCom();
+  if (com !== (NS.sea ? NS.orig.commissioner : '')) {
+    if (com) stop('The commissioner must be in the database', 'the commissioner is not in the database under that name', 'NOT EXISTS (SELECT 1 FROM player WHERE name = ' + nsQ(com) + ')');
+    add('The commissioner', 'UPDATE season SET commissioner = ' + (com ? '(SELECT id FROM player WHERE name = ' + nsQ(com) + ')' : 'NULL') + ' WHERE id = (SELECT id FROM this_season)');
+  }
+  x.rosUp.forEach(function (r, i) { out.push((i ? '' : '  -- Captains\n') + '  UPDATE roster SET captain = ' + +r[1].captain + ' WHERE team = (SELECT id FROM this_team WHERE name = ' + nsQ(r[0].name) + ') AND player = (SELECT id FROM player WHERE name = ' + nsQ(r[1].name) + ');'); });
+  if (x.rosNew.length) add('Rosters: team, player, captain', 'INSERT INTO roster (team, player, captain)\n  SELECT ' + team + ', ' + person + ', r.column3 FROM (VALUES\n' + rows(x.rosNew.map(function (r) { return [r[0].name, r[1].name, +r[1].captain]; })) + '\n  ) AS r');
   if (x.gameNew.length) add('Games to play: week, game, date, time, rink, home, away (played stays 0 until a result is entered)', 'INSERT INTO match (season, week, game, date, time, rink, home, away)\n  SELECT (SELECT id FROM this_season), r.column1, r.column2, r.column3, r.column4, (SELECT id FROM rink WHERE name = r.column5),\n' +
     '    (SELECT id FROM this_team WHERE name = r.column6), (SELECT id FROM this_team WHERE name = r.column7) FROM (VALUES\n' + rows(x.gameNew.map(function (g) { return [g.week, g.game, g.date, g.time, g.rink, nsTeam(g.home).name, nsTeam(g.away).name]; })) + '\n  ) AS r');
   var np = d.teams.reduce(function (a, t) { return a + t.players.length; }, 0);

@@ -1,0 +1,9 @@
+issue,table,id,column,old,new
+O57,point,534,time,06:24.000,00:24.000
+O70,point,1682,shooter,Brett Schneider (Bort),Ryan Mullady
+O70,point,1682,assist1,Ryan Mullady,Brett Schneider (Bort)
+O71,point,1305,shooter,Dai Tran-Trong,Charlie Sun
+O71,point,1305,assist1,Charlie Sun,Dai Tran-Trong
+O74,point,1226,shooter,Kasey Kirby,Colin Barrett
+O116,match,268,recap,on heavy shots from Kirby and,on heavy shots from [Kirby](player:206) and
+O117,match,211,recap,", Nudi and",", [Nudi](player:173) and"
