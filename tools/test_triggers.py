@@ -80,6 +80,19 @@ tests += [
   ('same scorekeeper twice',          officials(scorekeeper1=p1, scorekeeper2=p2, scorekeeper3=p1), False),
   ('referee who is not a player',     officials(referee1=999999), False),
 ]
+# a team two players short: a power-play goal ends only the minor that would run out first
+foe = one("SELECT player FROM roster WHERE team = ? LIMIT 1", team_b)[0]
+minor = lambda t: f"INSERT INTO penalty (match, team, offender, foul, duration, period, time) SELECT id, 2, {foe}, (SELECT MIN(id) FROM foul), 2, 1, '{t}' FROM match WHERE week = 99"
+goal = lambda t, k: f"INSERT INTO point (match, team, shooter, period, time, {k}) SELECT id, 1, {pl}, 1, '{t}', 1 FROM match WHERE week = 99"
+two = [new, minor('10:00.000'), minor('09:30.000'), goal('09:00.000', 'PP')]
+tests += [
+  ('second power-play goal of a 5-on-3', two + [goal('08:30.000', 'PP')], True),
+  ('second goal of a 5-on-3 marked EV', two + [goal('08:30.000', 'EV')], False),
+  ('third power-play goal of a 5-on-3', two + [goal('08:30.000', 'PP'), goal('08:15.000', 'PP')], False),
+  ('goal after both minors ended',    two + [goal('08:30.000', 'PP'), goal('08:15.000', 'EV')], True),
+  ('the minor that started first ends first', two + [goal('07:45.000', 'PP')], True),
+  ('goal after a single minor ended', [new, minor('10:00.000'), goal('09:00.000', 'PP'), goal('08:30.000', 'PP')], False),
+]
 bad = 0
 for name, sql, ok, *after in tests:
     c.execute('SAVEPOINT t')

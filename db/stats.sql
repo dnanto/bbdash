@@ -853,8 +853,8 @@ WHERE k.SZN > 0 OR g.GGP > 0 OR m.COM > 0 OR o.REF > 0 OR o.SK > 0;
 -- Clock counts DOWN within a period (time = time remaining, 'MM:SS.fff'); times are compared in ms.
 -- A penalty is running at a goal when it was called in the same period and the goal falls inside
 -- [call, expiry], both ends inclusive (penalty clock >= goal clock >= penalty clock - duration).
--- A 2-minute minor ends early on a power-play goal by the other side (a point row with PP = 1
--- inside its window).
+-- A power-play goal by the other side (a point row with PP = 1) ends one running 2-minute minor early: the one that would
+-- run out first. A second minor keeps running, so a team two players short can concede two power-play goals.
 -- Expected: PP if the conceding side has more running penalties, SH if the scoring side has more,
 -- EV otherwise (so one penalty each = even strength).
 -- Goals at the exact second a penalty is called or expires: the window is neither inclusive nor
@@ -867,20 +867,30 @@ WHERE k.SZN > 0 OR g.GGP > 0 OR m.COM > 0 OR o.REF > 0 OR o.SK > 0;
 
 
 CREATE VIEW "stats"."v_point_strength" AS
-WITH g AS (
+WITH RECURSIVE g AS (
   SELECT p.*, CAST(ROUND((CAST(substr(p.time, 1, 2) AS INTEGER) * 60 + CAST(substr(p.time, 4) AS REAL)) * 1000) AS INTEGER) AS gs FROM point AS p
 ), pe AS (
   SELECT q.*, CAST(ROUND((CAST(substr(q.time, 1, 2) AS INTEGER) * 60 + CAST(substr(q.time, 4) AS REAL)) * 1000) AS INTEGER) AS ps, CAST(ROUND((CAST(substr(q.time, 1, 2) AS INTEGER) * 60 + CAST(substr(q.time, 4) AS REAL)) * 1000) AS INTEGER) - q.duration * 60000 AS pend FROM penalty AS q
+), h AS (   -- the power-play goals of each period, in clock order
+  SELECT g.match, g.period, g.team, g.gs, ROW_NUMBER() OVER (PARTITION BY g.match, g.period ORDER BY g.gs DESC, g.id) AS n
+  FROM g WHERE g.PP == 1 AND g.gs IS NOT NULL AND g.period IS NOT NULL
+), early AS (   -- the minor that each of them ends (pen; empty when none is recorded); gone lists those that ended before
+  SELECT h.match, h.period, 0 AS n, NULL AS gs, NULL AS pen, ',' AS gone FROM h WHERE h.n == 1
+  UNION ALL
+  SELECT h.match, h.period, h.n, h.gs, (
+      SELECT pe.id FROM pe
+      WHERE pe.match == h.match AND pe.period == h.period AND pe.team != h.team AND pe.duration == 2
+        AND pe.ps >= h.gs AND pe.pend <= h.gs AND instr(early.gone || COALESCE(early.pen || ',', ''), ',' || pe.id || ',') == 0
+      ORDER BY (pe.ps == h.gs OR pe.pend == h.gs), pe.pend DESC, pe.id LIMIT 1),
+    early.gone || COALESCE(early.pen || ',', '')
+  FROM early JOIN h ON h.match == early.match AND h.period == early.period AND h.n == early.n + 1
 ), act AS (
   SELECT g.id,
     SUM(pe.team == g.team) AS own, SUM(pe.team != g.team) AS opp,
     SUM(pe.team == g.team AND (pe.pend == g.gs OR pe.ps == g.gs)) AS own_end, SUM(pe.team != g.team AND (pe.pend == g.gs OR pe.ps == g.gs)) AS opp_end
   FROM g JOIN pe ON pe.match == g.match AND pe.period == g.period
    AND pe.ps >= g.gs AND pe.pend <= g.gs
-   AND NOT (pe.duration == 2 AND EXISTS (
-     SELECT 1 FROM g AS h
-     WHERE h.match == pe.match AND h.team != pe.team AND h.period == pe.period AND h.PP == 1
-       AND h.gs <= pe.ps AND h.gs >= pe.pend AND h.gs > g.gs))
+   AND NOT EXISTS (SELECT 1 FROM early WHERE early.pen == pe.id AND early.gs > g.gs)
   GROUP BY g.id
 ), s AS (
   SELECT g.*, COALESCE(act.own, 0) AS own, COALESCE(act.opp, 0) AS opp,

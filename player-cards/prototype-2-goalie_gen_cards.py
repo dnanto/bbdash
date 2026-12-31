@@ -1,5 +1,5 @@
 """prototype-2-goalie cards: a goalie's own style and progress, no league ranks.
-Usage: python3 prototype-2-goalie_gen_cards.py [--config cards.json] [--flower] [--typical] [--no-highs] stats.sdb OUTDIR "Goalie Name" ...
+Usage: python3 prototype-2-goalie_gen_cards.py [--config cards.json] [--flower] [--no-typical] [--no-highs] stats.sdb OUTDIR "Goalie Name" ...
        python3 prototype-2-goalie_gen_cards.py stats.sdb --issues    (lists goalie games whose team can't be told)
 The style chart, the styles and the badges are defined in cards.json (next to this script unless --config names
 another file); the same file drives the Cards page of bbdash.html. The chart options are those of
@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cards_config
 CONFIG = None
 if len(sys.argv) > 2 and sys.argv[1] == '--config': CONFIG = sys.argv[2]; del sys.argv[1:3]
-FLAGS = set(a for a in sys.argv[1:] if a in ('--flower', '--typical', '--no-highs'))
+FLAGS = set(a for a in sys.argv[1:] if a in ('--flower', '--typical', '--no-typical', '--no-highs'))
 sys.argv = [a for a in sys.argv if a not in FLAGS]
 DB, OUT = sys.argv[1], sys.argv[2].rstrip('/') + '/'
 ISSUES = sys.argv[2] == '--issues'
@@ -81,7 +81,7 @@ __CHART_CSS__
 </style>
 </helmet>
 '''
-HEAD = HEAD.replace('__CHART_CSS__', cards_config.chart_css(flower='--flower' in FLAGS, highs='--no-highs' not in FLAGS, typical='--typical' in FLAGS))
+HEAD = HEAD.replace('__CHART_CSS__', cards_config.chart_css(flower='--flower' in FLAGS, highs='--no-highs' not in FLAGS, typical='--no-typical' not in FLAGS))
 TAIL = '''</x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":500,"height":700}}'>
 class Component extends DCLogic {

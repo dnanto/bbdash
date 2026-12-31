@@ -1,0 +1,18 @@
+issue,table,id,column,old,new
+O98,point,1257,assist1,Matt,UNKNOWN
+O99,point,1838,assist1,Behr,UNKNOWN
+O99,point,1841,assist2,Nolbaum,UNKNOWN
+O100,point,1802,assist1,New Guy Johnathan,UNKNOWN
+O100,point,1806,assist1,New Guy White Helmet,UNKNOWN
+O229,point,2737,assist2,"(empty; ""Jordan"" on the scoresheet)",UNKNOWN
+O98,roster,1715,row,"Matt, FREE AGENT 2019-23-1",
+O98,player,251,row,Matt,
+O99,roster,2154,row,"Behr, FREE AGENT 2023-23-1",
+O99,player,37,row,Behr,
+O99,roster,2159,row,"Nolbaum, FREE AGENT 2023-23-1",
+O99,player,298,row,Nolbaum,
+O100,roster,2116,row,"New Guy Johnathan, FREE AGENT 2023-22-1",
+O100,player,285,row,New Guy Johnathan,
+O100,roster,2124,row,"New Guy White Helmet, FREE AGENT 2023-22-1",
+O100,player,286,row,New Guy White Helmet,
+O99,team,166,row,FREE AGENT 2023-23-1,

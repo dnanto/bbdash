@@ -118,20 +118,25 @@ function gmOrder() {
 // The strength of every goal from the penalties, by the rules of v_point_strength (stats.sql), which the database checks it with.
 // {k: {st, opts, sure}}: opts are the strengths the database accepts; sure is false when somebody has to look at it.
 function gmStrengths() {
-  var pens = GM.d.pens.map(function (p) { var ms = gmMs(p.time); return { side: p.side, period: p.period, min: p.min, from: ms, to: ms - p.min * 60000, ok: !!p.period && ms !== null && !isNaN(ms) }; });
-  var blind = pens.some(function (p) { return !p.ok; }), out = {}, before = [];
+  var pens = GM.d.pens.map(function (p) { var ms = gmMs(p.time); return { side: p.side, period: p.period, min: p.min, from: ms, to: ms - p.min * 60000, ok: !!p.period && ms !== null && !isNaN(ms), gone: null }; });   // gone: when a power-play goal ended it
+  var blind = pens.some(function (p) { return !p.ok; }), out = {};
   gmOrder().forEach(function (g) {
     var t = gmMs(g.time), timed = g.period && t !== null && !isNaN(t), n = [0, 0, 0, 0];   // penalties of the scoring side and the other, with and without those at the exact second
     if (timed) pens.forEach(function (p) {
       if (!p.ok || p.period !== g.period || p.from < t || p.to > t) return;
-      if (p.min === 2 && before.some(function (h) { return h.side !== p.side && h.period === p.period && h.t <= p.from && h.t >= p.to && h.t > t; })) return;   // a power-play goal ended it
+      if (p.gone !== null && p.gone > t) return;
       var i = p.side === g.side ? 0 : 1; n[i]++; if (p.from !== t && p.to !== t) n[i + 2]++;
     });
     var is = function (own, opp) { return opp > own ? 'PP' : own > opp ? 'SH' : 'EV'; }, a = is(n[0], n[1]), b = is(n[2], n[3]);
     var checked = timed && !blind && !pens.some(function (p) { return p.period === g.period - 1 && p.to < 0; }), opts = !checked ? ['EV', 'PP', 'SH'] : a === b ? [a] : [a, b];
     var picked = opts.indexOf(g.st) >= 0, st = picked ? g.st : a;
     out[g.k] = { st: st, opts: opts, sure: picked || opts.length === 1 || (!checked && !GM.d.pens.length) };
-    if (timed && st === 'PP') before.push({ side: g.side, period: g.period, t: t });
+    if (timed && st === 'PP') {   // it ends one running minor of the other side: the one that would run out first
+      var edge = function (p) { return p.from === t || p.to === t ? 1 : 0; };
+      var run = pens.filter(function (p) { return p.ok && p.side !== g.side && p.period === g.period && p.min === 2 && p.gone === null && p.from >= t && p.to <= t; });
+      run.sort(function (a, b) { return edge(a) - edge(b) || b.to - a.to || pens.indexOf(a) - pens.indexOf(b); });
+      if (run.length) run[0].gone = t;
+    }
   });
   return out;
 }

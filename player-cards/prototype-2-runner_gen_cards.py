@@ -1,16 +1,16 @@
 """prototype-2-runner player cards: a player's own style and progress, no league ranks.
-Usage: python3 prototype-2-runner_gen_cards.py [--config cards.json] [--flower] [--typical] [--no-highs] DB OUTDIR "Player Name" ...
+Usage: python3 prototype-2-runner_gen_cards.py [--config cards.json] [--flower] [--no-typical] [--no-highs] DB OUTDIR "Player Name" ...
 The style chart, the styles and the badges are defined in cards.json (next to this script unless --config names
 another file); the same file drives the Cards page of bbdash.html. Each card holds the chart both as a radar and as a
 flower, with three series (career, season highs, the typical player of their first style); the card's CSS shows the
-radar with career and season highs. --flower shows the flower, --typical adds the typical player, --no-highs leaves
+radar with all three. --flower shows the flower, --no-typical leaves out the typical player, and --no-highs leaves
 out the season highs. Works on Python 3.8+."""
 import sqlite3, math, html, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cards_config
 CONFIG = None
 if len(sys.argv) > 2 and sys.argv[1] == '--config': CONFIG = sys.argv[2]; del sys.argv[1:3]
-FLAGS = set(a for a in sys.argv[1:] if a in ('--flower', '--typical', '--no-highs'))
+FLAGS = set(a for a in sys.argv[1:] if a in ('--flower', '--typical', '--no-typical', '--no-highs'))
 sys.argv = [a for a in sys.argv if a not in FLAGS]
 DB, OUT = sys.argv[1], sys.argv[2].rstrip('/') + '/'
 os.makedirs(OUT, exist_ok=True)
@@ -59,7 +59,7 @@ __CHART_CSS__
 </style>
 </helmet>
 '''
-HEAD = HEAD.replace('__CHART_CSS__', cards_config.chart_css(flower='--flower' in FLAGS, highs='--no-highs' not in FLAGS, typical='--typical' in FLAGS))
+HEAD = HEAD.replace('__CHART_CSS__', cards_config.chart_css(flower='--flower' in FLAGS, highs='--no-highs' not in FLAGS, typical='--no-typical' not in FLAGS))
 TAIL = '''</x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":500,"height":700}}'>
 class Component extends DCLogic {

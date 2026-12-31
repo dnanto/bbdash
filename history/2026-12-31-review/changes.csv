@@ -1,0 +1,23 @@
+issue,table,id,column,old,new
+O125,v_point_strength,,view,a power-play goal ends every running minor of the other team,it ends only the one that would run out first
+O100,point,1803,assist1,284,11
+O100,roster,2120,player,284,11
+O100,player,284,row,New Guy Adam,
+O101,point,386,goalie,308,220
+O101,point,391,goalie,308,220
+O101,point,392,goalie,308,220
+O101,point,387,goalie,,308
+O101,point,388,goalie,,308
+O101,point,389,goalie,,308
+O101,point,390,goalie,,308
+O101,shot,116,team,1,2
+O113,legacy_record,58,row,,team 58; W 4; L 4; T 1
+O113,legacy_record,61,row,,team 61; W 3; L 3; T 2
+O113,legacy_record,62,row,,team 62; W 2; L 6; T 0
+O109,match,550,row,,season 28; home 123; away 126; rink 1; week 7; game 1; date 2019-02-17; time 21:15; played 1; referee1 2; referee2 379
+O109,point,2934,row,,match 550; team 1; shooter 4; EV 1
+O109,point,2935,row,,match 550; team 1; shooter 369; assist1 370; EV 1
+O109,point,2936,row,,match 550; team 2; shooter 388; goalie 370; EV 1
+O109,match,551,row,,season 28; home 125; away 124; rink 1; week 8; game 1; date 2019-02-24; time 22:15; played 1; referee1 370; referee2 4
+O109,point,2937,row,,match 551; team 1; shooter 376; goalie 342; EV 1
+O109,point,2938,row,,match 551; team 2; shooter 105; EV 1

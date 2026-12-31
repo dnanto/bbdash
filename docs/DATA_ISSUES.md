@@ -1,6 +1,6 @@
 # Data issues to resolve
 
-Checked against version 0.32.2 (2026-12-30). When an issue is resolved, note the version that fixed it and remove it
+Checked against version 0.34.0 (2026-12-31). When an issue is resolved, note the version that fixed it and remove it
 from this list, and log the fix in CHANGES.md under that version. The O numbers are those of the issues workbook
 (`league-email-findings.xlsx`, not in this package), which is the master list: it has the evidence for each issue, and the solved ones.
 
@@ -14,7 +14,7 @@ The officials' final records count every game of the season, the championship ga
 
 | Season (database) | Champion in the sheet | Sheet record (W-L-T) | Database record | What is wrong |
 |:--|:--|:--|:--|:--|
-| 2019 Winter 1 (sheet: 2018-19 Winter) | Gubi or Not Gubi | 5-3-0 | 3-2-0 | Only weeks 1 to 6 are in the database (12 matches, 5 teams, 2018-12-02 to 2019-02-10). If all 5 teams played 8 games there would be about 20 matches, so the later weeks, including any playoffs, were never entered. Gubi is missing 3 games (2 wins and 1 loss). |
+| 2019 Winter 1 (sheet: 2018-19 Winter) | Gubi or Not Gubi | 5-3-0 | 3-3-0 | Weeks 1 to 6 are in the database, and one game each of weeks 7 and 8 (14 matches, 5 teams, 2018-12-02 to 2019-02-24). Five games are missing because their scores are not known: one of 2019-02-17, the semifinals of 2019-03-04, and the final and the consolation game of 2019-03-10 (O109). Gubi is missing 2 games, both wins. |
 | 2015-16 Winter | Communist Par-Tay | 2-4-1 | 3-4-0 | Same 7 games, but one result differs. One of the three recorded wins (week 1, 4-3 against That's No Broom; week 7, 4-3 against Sith Happens; week 8, 6-2 against That's No Broom) is a tie in the official record. Week 4 has no matches (4 teams, 14 matches); the league emails say that it was cancelled, and it was never made up. They also make week 1, an overtime win, the likely "tie" (O111), so the record is kept. |
 
 What the site shows: the sheet's champion is listed first in the standings, but there is no runner-up and no game is
@@ -30,7 +30,7 @@ When the data is recovered: add the missing matches, then set the three seasons'
 
 The table `legacy_record` (team, W, L, T) holds the final record of a team in an older season, and the site now uses
 W + L + T as the number of games that team played instead of assuming 8. The sheet only gives the champion of each older
-season, so the table has 17 rows (five more for 2014 Spring, from the league emails), and for every other team in those seasons the 8 games that league officials confirmed
+season, so the table has 21 rows (with five more for 2014 Spring and three for 2014 Winter, from the league emails, and one for a substitute), and for every other team in those seasons the 8 games that league officials confirmed
 are still assumed until its record is added:
 
     INSERT INTO legacy_record (team, W, L, "T") VALUES (<team id>, 5, 3, 0);
@@ -43,10 +43,9 @@ are still assumed until its record is added:
 | 2013-14 Winter | Connect Four Loko | 7-2-0 | 9 |
 | the other eight older seasons | | | 8 |
 
-Open questions: whether the 9-game records include a playoff game, and whether the other teams of the 6- and 9-game
-seasons also played that many games. Until their records are added, a player on one of those other teams is shown with
-8 games, so the per-game rates of players from the 6-game seasons are probably understated and those from the 9-game
-seasons overstated. Whether any older game ended in a tie is only known through these records.
+For 2014 Winter, the finalists (Connect Four Loko and Black Is the New Black) played 9 games and the other teams 8, 25 games in all, the same as in the
+goalies' totals. For 2010 Fall and 2012-13 Winter, the goalies' totals add up to about 8 games per team, so 8 is kept for the teams without a
+record. Whether any older game ended in a tie is only known through these records.
 
 ## 3. Judgement calls made with the sheet
 
@@ -89,13 +88,12 @@ read from the goals and shots recorded against the goalie:
   up to Winter 2018, and on the shooting side in 519 of 519 after that (25 of those were corrected in 0.11.2). Since 0.11.1 the view `v_shot` allows for it, so its
   colour is always the shooting team's. The `shot` table itself is unchanged.
 
-With that rule the side is known for all but 9 goalie games. Those below
-are left out of wins and ties (53 before the December 2026 cleanup, 51 before 0.11.2, 12 before 0.30.1, 11 before 0.30.2, 10 before 0.30.3). Regenerate the list with
+With that rule the side is known for all but 6 goalie games. Those below
+are left out of wins and ties (53 before the December 2026 cleanup, 51 before 0.11.2, 12 before 0.30.1, 11 before 0.30.2, 10 before 0.30.3, 9 before 0.33.1). Regenerate the list with
 `python3 prototype-2-goalie_gen_cards.py stats.sdb --issues`.
 
 - **Entered on both sides (6):** the goalie's goals or shots are on both sides in the same game. In 2021 Autumn 2 this
   is every Patrick Joyce game, so he may have been the only goalie and played for both teams.
-- **Nothing recorded (3):** no goals or shots against the goalie, so there is no side to read.
 
 | Season | Week | Game | Goalie | Why the side is unclear |
 |:--|--:|--:|:--|:--|
@@ -105,16 +103,13 @@ are left out of wins and ties (53 before the December 2026 cleanup, 51 before 0.
 | 2021 Autumn 2 | 4 | 1 | Patrick Joyce | entered on both sides within one table |
 | 2021 Autumn 2 | 5 | 1 | Patrick Joyce | entered on both sides within one table |
 | 2021 Autumn 2 | 5 | 1 | Sean Greeney | entered on both sides within one table |
-| 2023 Spring 1 | 2 | 2 | Nathan Centofanti | no goals or shots recorded for the goalie |
-| 2023 Winter 1 | 4 | 2 | Nathan Centofanti | no goals or shots recorded for the goalie |
-| 2024 Winter 1 | 7 | 2 | Spencer Langrock | no goals or shots recorded for the goalie |
 
 ## 7. Gaps in record-keeping (kept as they are)
 
 These are things that were not written down. They are not errors, and the database keeps what is available
-(`python3 tools/audit_findings.py stats.sdb audit.csv` counts them): 466 goals have no time and 15 no period, 39 goals
-that are not empty-net have no goalie (15 of them in the two games of March 1, 2020), 166 penalties have no time, 594 penalties have
-no `scored` value, 33 matches have no start time, and 53 games have no shots. A time without a period is kept as recorded.
+(`python3 tools/audit_findings.py stats.sdb audit.csv` counts them): 470 goals have no time and 17 no period, 32 goals
+that are not empty-net have no goalie (15 of them in the two games of March 1, 2020), 166 penalties have no time, 223 penalties have
+no `scored` value, 33 matches have no start time, 54 games have no shots, and 13 more have no number of shots. A time without a period is kept as recorded.
 
 The audit also lists two errors that are known: AJ Bolyard's 2 goals against on 1 shot in match 408 (O90, kept by SD), and `scored` = 1 on penalty 722 (its goal fell in the next period, O250).
 
@@ -149,40 +144,34 @@ made for.
 
 ## 10. Still to clear up (ongoing)
 
-The issues left from the December 2026 check, the league emails, and the scoresheets, as of 0.32.2. "Your call" is SD's to decide.
+The issues left from the December 2026 check, the league emails, and the scoresheets, as of 0.33.2. "Your call" is SD's to decide.
 Take a line off when it is settled. Don't reorder goals blindly: some have a wrong time or period instead.
 The 48 goalies filled in as the usual one are listed in `history/2026-12-24-resolutions/changes.csv`; penalty 744 (starts 11:25) was moved to fit a goal.
 
 | No. | What it needs | Season | Match | Issue | Suggested |
 |:--|:--|:--|:--|:--|:--|
+| O97 | Needs information | Winter 2018 | 176 | Which goals were the other Brett Schneider's? | Kept open at your request (December 31, 2026). One of the two Brett Schneiders may remember. |
+| O100 | Needs information | Summer 2023 | 322, 323 | Who are "New Guy Johnathan" and "New Guy White Helmet"? | Langrock (Red's captain) or Fletcher (White's captain) may remember. |
+| O109 | Needs information | Winter 2019 |  | Winter 2019: five games after February 10, 2019, are missing | Enter these once their scores are found: Maize Rage vs. Bleached Ice Holes (February 17), the two semifinals (March 4), and the final and the consolation game (March 10). |
 | O265 | Needs information | Autumn 2013 to today |  | Who were the commissioners of Summer 2017, Autumn 2018, and Winter 2019? | You will fill these in later. |
-| O96 | Needs information | Summer 2025 | 451 | Who is the "occasional sub Matt"? | None yet. The players named Matt in recent seasons are Matt Littenberg (Winter 2024) and Matt Blitz (Autumn 2026). |
-| O97 | Needs information | Winter 2018 | 176 | Which goals were the other Brett Schneider's? | None yet. The week 1 box score was a Google Sheet that the email of December 10, 2017, links to. |
-| O229 | Needs information | Spring 2026 | 512 | Who is "Jordan"? | Add the second assist when you know who it was. |
-| O98 | Needs information | Autumn 2019 | 225 | Who is "Matt" (one assist)? | None. |
-| O99 | Needs information | Autumn 2023 | 330 | Who are "Behr" and "Nolbaum" (one assist each)? | None. |
-| O100 | Needs information | Summer 2023 | 322, 323 | Who are "New Guy Adam", "New Guy Johnathan", and "New Guy White Helmet"? | Perhaps Adam Kleven for the first. None for the other two. |
-| O248 | Needs information | Summer 2026 | 517 | Who is "Stephen"? | Add the player when you know who it was. |
-| O109 | Needs information | Winter 2019 |  | Winter 2019: the games after February 10, 2019, are missing | Enter these games once the scores are found. Two are nearly known: Mongooses 2-1 Gubi, and Maize Rage 1-1 1-800-382-5633. |
-| O101 | Needs information | Winter 2015 | 62 | Four goals have no goalie | None. |
-| O102 | Needs information | Winter 2024 | 414 | Six goals have no goalie | None. |
-| O105 | Needs information | Autumn 2022 to Winter 2024 | 302, 346, 414 | A goalie is named, but with no goals or shots (3 goalie games) | Settle 346 this way. None for the others. |
-| O113 | Needs information |  |  | Did the other teams of the 6- and 9-game seasons play as many games as the champion? | Add each team's record when it is found. Autumn 2010, Winter 2013, and Winter 2014 are left. |
-| O115 | Needs information |  |  | Some goalies have more than 8 results in an 8-game season | Probably playoff games, or games for a second team. No table on the site uses these totals. |
-| O123 | Needs information |  |  | 466 goals have no time, and 15 no period | Leave them. |
-| O124 | Needs information |  |  | 166 penalties have no time, and 594 do not say if a goal was scored during them | Leave them. |
-| O273 | Needs information | Spring 2018 |  | Spring 2018: Skewed Blue's eighth game is missing | Leave it out, unless you know the score. |
-| O125 | Optional |  |  | The second power-play goal of a 5-on-3 can only be entered as even strength | Change the check when such a goal comes up. |
-| O126 | Optional | Autumn 2013, Winter 2014, and Spring 2014 |  | Autumn 2013, Winter 2014, and Spring 2014 could have real game records | Enter the games, if you want them. It would also give the other teams' records. |
+| O96 | Needs information | Summer 2025 | 451 | Who is the "occasional sub Matt"? | Perhaps Matthew Keane. Fajman (referee and scorekeeper) or Held (Blue's captain) may remember. |
+| O229 | Needs information | Spring 2026 | 512 | Who is "Jordan"? | Bowman (Black's captain) may remember. |
+| O98 | Needs information | Autumn 2019 | 225 | Who is "Matt" (one assist)? | Lauren Elwell (scorekeeper) or Blue's captains, Negrón and Shalaty, may remember. |
+| O99 | Needs information | Autumn 2023 | 330 | Who are "Behr" and "Nolbaum" (one assist each)? | Getches (scorekeeper) or Baker (White's captain) may remember. |
+| O248 | Needs information | Summer 2026 | 517 | Who is "Stephen"? | Rose Blanchard (scorekeeper) or Ault (Black's captain) may remember. |
+| O126 | Optional | Autumn 2013, Winter 2014, and Spring 2014 |  | Autumn 2013, Winter 2014, and Spring 2014 could have real game records | Kept open at your request (December 31, 2026). Entering the games means giving up the season totals, unless the database is changed so that a season can have both. |
 | O129 | Optional |  |  | 98 games have no recap | Add those two when the email is out. |
+
+The players of O96, O98, O99, O100, O229, and O248 are entered as UNKNOWN until somebody knows who they were (SD). The names as they were
+written are in `history/2026-12-31-unknown-players/changes.csv`.
 
 Settled as not recoverable: nine penalties stay by UNKNOWN (344 to 346, 622, 641, 642, 655, 693, and 804), and the games of 2017 Winter,
 week 2, were lost with the rink (SD).
 
 ## 11. Referees and scorekeepers
 
-Since 0.31.0 a game can name its referees and scorekeepers. Of the 549 games played, 425 have a referee and 306 a scorekeeper.
-- 262 of the refereed games and 208 of the scored ones rest on the assignment in the league email alone. Where a scoresheet
+Since 0.31.0 a game can name its referees and scorekeepers. Of the 551 games played, 427 have a referee and 306 a scorekeeper.
+- 264 of the refereed games and 208 of the scored ones rest on the assignment in the league email alone. Where a scoresheet
   names the people too, it often names others, so treat these as likely, not certain.
 - Many emails name only the team that keeps score. Those games have no scorekeeper.
 - Four scoresheets name only "Laux" as scorekeeper (matches 424, 429, 447, and 504): Dave or Tara, not known. Left empty (SD).

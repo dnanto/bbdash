@@ -1564,8 +1564,8 @@ function renderCards(arg) {
 var CARD_CLICK = null;   // the cards page's click handler, replaced at every visit to the page
 // The chart the cards show (radar or flower) and its overlays, kept for the next visit when the browser allows it
 var CARD_VIEW = (function () {
-  var v = { chart: 'radar', highs: true, typical: false };
-  try { var s = JSON.parse(localStorage.getItem('bbdash-card-view') || '{}'); if (s.chart === 'flower') v.chart = 'flower'; if (s.highs === false) v.highs = false; if (s.typical === true) v.typical = true; } catch (e) { /* use the defaults */ }
+  var v = { chart: 'radar', highs: true, typical: true, v: 2 };   // v 2: the typical player is on by default, so an older saved "off" doesn't count
+  try { var s = JSON.parse(localStorage.getItem('bbdash-card-view') || '{}'); if (s.chart === 'flower') v.chart = 'flower'; if (s.highs === false) v.highs = false; if (s.v === 2 && s.typical === false) v.typical = false; } catch (e) { /* use the defaults */ }
   return v;
 })();
 document.addEventListener('click', function (e) { if (BB.page === 'cards' && CARD_CLICK) CARD_CLICK(e); });

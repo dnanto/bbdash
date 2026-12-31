@@ -1,0 +1,17 @@
+issue,table,id,column,old,new
+O275,point,1117,period,1,2
+O275,point,1117,time,07:08.000,17:08.000
+O276,point,1110,time,11:00.000,11:10.000
+O277,match,197,scorekeeper1,17,61
+O278,match,197,game,1,99
+O278,match,198,game,2,1
+O278,match,197,game,99,2
+O278,match,197,time,21:15,22:00
+O278,match,198,time,22:00,21:15
+S333,point,1823,assist1,,339
+S333,point,1824,assist1,339,329
+S333,point,1825,assist1,,329
+S333,point,1826,assist1,,329
+S333,point,1827,assist1,90,329
+S333,point,2927,assist1,,329
+S333,point,2927,time,,00:07.000

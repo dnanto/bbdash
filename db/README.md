@@ -43,7 +43,8 @@ A change that breaks one of these rules is refused with a message, and nothing i
 
 ### How strength is judged
 The clock counts down: a time is the time left in the period (`MM:SS.fff`). A penalty is running at a goal when it was
-called earlier in the same period and hasn't expired, and a power-play goal ends a two-minute minor early. More running
+called earlier in the same period and hasn't expired, and a power-play goal ends one two-minute minor early (the one that
+would run out first). More running
 penalties on the conceding side means PP, more on the scoring side SH, an equal number (one each, say) EV. At the exact
 second a penalty starts or ends, either reading is accepted. Goals with no time or period, games with a penalty that
 has no time, and goals in a period that a penalty from the previous period may reach are not judged (period lengths

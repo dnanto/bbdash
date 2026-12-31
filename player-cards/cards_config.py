@@ -379,6 +379,6 @@ def aria(kind_cfg, res):
 
 
 # CSS for the chart, for the cards' <style>: which chart and which series to show
-def chart_css(flower=False, highs=True, typical=False):
+def chart_css(flower=False, highs=True, typical=True):
     hide = ['.chart-radar' if flower else '.chart-flower'] + ([] if highs else ['.s-high']) + ([] if typical else ['.s-sig'])
     return '%s{display:none}' % ','.join(hide)

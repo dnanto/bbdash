@@ -1415,3 +1415,51 @@ Data corrections approved by SD (`history/2026-12-30-last-calls/`).
 - Match cards: a goalie's saves now leave out empty net goals and goals charged to another goalie, as the goalie statistics
   always did. Before, every goal of the other team counted against each goalie.
 - Goals 268, 2137, and 2394, overtime winners in games without goalies in overtime, are empty net.
+
+# Version 0.32.3 (2026-12-31)
+
+Data corrections approved by SD (`history/2026-12-31-sheets/`), from two scoresheets of January 21, 2019, and a point table.
+
+- Matches 197 and 198 (2019 Winter, week 4) swapped game numbers and start times.
+- Goal 1117 is in period 2, at 17:08, and goal 1110 is at 11:10.
+- Caleb Cobb is a scorekeeper of match 197, instead of Alex Homme.
+- Match 326 (2023 Autumn, week 2): six assists changed or added, and the empty net goal has the time 0:07.
+
+# Version 0.33.0 (2026-12-31)
+
+Approved by SD (`history/2026-12-31-review/`): issues O100, O101, O109, O113, and O125.
+
+- **5-on-3 (O125):** a power-play goal now ends only one 2-minute minor of the other team, the one that would run out first, and no longer all of
+  them. Changed in `v_point_strength` (`stats.sql`) and on the Record a game page, with 6 new trigger tests. No goal on record changed its strength.
+- **2019 Winter (O109):** two games added. Match 550 (week 7): The Fighting Mongooses 2-1 Gubi or Not Gubi. Match 551 (week 8): Maize Rage 1-1
+  1-800-382-5633. Both have their recap and referees. No goal times, shots, or scorekeepers are known. Gubi's goal is by UNKNOWN, and Theo
+  Weber's assist on the game winner is a guess.
+- **2015 Winter (O101):** in match 62, Ken Zinser is in the net of The Moose Is Loose and Paul Seiffert in Gangreen's.
+- **2014 Winter (O113):** `legacy_record` has Black Is the New Black (4-4-1), Red Barons (3-3-2), and Nudi Bar (2-6-0). Black counts 9 games instead of 8.
+- **New Guy Adam (O100)** is Adam Kleven, and is no longer a player of their own.
+
+# Version 0.33.1 (2026-12-31)
+
+Data corrections approved by SD (`history/2026-12-31-goalies-and-gaps/`): issues O102, O105, O123, and O124. O115 was closed with no change.
+
+- Match 414 (2024 Winter, week 7): the six goals without a goalie have one: Simon Guggenheim in Blue's net and Spencer Langrock in Yellow's.
+- Match 346 (2023 Winter, week 4): Nathan Centofanti is in Orange's net, a shutout. The number of shots is not known.
+- Match 302 (2023 Spring, week 2): John Ormonde, not Nathan Centofanti, is the goalie on penalty 614.
+- Match 540 (2026 Autumn, week 8): goals 2880 and 2881 are in period 1, and 2882 in period 2.
+- `penalty.scored` is filled in for 371 penalties from the recorded times: 103 yes and 268 no.
+
+# Version 0.33.2 (2026-12-31)
+
+Players that nobody could identify are entered as UNKNOWN, at SD's request (`history/2026-12-31-unknown-players/`). Their issues stay open.
+
+- Assists of "Matt" (goal 1257), "Behr" (1838), "Nolbaum" (1841), "New Guy Johnathan" (1802), and "New Guy White Helmet" (1806) are by UNKNOWN.
+- Goal 2737 has a second assist, by UNKNOWN: the scoresheet names a "Jordan".
+- The five names are no longer players. They had only that assist and a substitute's roster spot. The substitute team of 2023 Autumn, which had
+  only Behr and Nolbaum, is gone too.
+- The players of O96 (goal 2406) and O248 (penalty 804) were UNKNOWN already.
+
+# Version 0.34.0 (2026-12-31)
+
+- Player cards show the typical player of their style by default, at SD's request. The checkbox on the Cards page still hides it, and the
+  browser remembers that. A choice saved before this version doesn't count, because the old default was saved with it.
+- The card scripts show it too. `--no-typical` leaves it out; `--typical` is still accepted.
