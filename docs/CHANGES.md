@@ -1463,3 +1463,8 @@ Players that nobody could identify are entered as UNKNOWN, at SD's request (`his
 - Player cards show the typical player of their style by default, at SD's request. The checkbox on the Cards page still hides it, and the
   browser remembers that. A choice saved before this version doesn't count, because the old default was saved with it.
 - The card scripts show it too. `--no-typical` leaves it out; `--typical` is still accepted.
+
+# Version 0.34.1 (2026-12-31)
+
+- JJ Goodchild (2023 Spring) and Janet Goodchild (2024 Winter) are one player, now named Janet "JJ" Goodchild, at SD's request
+  (`history/2026-12-31-goodchild/`). Player 141 is kept, and 151 is gone.

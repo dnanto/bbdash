@@ -1,6 +1,6 @@
 # Data issues to resolve
 
-Checked against version 0.34.0 (2026-12-31). When an issue is resolved, note the version that fixed it and remove it
+Checked against version 0.34.1 (2026-12-31). When an issue is resolved, note the version that fixed it and remove it
 from this list, and log the fix in CHANGES.md under that version. The O numbers are those of the issues workbook
 (`league-email-findings.xlsx`, not in this package), which is the master list: it has the evidence for each issue, and the solved ones.
 
