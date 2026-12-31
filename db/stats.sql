@@ -877,11 +877,15 @@ WITH RECURSIVE g AS (
 ), early AS (   -- the minor that each of them ends (pen; empty when none is recorded); gone lists those that ended before
   SELECT h.match, h.period, 0 AS n, NULL AS gs, NULL AS pen, ',' AS gone FROM h WHERE h.n == 1
   UNION ALL
-  SELECT h.match, h.period, h.n, h.gs, (
+  SELECT h.match, h.period, h.n, h.gs, COALESCE((   -- one that is clearly running, or else one that starts or ends at that very second
+      SELECT pe.id FROM pe
+      WHERE pe.match == h.match AND pe.period == h.period AND pe.team != h.team AND pe.duration == 2
+        AND pe.ps > h.gs AND pe.pend < h.gs AND instr(early.gone || COALESCE(early.pen || ',', ''), ',' || pe.id || ',') == 0
+      ORDER BY pe.pend DESC, pe.id LIMIT 1), (
       SELECT pe.id FROM pe
       WHERE pe.match == h.match AND pe.period == h.period AND pe.team != h.team AND pe.duration == 2
         AND pe.ps >= h.gs AND pe.pend <= h.gs AND instr(early.gone || COALESCE(early.pen || ',', ''), ',' || pe.id || ',') == 0
-      ORDER BY (pe.ps == h.gs OR pe.pend == h.gs), pe.pend DESC, pe.id LIMIT 1),
+      ORDER BY pe.pend DESC, pe.id LIMIT 1)),
     early.gone || COALESCE(early.pen || ',', '')
   FROM early JOIN h ON h.match == early.match AND h.period == early.period AND h.n == early.n + 1
 ), act AS (

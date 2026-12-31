@@ -1468,3 +1468,9 @@ Players that nobody could identify are entered as UNKNOWN, at SD's request (`his
 
 - JJ Goodchild (2023 Spring) and Janet Goodchild (2024 Winter) are one player, now named Janet "JJ" Goodchild, at SD's request
   (`history/2026-12-31-goodchild/`). Player 141 is kept, and 151 is gone.
+
+# Version 0.34.2 (2026-12-31)
+
+- Fixed: "Check the database" failed on GitHub in 0.33.0 to 0.34.1, with "no such column: h.gs". The view `v_point_strength` of 0.33.0 did not
+  run in the older SQLite of GitHub's runner (3.45.1). Adding or changing goals and penalties with such a version failed too. The view is rewritten
+  (`history/2026-12-31-older-sqlite/`), gives the same results, and is tested in SQLite 3.36 to 3.55. No data changed.

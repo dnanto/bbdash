@@ -1,6 +1,6 @@
 # Data issues to resolve
 
-Checked against version 0.34.1 (2026-12-31). When an issue is resolved, note the version that fixed it and remove it
+Checked against version 0.34.2 (2026-12-31). When an issue is resolved, note the version that fixed it and remove it
 from this list, and log the fix in CHANGES.md under that version. The O numbers are those of the issues workbook
 (`league-email-findings.xlsx`, not in this package), which is the master list: it has the evidence for each issue, and the solved ones.
 
@@ -144,12 +144,14 @@ made for.
 
 ## 10. Still to clear up (ongoing)
 
-The issues left from the December 2026 check, the league emails, and the scoresheets, as of 0.33.2. "Your call" is SD's to decide.
+The issues left from the December 2026 check, the league emails, and the scoresheets, as of 0.34.2. "Your call" is SD's to decide.
 Take a line off when it is settled. Don't reorder goals blindly: some have a wrong time or period instead.
 The 48 goalies filled in as the usual one are listed in `history/2026-12-24-resolutions/changes.csv`; penalty 744 (starts 11:25) was moved to fit a goal.
 
 | No. | What it needs | Season | Match | Issue | Suggested |
 |:--|:--|:--|:--|:--|:--|
+| O279 | Your call | Autumn 2016 to Winter 2020 |  | Are Stephanie Berman and Stephanie Hopkins the same player? | Merge them into Stephanie Hopkins, the later name, if you know that they are the same person. |
+| O280 | Your call | Winter 2011 to Winter 2015 |  | Are Kara Hendrickson and Kara Brooks the same player? | Merge them into Kara Brooks, the later name, if you know that they are the same person. |
 | O97 | Needs information | Winter 2018 | 176 | Which goals were the other Brett Schneider's? | Kept open at your request (December 31, 2026). One of the two Brett Schneiders may remember. |
 | O100 | Needs information | Summer 2023 | 322, 323 | Who are "New Guy Johnathan" and "New Guy White Helmet"? | Langrock (Red's captain) or Fletcher (White's captain) may remember. |
 | O109 | Needs information | Winter 2019 |  | Winter 2019: five games after February 10, 2019, are missing | Enter these once their scores are found: Maize Rage vs. Bleached Ice Holes (February 17), the two semifinals (March 4), and the final and the consolation game (March 10). |
